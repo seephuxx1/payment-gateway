@@ -18,6 +18,7 @@ const depositCreated = {
   properties: {
     id: { type: "integer", example: 12 },
     externalRef: { type: ["string", "null"], example: "ORDER-1001" },
+    matchBy: { type: "string", enum: ["amount", "sender"] },
     status: { type: "string", enum: ["pending", "paid", "expired", "cancelled"] },
     payAmount: { type: "string", example: "100.37" },
     expiresAt: { type: "string", format: "date-time" },

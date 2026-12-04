@@ -88,7 +88,7 @@ export const ENDPOINTS: EndpointDoc[] = [
     method: "POST",
     path: "/api/deposits",
     title: "สร้างคำขอฝากเงิน",
-    text: "ขอยอดโอนหนึ่งรายการ ระบบเลือกเศษสตางค์ที่ไม่ซ้ำกับรายการที่รออยู่ แล้วคืนยอดที่ลูกค้าต้องโอน (payAmount) กับบัญชีปลายทาง (payTo) แสดงสองค่านี้ให้ลูกค้า ต้องโอนตรงทุกสตางค์ ถึงจะจับคู่อัตโนมัติได้",
+    text: "ขอยอดโอนหนึ่งรายการ ระบบคืนยอดที่ลูกค้าต้องโอน (payAmount) กับบัญชีปลายทาง (payTo) แสดงสองค่านี้ให้ลูกค้า ถ้า matchBy เป็น amount ลูกค้าต้องโอนตรงทุกสตางค์ (ระบบบวกเศษสตางค์ให้ไม่ซ้ำ) ถ้าเป็น sender ยอดเท่าที่ขอ แต่ต้องโอนจากบัญชีที่ลงทะเบียนไว้ตอนสร้างผู้ใช้ ดูหัวข้อแนวคิดสำคัญ",
     params: [
       { name: "userId", type: "integer", required: true, text: "id ผู้ใช้จาก POST /api/users" },
       { name: "amountBaht", type: "integer", required: true, text: "ยอดเป็นบาทเต็ม ต่ำสุด 10 สูงสุด 50,000 (ห้ามมีทศนิยม)" },
@@ -112,6 +112,7 @@ export const ENDPOINTS: EndpointDoc[] = [
   "id": 12,
   "externalRef": "ORDER-1001",
   "status": "pending",
+  "matchBy": "amount",
   "payAmount": "100.37",
   "expiresAt": "2026-12-04T16:45:00.000Z",
   "payTo": {
@@ -321,7 +322,7 @@ export const CHECKLIST: string[] = [
 
 export const FAQ: [string, string][] = [
   [
-    "ลูกค้าโอนยอดไม่ตรงทุกสตางค์ จะเป็นอย่างไร",
+    "ลูกค้าโอนยอดไม่ตรง หรือ (แบบ sender) โอนจากบัญชีอื่น จะเป็นอย่างไร",
     "ระบบจับคู่ไม่ได้ รายการจะค้างเป็น pending จนหมดอายุ ต้องให้แอดมินตรวจสอบเงินเข้าเอง และไม่มี webhook",
   ],
   [

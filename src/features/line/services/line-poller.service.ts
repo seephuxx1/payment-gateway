@@ -15,7 +15,7 @@ import { env } from "@/config/env";
 import { processBankEvent } from "@/features/bank-events/services/bank-event.service";
 import type { LineConnectionState, LineMessage, LineSession } from "../models/line.model";
 import { tokenExpiry } from "./line-curl-parser.service";
-import { messageToBankText } from "./line-flex.service";
+import { messageToBankEvent } from "./line-flex.service";
 import { getLineSession, saveLineStatus } from "./line-session.service";
 
 const DEPOSIT_LABEL = "ฝาก/รับเงิน";
@@ -93,13 +93,13 @@ export function startLinePoller(): void {
 
       for (const message of messages) {
         if (seen.has(message.id) || Number(message.createdTime) < Date.now() - LINE_LOOKBACK_MS) continue;
-        const text = messageToBankText(message);
-        if (!text?.includes(DEPOSIT_LABEL)) continue;
+        const event = messageToBankEvent(message);
+        if (!event?.text.includes(DEPOSIT_LABEL)) continue;
 
-        const result = await processBankEvent({ eventId: `line-${message.id}`, text });
+        const result = await processBankEvent({ eventId: `line-${message.id}`, ...event });
         seen.add(message.id);
         lastDepositAt = Date.now();
-        console.log(`[line] "${text}" -> ${JSON.stringify(result)}`);
+        console.log(`[line] "${event.text}" -> ${JSON.stringify(result)}`);
       }
       await report("ok");
       return LINE_POLL_INTERVAL_MS;

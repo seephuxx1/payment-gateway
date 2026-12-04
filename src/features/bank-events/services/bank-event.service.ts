@@ -7,7 +7,15 @@ import { transaction } from "@/shared/db";
 import type { BankEventStatus } from "../models/bank-event.model";
 import type { BankEventInput } from "../requests/bank-webhook.request";
 import type { BankEventResult } from "../responses/bank-event.response";
+import { senderMatches } from "./sender-match.service";
 import { maskMatchesAccount, parseBankMessage } from "./bank-message-parser.service";
+
+interface SenderIdentityRow {
+  first_name: string;
+  last_name: string;
+  user_bank: string;
+  account_no: string;
+}
 
 const DUPLICATE: BankEventResult = { result: "duplicate" };
 
@@ -19,6 +27,9 @@ export async function processBankEvent(input: BankEventInput): Promise<BankEvent
 
 function recordBankEvent(input: BankEventInput): Promise<BankEventResult> {
   const parsed = parseBankMessage(input.text);
+  const rawText = input.sender
+    ? `${input.text} | ผู้โอน: ${input.sender.name} ${input.sender.bank ?? ""} ${input.sender.accountMask ?? ""}`.trim()
+    : input.text;
 
   return transaction(async (client: PoolClient): Promise<BankEventResult> => {
     await client.query("SELECT pg_advisory_xact_lock($1)", [MONEY_LOCK_ID]);
@@ -36,7 +47,7 @@ function recordBankEvent(input: BankEventInput): Promise<BankEventResult> {
            (event_id, kind, amount_satang, raw_text, received_at, status, note, deposit_id)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
          ON CONFLICT (event_id) DO NOTHING`,
-        [input.eventId, kind, amount, input.text, now, status, note, depositId],
+        [input.eventId, kind, amount, rawText, now, status, note, depositId],
       );
       return (inserted.rowCount ?? 0) > 0;
     };
@@ -58,17 +69,31 @@ function recordBankEvent(input: BankEventInput): Promise<BankEventResult> {
         : DUPLICATE;
     }
 
-    const { rows } = await client.query<DepositRow>(
-      `SELECT * FROM deposits
-       WHERE status = 'pending' AND amount_satang = $1 AND expires_at >= $2
-       FOR UPDATE`,
+    const { rows } = await client.query<DepositRow & SenderIdentityRow>(
+      `SELECT d.*, u.first_name, u.last_name, u.bank AS user_bank, u.account_no
+       FROM deposits d JOIN users u ON u.id = d.user_id
+       WHERE d.status = 'pending' AND d.amount_satang = $1 AND d.expires_at >= $2
+       ORDER BY d.id
+       FOR UPDATE OF d`,
       [parsed.amountSatang, now],
     );
-    const deposit = rows[0];
+
+    const bySender = input.sender
+      ? rows.find(
+          (row) =>
+            row.match_key !== null &&
+            senderMatches(
+              { firstName: row.first_name, lastName: row.last_name, bank: row.user_bank, accountNo: row.account_no },
+              input.sender!,
+            ),
+        )
+      : undefined;
+    const deposit = bySender ?? rows.find((row) => row.match_key === null);
 
     if (!deposit) {
-      return (await recordEvent("deposit", parsed.amountSatang, "unmatched", "no_pending_deposit", null))
-        ? { result: "unmatched", reason: "no_pending_deposit" }
+      const reason = rows.length > 0 ? "sender_mismatch" : "no_pending_deposit";
+      return (await recordEvent("deposit", parsed.amountSatang, "unmatched", reason, null))
+        ? { result: "unmatched", reason }
         : DUPLICATE;
     }
 

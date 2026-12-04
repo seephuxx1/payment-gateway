@@ -1,4 +1,4 @@
-import { DAY_MS, LINE_EXPIRY_WARNING_DAYS } from "@/config/constants";
+import { DAY_MS, LINE_EXPIRY_WARNING_DAYS, SENDER_MATCH_BANKS } from "@/config/constants";
 import { requireAdmin } from "@/features/auth/services/admin-session.service";
 import { LineForm } from "@/features/line/components/line-form";
 import { getLineSession, getLineStatus, tokenExpiry } from "@/features/line";
@@ -29,6 +29,11 @@ export async function SettingsView() {
       <div className="grid max-w-5xl gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <Card title="บัญชีผู้รับเงินของเจ้าของร้าน">
           <ReceiverForm defaults={receiver} />
+          <p className="border-t border-black/[0.06] px-5 py-3 text-xs leading-relaxed text-black/50">
+            {receiver && SENDER_MATCH_BANKS.includes(receiver.bank)
+              ? "โหมดจับคู่ด้วยชื่อผู้โอน: ลูกค้าโอนยอดกลมได้ ระบบตรวจชื่อ ธนาคาร และเลขท้ายบัญชีผู้โอนจากข้อความเงินเข้า"
+              : "โหมดจับคู่ด้วยยอดเศษสตางค์: ลูกค้าต้องโอนตรงทุกสตางค์ (ธนาคารที่แจ้งชื่อผู้โอนในข้อความเงินเข้าใช้โหมดจับคู่ด้วยชื่อได้ ปัจจุบันรองรับกรุงไทยและไทยพาณิชย์)"}
+          </p>
         </Card>
 
         <div className="space-y-6">

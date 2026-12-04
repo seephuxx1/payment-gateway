@@ -1,4 +1,10 @@
-import { DEPOSIT_TTL_MS, HISTORY_ROW_LIMIT, MAX_DEPOSIT_SLOT_OFFSET, MONEY_LOCK_ID } from "@/config/constants";
+import {
+  DEPOSIT_TTL_MS,
+  HISTORY_ROW_LIMIT,
+  MAX_DEPOSIT_SLOT_OFFSET,
+  MONEY_LOCK_ID,
+  SENDER_MATCH_BANKS,
+} from "@/config/constants";
 import { readReceiver } from "@/features/settings/services/receiver.service";
 import { query, transaction } from "@/shared/db";
 import type { CreateDepositOptions } from "../requests/create-deposit.request";
@@ -28,6 +34,24 @@ export function createDeposit(
           ? { ok: true, deposit: existing, receiver, existing: true }
           : { ok: false, error: "external_ref_conflict" };
       }
+    }
+
+    if (SENDER_MATCH_BANKS.includes(receiver.bank)) {
+      const matchKey = `u${userId}`;
+      const same = await client.query<DepositRow>(
+        `SELECT * FROM deposits
+         WHERE status = 'pending' AND amount_satang = $1 AND match_key = $2 AND expires_at >= $3`,
+        [baseSatang, matchKey, now],
+      );
+      if (same.rows[0]) return { ok: true, deposit: same.rows[0], receiver, existing: true };
+
+      const created = await client.query<DepositRow>(
+        `INSERT INTO deposits
+           (user_id, base_satang, amount_satang, created_at, expires_at, external_ref, callback_url, match_key)
+         VALUES ($1, $2, $2, $3, $4, $5, $6, $7) RETURNING *`,
+        [userId, baseSatang, now, now + DEPOSIT_TTL_MS, options.externalRef, options.callbackUrl, matchKey],
+      );
+      return { ok: true, deposit: created.rows[0], receiver, existing: false };
     }
 
     const taken = new Set(

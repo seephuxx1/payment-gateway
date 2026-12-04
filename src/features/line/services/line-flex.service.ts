@@ -1,3 +1,4 @@
+import type { BankSender } from "@/features/bank-events/requests/bank-webhook.request";
 import type { LineMessage } from "../models/line.model";
 
 const DEPOSIT_TITLE = "เงินเข้า";
@@ -42,7 +43,77 @@ export function flexToBankText(flexJson: string): string | null {
     : `บัญชีหลัก(${mask}) ถอน/โอนเงิน ${amount} บาท (โอนเงิน)`;
 }
 
-export function messageToBankText(message: LineMessage): string | null {
+export interface LineBankEvent {
+  text: string;
+  sender?: BankSender;
+}
+
+const DEPOSIT_TITLES = ["เงินเข้า", "รายการเงินเข้า"];
+const SIGNED_AMOUNT_PATTERN = /^\+?([\d,]+\.\d{2})\s*บาท$/;
+const LATIN_SENDER_PATTERN = /^([A-Za-z]+)\s+([Xx*][Xx*\d-]*)$/;
+const NAMED_SENDER_PATTERN = /^([\s\S]*?)\s+([Xx*]-?\d{2,})(?:\s*\n\s*([\s\S]+))?\s*$/;
+const CONNEXT_ALT_PATTERN = /เงินเข้า:?\s*\+?([\d,]+\.\d{2})\s*บาท.*?เข้าบัญชี\s*([Xx*][Xx*\d-]*)/;
+const SCB_ALT_PATTERN = /รายการเงินเข้า\s*([\d,]+\.\d{2})\s*บาท\s*เข้าบัญชี\s*([Xx*][Xx*\d-]*)/;
+
+function labelValue(texts: string[], label: string): string | undefined {
+  const index = texts.findIndex((text) => text.replace(/[:：\s]+$/, "") === label);
+  return index >= 0 ? texts[index + 1] : undefined;
+}
+
+function toDepositText(mask: string, amount: string): string {
+  return `บัญชีหลัก(${mask}) ฝาก/รับเงิน ${amount} บาท (รับโอนเงิน)`;
+}
+
+interface FromAccount {
+  name: string | null;
+  bank: string | null;
+  accountMask: string | null;
+}
+
+function parseFromAccount(value: string | undefined): FromAccount {
+  const text = (value ?? "").trim();
+  const latin = LATIN_SENDER_PATTERN.exec(text);
+  if (latin) return { name: null, bank: latin[1], accountMask: latin[2] };
+  const named = NAMED_SENDER_PATTERN.exec(text);
+  if (named) return { name: named[1].trim() || null, bank: named[3]?.trim() || null, accountMask: named[2] };
+  return { name: null, bank: null, accountMask: null };
+}
+
+export function connextFlexToEvent(flexJson: string): LineBankEvent | null {
+  let texts: string[];
+  try {
+    texts = collectTexts(JSON.parse(flexJson), []);
+  } catch {
+    return null;
+  }
+  const title = texts.find((text) => DEPOSIT_TITLES.includes(text.replace(/[:：\s]+$/, "")));
+  if (!title) return null;
+
+  const signedAmount = texts.find((text) => text.startsWith("+") && SIGNED_AMOUNT_PATTERN.test(text));
+  const amount = SIGNED_AMOUNT_PATTERN.exec(
+    labelValue(texts, title.replace(/[:：\s]+$/, "")) ?? signedAmount ?? "",
+  )?.[1];
+  const mask = labelValue(texts, "เข้าบัญชี");
+  if (!amount || !mask) return null;
+
+  const text = toDepositText(mask, amount);
+  const from = parseFromAccount(labelValue(texts, "จากบัญชี"));
+  const name = labelValue(texts, "ผู้โอน") ?? from.name;
+  if (!name) return { text };
+
+  return { text, sender: { name, bank: from.bank, accountMask: from.accountMask } };
+}
+
+export function messageToBankEvent(message: LineMessage): LineBankEvent | null {
   const metadata = message.contentMetadata ?? {};
-  return (metadata.FLEX_JSON && flexToBankText(metadata.FLEX_JSON)) || metadata.ALT_TEXT || null;
+  if (metadata.FLEX_JSON) {
+    const connext = connextFlexToEvent(metadata.FLEX_JSON);
+    if (connext) return connext;
+    const kbank = flexToBankText(metadata.FLEX_JSON);
+    if (kbank) return { text: kbank };
+  }
+  const alt = metadata.ALT_TEXT ?? "";
+  const altMatch = CONNEXT_ALT_PATTERN.exec(alt) ?? SCB_ALT_PATTERN.exec(alt);
+  if (altMatch) return { text: toDepositText(altMatch[2], altMatch[1]) };
+  return alt ? { text: alt } : null;
 }

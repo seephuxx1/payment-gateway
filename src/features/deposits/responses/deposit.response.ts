@@ -12,9 +12,16 @@ export interface DepositStatusResponse {
   paidAt: string | null;
 }
 
+export type DepositMatchBy = "amount" | "sender";
+
+export function depositMatchBy(deposit: DepositRow): DepositMatchBy {
+  return deposit.match_key ? "sender" : "amount";
+}
+
 export interface CreatedDepositResponse {
   id: number;
   externalRef: string | null;
+  matchBy: DepositMatchBy;
   status: DepositStatus;
   payAmount: string;
   expiresAt: string;
@@ -37,6 +44,7 @@ export function toCreatedDepositResponse(deposit: DepositRow, receiver: Receiver
   return {
     id: deposit.id,
     externalRef: deposit.external_ref,
+    matchBy: depositMatchBy(deposit),
     status: deposit.status,
     payAmount: formatSatang(deposit.amount_satang),
     expiresAt: new Date(deposit.expires_at).toISOString(),

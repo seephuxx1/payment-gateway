@@ -228,7 +228,9 @@ export function WalletFlow({ user, receiver, initialDeposit, history, showSimula
               <h1 className="text-lg font-semibold tracking-tight">โอนเงินตามยอดนี้</h1>
 
               <div className="relative rounded-2xl bg-black/[0.03] p-5 text-center ring-1 ring-black/[0.05]">
-                <div className="text-xs text-black/50">ยอดที่ต้องโอน (ต้องตรงทุกสตางค์)</div>
+                <div className="text-xs text-black/50">
+                  {deposit.matchBy === "sender" ? "ยอดที่ต้องโอน" : "ยอดที่ต้องโอน (ต้องตรงทุกสตางค์)"}
+                </div>
                 <div className="num mt-2 text-[44px] leading-none font-semibold text-ink">
                   ฿{formatBaht(deposit.payAmountSatang)}
                 </div>
@@ -248,9 +250,17 @@ export function WalletFlow({ user, receiver, initialDeposit, history, showSimula
                 </dl>
               </div>
 
-              <p className="text-center text-xs text-black/45">
-                โอนให้ตรงยอดด้านบนเท่านั้น ระบบจะเพิ่มเครดิตให้อัตโนมัติเมื่อได้รับเงิน
-              </p>
+              {deposit.matchBy === "sender" ? (
+                <p className="rounded-xl bg-sky-50 px-3.5 py-2.5 text-center text-xs leading-relaxed text-sky-800 ring-1 ring-inset ring-sky-100">
+                  โอนจากบัญชีของคุณเท่านั้น: {bankName(user.bank)} •••• {user.accountTail} ({user.name})
+                  <br />
+                  ระบบจะเพิ่มเครดิตให้อัตโนมัติเมื่อได้รับเงิน
+                </p>
+              ) : (
+                <p className="text-center text-xs text-black/45">
+                  โอนให้ตรงยอดด้านบนเท่านั้น ระบบจะเพิ่มเครดิตให้อัตโนมัติเมื่อได้รับเงิน
+                </p>
+              )}
 
               <div>
                 <div className="flex items-center justify-between text-sm text-black/50">

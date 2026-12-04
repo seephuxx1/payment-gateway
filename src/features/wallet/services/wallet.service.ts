@@ -1,5 +1,5 @@
 import { HISTORY_ROW_LIMIT } from "@/config/constants";
-import { getActiveDeposit, listUserDeposits } from "@/features/deposits";
+import { depositMatchBy, getActiveDeposit, listUserDeposits } from "@/features/deposits";
 import { getReceiver } from "@/features/settings/services/receiver.service";
 import { getUser } from "@/features/users";
 import type { WalletFlowProps } from "../models/wallet.model";
@@ -23,7 +23,12 @@ export async function loadWallet(userId: number, showSimulate: boolean): Promise
     },
     receiver,
     initialDeposit: active
-      ? { id: active.id, payAmountSatang: active.amount_satang, expiresAt: active.expires_at }
+      ? {
+          id: active.id,
+          payAmountSatang: active.amount_satang,
+          expiresAt: active.expires_at,
+          matchBy: depositMatchBy(active),
+        }
       : null,
     history: history.map((deposit) => ({
       id: deposit.id,

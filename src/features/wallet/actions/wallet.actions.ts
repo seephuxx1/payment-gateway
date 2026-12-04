@@ -5,7 +5,7 @@ import { env } from "@/config/env";
 import { isAdmin } from "@/features/auth/services/admin-session.service";
 import { requireCustomerId } from "@/features/auth/services/customer-session.service";
 import { processBankEvent } from "@/features/bank-events";
-import { cancelDeposit, createDeposit, getDeposit, validateDepositAmount } from "@/features/deposits";
+import { cancelDeposit, createDeposit, depositMatchBy, getDeposit, validateDepositAmount } from "@/features/deposits";
 import { getReceiver } from "@/features/settings/services/receiver.service";
 import { getUser } from "@/features/users";
 import { formatSatang } from "@/shared/utils/money";
@@ -46,6 +46,7 @@ export async function createMyDeposit(amountBaht: number): Promise<CreateDeposit
       id: result.deposit.id,
       payAmountSatang: result.deposit.amount_satang,
       expiresAt: result.deposit.expires_at,
+      matchBy: depositMatchBy(result.deposit),
     },
   };
 }
@@ -80,6 +81,10 @@ export async function simulateMyTransfer(depositId: number): Promise<SimulateTra
   if (!deposit || deposit.user_id !== userId || !receiver) return { message: "ไม่พบรายการ" };
 
   const text = `บัญชีหลัก(xxx-x-x${receiver.accountNo.slice(5, 9)}-x) ฝาก/รับเงิน ${formatSatang(deposit.amount_satang)} บาท (รับโอนเงิน)`;
-  const result = await processBankEvent({ eventId: `sim-${Date.now()}-${depositId}`, text });
+  const user = await getUser(userId);
+  const sender = user
+    ? { name: `${user.first_name} ${user.last_name}`, bank: user.bank, accountMask: `XX${user.account_no.slice(-4)}` }
+    : undefined;
+  const result = await processBankEvent({ eventId: `sim-${Date.now()}-${depositId}`, text, sender });
   return { message: result.result };
 }

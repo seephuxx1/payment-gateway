@@ -179,11 +179,27 @@ export async function ApiDocsView() {
 
           <Section id="concepts" title="แนวคิดสำคัญ">
             <div className="space-y-2">
-              <h3 className="text-sm font-semibold">ยอดไม่ซ้ำ (เศษสตางค์)</h3>
+              <h3 className="text-sm font-semibold">วิธีจับคู่เงินเข้ากับรายการ (matchBy)</h3>
               <P>
-                ระบบแยกว่าเงินที่เข้ามาเป็นของรายการไหนด้วยยอดเงิน เมื่อคุณขอ 100 บาท ระบบจะบวกเศษสตางค์ 1 ถึง 99 ที่ยังไม่มีใครใช้ เช่น
-                100.37 ดังนั้นลูกค้าต้องโอนตรงทุกสตางค์ ที่ยอดเดียวกันมีรายการรอได้ครั้งละหนึ่งรายการเท่านั้น
+                ระบบแยกว่าเงินที่เข้ามาเป็นของรายการไหนได้สองแบบ แอดมินเป็นคนกำหนดตามธนาคารของบัญชีรับเงิน และ response
+                ตอนสร้างรายการมีฟิลด์ <I>matchBy</I> บอกว่าใช้แบบไหน
               </P>
+              <ul className="divide-y divide-black/[0.06] rounded-2xl ring-1 ring-black/[0.06]">
+                <li className="grid gap-1 px-4 py-3 text-sm sm:grid-cols-[120px_1fr] sm:gap-4">
+                  <span className="font-mono text-[13px] font-medium">amount</span>
+                  <span className="text-black/60">
+                    ใช้ยอดเศษสตางค์ที่ไม่ซ้ำ เมื่อขอ 100 บาท ระบบบวก 1 ถึง 99 สตางค์ที่ยังไม่มีใครใช้ เช่น 100.37 ลูกค้าต้องโอนตรงทุกสตางค์
+                  </span>
+                </li>
+                <li className="grid gap-1 px-4 py-3 text-sm sm:grid-cols-[120px_1fr] sm:gap-4">
+                  <span className="font-mono text-[13px] font-medium">sender</span>
+                  <span className="text-black/60">
+                    ใช้ตัวตนผู้โอน (ปัจจุบันเมื่อบัญชีรับเงินเป็นกรุงไทยหรือไทยพาณิชย์) ยอดเท่าที่ขอ ไม่มีเศษสตางค์ แต่ต้องโอนจากบัญชีธนาคารที่ตรงกับชื่อ
+                    ธนาคาร และเลขท้ายบัญชีที่ส่งตอน POST /api/users ถ้าไม่ตรง รายการจะไม่ถูกจับคู่อัตโนมัติและไปรอแอดมินตรวจ
+                  </span>
+                </li>
+              </ul>
+              <P>ให้บอกลูกค้าให้ตรงกับ matchBy: แบบ amount เน้นย้ำให้โอนตรงยอด แบบ sender เน้นย้ำให้โอนจากบัญชีที่ลงทะเบียนไว้</P>
             </div>
             <div className="space-y-2">
               <h3 className="text-sm font-semibold">สถานะของรายการ</h3>

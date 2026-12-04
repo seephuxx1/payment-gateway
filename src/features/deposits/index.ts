@@ -8,8 +8,8 @@ export type {
   DepositWithUser,
 } from "./models/deposit.model";
 export type { CreateDepositBody, CreateDepositOptions } from "./requests/create-deposit.request";
-export { toCreatedDepositResponse, toDepositStatusResponse } from "./responses/deposit.response";
-export type { CreatedDepositResponse, DepositStatusResponse } from "./responses/deposit.response";
+export { depositMatchBy, toCreatedDepositResponse, toDepositStatusResponse } from "./responses/deposit.response";
+export type { CreatedDepositResponse, DepositMatchBy, DepositStatusResponse } from "./responses/deposit.response";
 export {
   cancelDeposit,
   createDeposit,

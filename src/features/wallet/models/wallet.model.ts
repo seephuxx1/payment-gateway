@@ -30,4 +30,5 @@ export interface DepositInfo {
   id: number;
   payAmountSatang: number;
   expiresAt: number;
+  matchBy: "amount" | "sender";
 }

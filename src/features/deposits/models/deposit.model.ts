@@ -11,6 +11,7 @@ export interface DepositRow {
   created_at: number;
   expires_at: number;
   paid_at: number | null;
+  match_key: string | null;
   external_ref: string | null;
   callback_url: string | null;
   callback_state: "pending" | "sent" | "failed" | null;

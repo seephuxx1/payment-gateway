@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import type { ActionState } from "@/features/auth/responses/auth.response";
-import { BANKS } from "@/features/banks";
+import { BANKS, bankMatchInfo } from "@/features/banks";
 import { btnGhost, btnPrimary, errorCls, inputCls, labelCls } from "@/shared/ui/styles";
 import { saveReceiverSettings } from "../actions/settings.actions";
 import type { Receiver } from "../models/receiver.model";
@@ -73,6 +73,7 @@ export function ReceiverForm({ defaults }: { defaults: Values | null }) {
               </option>
             ))}
           </select>
+          {values.bank && <BankMatchNote code={values.bank} />}
         </div>
 
         <div>
@@ -131,5 +132,36 @@ export function ReceiverForm({ defaults }: { defaults: Values | null }) {
         </button>
       )}
     </form>
+  );
+}
+
+function BankMatchNote({ code }: { code: string }) {
+  const info = bankMatchInfo(code);
+  return (
+    <div className="mt-3 rounded-xl bg-black/[0.03] px-3.5 py-3 text-xs leading-relaxed text-black/60 ring-1 ring-black/[0.05]">
+      <div className="flex items-center gap-2 text-ink">
+        <span
+          className={`rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ring-inset ${
+            info.mode === "sender"
+              ? "bg-emerald-50 text-emerald-700 ring-emerald-600/15"
+              : "bg-amber-50 text-amber-700 ring-amber-600/15"
+          }`}
+        >
+          {info.mode === "sender" ? "จับคู่ด้วยชื่อผู้โอน" : "จับคู่ด้วยเศษสตางค์"}
+        </span>
+      </div>
+      <p className="mt-2">{info.summary}</p>
+      <div className="mt-2 font-medium text-black/70">ระบบหาลูกค้าจาก</div>
+      <ul className="mt-1 list-disc space-y-1 pl-4">
+        {info.fields.map((field) => (
+          <li key={field}>{field}</li>
+        ))}
+      </ul>
+      {info.chat && (
+        <p className="mt-2">
+          ต้องเชื่อมต่อแชต <span className="font-medium text-black/70">{info.chat}</span> ใน LINE ที่ช่องเชื่อมต่อ LINE ด้านขวา
+        </p>
+      )}
+    </div>
   );
 }

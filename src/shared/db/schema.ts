@@ -51,8 +51,10 @@ ALTER TABLE deposits ADD COLUMN IF NOT EXISTS callback_next_at BIGINT;
 CREATE UNIQUE INDEX IF NOT EXISTS deposits_external_ref_key ON deposits(external_ref) WHERE external_ref IS NOT NULL;
 CREATE INDEX IF NOT EXISTS deposits_callback_due ON deposits(callback_next_at) WHERE callback_state = 'pending';
 
-CREATE UNIQUE INDEX IF NOT EXISTS deposits_pending_amount
-  ON deposits(amount_satang) WHERE status = 'pending';
+ALTER TABLE deposits ADD COLUMN IF NOT EXISTS match_key TEXT;
+CREATE UNIQUE INDEX IF NOT EXISTS deposits_pending_slot
+  ON deposits(amount_satang, (COALESCE(match_key, ''))) WHERE status = 'pending';
+DROP INDEX IF EXISTS deposits_pending_amount;
 
 CREATE TABLE IF NOT EXISTS bank_events (
   id             BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
