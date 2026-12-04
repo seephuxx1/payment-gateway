@@ -12,6 +12,7 @@ const EVENT_NOTE: Record<string, string> = {
   not_a_deposit: "ไม่ใช่เงินเข้า",
   wrong_account: "บัญชีปลายทางไม่ตรง",
   no_pending_deposit: "ไม่มีรายการรอชำระยอดนี้",
+  sender_mismatch: "ผู้โอนไม่ตรงกับลูกค้า",
 };
 
 export async function OverviewView() {

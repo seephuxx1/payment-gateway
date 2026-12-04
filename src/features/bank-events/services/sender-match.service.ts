@@ -16,7 +16,7 @@ function squash(value: string): string {
 }
 
 function stripTitle(value: string): string {
-  return value.trim().replace(TITLE_PATTERN, "").trim();
+  return value.replace(/[*•]/g, " ").trim().replace(TITLE_PATTERN, "").trim();
 }
 
 function namesMatch(identity: SenderIdentity, senderName: string): boolean {

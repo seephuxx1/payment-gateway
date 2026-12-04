@@ -94,7 +94,11 @@ export function startLinePoller(): void {
       for (const message of messages) {
         if (seen.has(message.id) || Number(message.createdTime) < Date.now() - LINE_LOOKBACK_MS) continue;
         const event = messageToBankEvent(message);
-        if (!event?.text.includes(DEPOSIT_LABEL)) continue;
+        if (!event?.text.includes(DEPOSIT_LABEL)) {
+          seen.add(message.id);
+          console.log(`[line] ข้ามข้อความ ${message.id}: ${(message.contentMetadata?.ALT_TEXT ?? "").slice(0, 80)}`);
+          continue;
+        }
 
         const result = await processBankEvent({ eventId: `line-${message.id}`, ...event });
         seen.add(message.id);
