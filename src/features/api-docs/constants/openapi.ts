@@ -54,6 +54,25 @@ const ok = (description: string, schema: string) => ({
   content: { "application/json": { schema: { $ref: `#/components/schemas/${schema}` } } },
 });
 
+const userCreated = {
+  type: "object",
+  properties: { ...user.properties, accountNo: { type: "string", example: "1112223334" } },
+};
+
+const depositPaidEvent = {
+  type: "object",
+  properties: {
+    event: { type: "string", enum: ["deposit.paid"] },
+    depositId: { type: "integer", example: 12 },
+    userId: { type: "integer", example: 3 },
+    externalRef: { type: ["string", "null"], example: "ORDER-1001" },
+    amount: { type: "string", example: "100.37" },
+    paidAt: { type: "string", format: "date-time" },
+  },
+};
+
+const unauthorized = errorResponse("unauthorized: ไม่ได้แนบหรือ API key ไม่ถูกต้อง");
+
 const idParam = { name: "id", in: "path", required: true, schema: { type: "integer" } };
 
 export function buildOpenApi(serverUrl: string) {
@@ -88,7 +107,8 @@ export function buildOpenApi(serverUrl: string) {
             },
           },
           responses: {
-            "201": ok("สร้างสำเร็จ", "User"),
+            "201": ok("สร้างสำเร็จ", "UserCreated"),
+            "401": unauthorized,
             "400": errorResponse("ข้อมูลไม่ถูกต้อง"),
             "409": errorResponse("account_already_registered"),
           },
@@ -98,7 +118,7 @@ export function buildOpenApi(serverUrl: string) {
         get: {
           summary: "ดูเครดิตคงเหลือ",
           parameters: [idParam],
-          responses: { "200": ok("สำเร็จ", "User"), "404": errorResponse("ไม่พบผู้ใช้") },
+          responses: { "200": ok("สำเร็จ", "User"), "401": unauthorized, "404": errorResponse("ไม่พบผู้ใช้") },
         },
       },
       "/api/deposits": {
@@ -125,6 +145,7 @@ export function buildOpenApi(serverUrl: string) {
           },
           responses: {
             "201": ok("สร้างรายการใหม่", "DepositCreated"),
+            "401": unauthorized,
             "200": ok("พบรายการเดิมจาก externalRef", "DepositCreated"),
             "400": errorResponse("invalid_amount, amount_out_of_range, invalid_external_ref, invalid_callback_url"),
             "404": errorResponse("user_not_found"),
@@ -135,14 +156,14 @@ export function buildOpenApi(serverUrl: string) {
         get: {
           summary: "ค้นหารายการจาก externalRef",
           parameters: [{ name: "externalRef", in: "query", required: true, schema: { type: "string" } }],
-          responses: { "200": ok("สำเร็จ", "DepositStatus"), "404": errorResponse("ไม่พบรายการ") },
+          responses: { "200": ok("สำเร็จ", "DepositStatus"), "401": unauthorized, "404": errorResponse("ไม่พบรายการ") },
         },
       },
       "/api/deposits/{id}": {
         get: {
           summary: "ดูสถานะรายการฝาก",
           parameters: [idParam],
-          responses: { "200": ok("สำเร็จ", "DepositStatus"), "404": errorResponse("ไม่พบรายการ") },
+          responses: { "200": ok("สำเร็จ", "DepositStatus"), "401": unauthorized, "404": errorResponse("ไม่พบรายการ") },
         },
       },
       "/api/deposits/{id}/cancel": {
@@ -151,15 +172,37 @@ export function buildOpenApi(serverUrl: string) {
           parameters: [idParam],
           responses: {
             "200": ok("ยกเลิกแล้ว", "DepositStatus"),
+            "401": unauthorized,
             "404": errorResponse("ไม่พบรายการ"),
             "409": errorResponse("already_paid, not_cancellable"),
           },
         },
       },
     },
+    webhooks: {
+      "deposit.paid": {
+        post: {
+          summary: "แจ้งเมื่อชำระสำเร็จ (ระบบเรียก callbackUrl ของคุณ)",
+          description:
+            "header x-signature คือ HMAC-SHA256 (hex) ของ body ดิบ โดยใช้ API key ตอบ 2xx เมื่อรับแล้ว ไม่เช่นนั้นลองใหม่สูงสุด 8 ครั้ง",
+          requestBody: {
+            required: true,
+            content: { "application/json": { schema: { $ref: "#/components/schemas/DepositPaidEvent" } } },
+          },
+          responses: { "200": { description: "รับแล้ว (2xx ใดๆ)" } },
+        },
+      },
+    },
     components: {
       securitySchemes: { bearerAuth: { type: "http", scheme: "bearer" } },
-      schemas: { Error: errorSchema, DepositStatus: depositStatus, DepositCreated: depositCreated, User: user },
+      schemas: {
+        Error: errorSchema,
+        DepositStatus: depositStatus,
+        DepositCreated: depositCreated,
+        User: user,
+        UserCreated: userCreated,
+        DepositPaidEvent: depositPaidEvent,
+      },
     },
   };
 }

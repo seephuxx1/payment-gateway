@@ -40,7 +40,7 @@ export const ENDPOINTS: EndpointDoc[] = [
     method: "POST",
     path: "/api/users",
     title: "สร้างผู้ใช้",
-    text: "สร้างบัญชีลูกค้าหนึ่งคนในระบบ ทำครั้งเดียวต่อลูกค้า แล้วเก็บ id ไว้ใช้สร้างรายการฝากครั้งถัดไป บัญชีธนาคารที่ส่งมาคือบัญชีของลูกค้า (ใช้แสดงผล) ไม่ใช่บัญชีรับเงินของร้าน",
+    text: "สร้างบัญชีลูกค้าหนึ่งคนในระบบ ทำครั้งเดียวต่อลูกค้า แล้วเก็บ id ไว้ใช้สร้างรายการฝากครั้งถัดไป ชื่อ ธนาคาร และเลขบัญชีที่ส่งมาต้องเป็นบัญชีที่ลูกค้าจะใช้โอนเงินเข้ามา (ไม่ใช่บัญชีรับเงินของร้าน) เพราะในโหมด matchBy เป็น sender ระบบใช้ข้อมูลนี้ตรวจว่าเงินเข้ามาเป็นของใคร ธนาคารและเลขบัญชีเดียวกันสมัครซ้ำไม่ได้",
     params: [
       { name: "firstName", type: "string", required: true, text: "ชื่อ ไม่เกิน 60 ตัวอักษร" },
       { name: "lastName", type: "string", required: true, text: "นามสกุล ไม่เกิน 60 ตัวอักษร" },
@@ -97,7 +97,11 @@ export const ENDPOINTS: EndpointDoc[] = [
         type: "string",
         text: "เลขอ้างอิงของคุณ เช่น เลขออเดอร์ ใช้ได้ a-z A-Z 0-9 _ . : - ยาวไม่เกิน 64 ตัว ไม่ซ้ำกันทั้งระบบ ใช้กันสร้างรายการซ้ำ",
       },
-      { name: "callbackUrl", type: "string", text: "URL (http หรือ https) ที่ให้ระบบแจ้งเมื่อชำระสำเร็จ ดูหัวข้อ Webhook" },
+      {
+        name: "callbackUrl",
+        type: "string",
+        text: "URL (http หรือ https) ที่ให้ระบบแจ้งเมื่อชำระสำเร็จ ดูหัวข้อ Webhook ถ้าส่ง externalRef ซ้ำ ระบบคืนรายการเดิมและไม่เปลี่ยน callbackUrl ที่เคยบันทึกไว้",
+      },
     ],
     request: `curl -X POST ${BASE}/api/deposits \\
   -H "Authorization: Bearer $GATEWAY_API_KEY" \\
@@ -299,7 +303,7 @@ async function waitForPayment(depositId: number) {
 
 export const ERRORS: [string, string, string][] = [
   ["401", "unauthorized", "ไม่ได้แนบ API key หรือ key ไม่ถูกต้อง"],
-  ["400", "invalid_json / invalid_amount / amount_out_of_range", "body หรือยอดไม่ถูกต้อง"],
+  ["400", "invalid_amount / amount_out_of_range", "ยอดไม่ใช่จำนวนเต็มบาท หรืออยู่นอกช่วง 10 ถึง 50,000"],
   ["400", "invalid_external_ref / invalid_callback_url", "รูปแบบ externalRef หรือ callbackUrl ไม่ถูกต้อง"],
   ["404", "user_not_found / not_found", "ไม่พบผู้ใช้หรือรายการ"],
   ["409", "external_ref_conflict", "externalRef ซ้ำกับรายการที่ข้อมูลต่างกัน"],
@@ -340,6 +344,6 @@ export const FAQ: [string, string][] = [
   ],
   [
     "ทดสอบโดยไม่โอนเงินจริงได้ไหม",
-    "ได้ ส่งข้อความธนาคารจำลองเข้า POST /api/webhooks/bank ด้วยสคริปต์ scripts/send-bank-message.mjs ของ project นี้ ระบบจะจับคู่เหมือนเงินเข้าจริง",
+    'ได้ ส่งข้อความธนาคารจำลองเข้า POST /api/webhooks/bank ด้วยสคริปต์ scripts/send-bank-message.mjs ของ project นี้ ระบบจะจับคู่เหมือนเงินเข้าจริง ตัวอย่างโหมด amount: node scripts/send-bank-message.mjs 100.37 ตัวอย่างโหมด sender: node scripts/send-bank-message.mjs 100 --name "นาย สมชาย ใจดี" --bank KTB --tail 1234',
   ],
 ];
