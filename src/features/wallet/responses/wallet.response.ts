@@ -10,3 +10,7 @@ export type CancelDepositActionResult = { ok: true } | { ok: false; error: strin
 export interface SimulateTransferResult {
   message: string;
 }
+
+export type PollTopupActionResult =
+  | { ok: true; balanceSatang: number; latest: { id: number; amountSatang: number; paidAt: number } | null }
+  | { ok: false };

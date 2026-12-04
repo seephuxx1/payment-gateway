@@ -1,15 +1,16 @@
-import { HISTORY_ROW_LIMIT } from "@/config/constants";
-import { depositMatchBy, getActiveDeposit, listUserDeposits } from "@/features/deposits";
+import { HISTORY_ROW_LIMIT, SENDER_MATCH_BANKS } from "@/config/constants";
+import { depositMatchBy, getActiveDeposit, getLatestPaidDeposit, listUserDeposits } from "@/features/deposits";
 import { getReceiver } from "@/features/settings/services/receiver.service";
 import { getUser } from "@/features/users";
 import type { WalletFlowProps } from "../models/wallet.model";
 
 export async function loadWallet(userId: number, showSimulate: boolean): Promise<WalletFlowProps | null> {
-  const [user, receiver, active, history] = await Promise.all([
+  const [user, receiver, active, history, latestPaid] = await Promise.all([
     getUser(userId),
     getReceiver(),
     getActiveDeposit(userId),
     listUserDeposits(userId, HISTORY_ROW_LIMIT),
+    getLatestPaidDeposit(userId),
   ]);
   if (!user) return null;
 
@@ -37,5 +38,7 @@ export async function loadWallet(userId: number, showSimulate: boolean): Promise
       createdAt: deposit.created_at,
     })),
     showSimulate,
+    directTopup: Boolean(receiver && SENDER_MATCH_BANKS.includes(receiver.bank)),
+    lastPaidDepositId: latestPaid?.id ?? null,
   };
 }

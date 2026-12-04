@@ -16,6 +16,7 @@ export {
   getActiveDeposit,
   getDeposit,
   getDepositByExternalRef,
+  getLatestPaidDeposit,
   listUserDeposits,
 } from "./services/deposit.service";
 export { validateDepositAmount, validateDepositOptions } from "./validators/deposit.validator";

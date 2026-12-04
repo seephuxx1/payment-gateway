@@ -4,6 +4,8 @@ export const MAX_DEPOSIT_SATANG = 5_000_000;
 export const MAX_DEPOSIT_SLOT_OFFSET = 99;
 
 export const SENDER_MATCH_BANKS: readonly string[] = ["KTB", "SCB"];
+export const TESTED_RECEIVER_BANKS: readonly string[] = ["KBANK", "SCB", "KTB"];
+export const DIRECT_MATCH_KEY = "direct";
 
 export const MONEY_LOCK_ID = 727002;
 export const SCHEMA_LOCK_ID = 727001;

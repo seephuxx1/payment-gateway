@@ -5,7 +5,14 @@ import { env } from "@/config/env";
 import { isAdmin } from "@/features/auth/services/admin-session.service";
 import { requireCustomerId } from "@/features/auth/services/customer-session.service";
 import { processBankEvent } from "@/features/bank-events";
-import { cancelDeposit, createDeposit, depositMatchBy, getDeposit, validateDepositAmount } from "@/features/deposits";
+import {
+  cancelDeposit,
+  createDeposit,
+  depositMatchBy,
+  getDeposit,
+  getLatestPaidDeposit,
+  validateDepositAmount,
+} from "@/features/deposits";
 import { getReceiver } from "@/features/settings/services/receiver.service";
 import { getUser } from "@/features/users";
 import { formatSatang } from "@/shared/utils/money";
@@ -13,6 +20,7 @@ import type {
   CancelDepositActionResult,
   CreateDepositActionResult,
   PollDepositActionResult,
+  PollTopupActionResult,
   SimulateTransferResult,
 } from "../responses/wallet.response";
 
@@ -87,4 +95,15 @@ export async function simulateMyTransfer(depositId: number): Promise<SimulateTra
     : undefined;
   const result = await processBankEvent({ eventId: `sim-${Date.now()}-${depositId}`, text, sender });
   return { message: result.result };
+}
+
+export async function pollMyTopup(): Promise<PollTopupActionResult> {
+  const userId = await requireCustomerId();
+  const [user, latest] = await Promise.all([getUser(userId), getLatestPaidDeposit(userId)]);
+  if (!user) return { ok: false };
+  return {
+    ok: true,
+    balanceSatang: user.balance_satang,
+    latest: latest ? { id: latest.id, amountSatang: latest.amount_satang, paidAt: latest.paid_at ?? Date.now() } : null,
+  };
 }

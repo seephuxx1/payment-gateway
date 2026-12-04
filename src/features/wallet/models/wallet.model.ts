@@ -24,6 +24,8 @@ export interface WalletFlowProps {
   initialDeposit: DepositInfo | null;
   history: WalletHistoryItem[];
   showSimulate: boolean;
+  directTopup: boolean;
+  lastPaidDepositId: number | null;
 }
 
 export interface DepositInfo {

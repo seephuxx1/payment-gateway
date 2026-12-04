@@ -163,6 +163,11 @@ function BankMatchNote({ code }: { code: string }) {
           <li key={field}>{field}</li>
         ))}
       </ul>
+      {info.warning && (
+        <p className="mt-2 rounded-lg bg-amber-50 px-2.5 py-2 text-amber-800 ring-1 ring-inset ring-amber-100">
+          {info.warning}
+        </p>
+      )}
       {info.chat && (
         <p className="mt-2">
           ต้องเชื่อมต่อแชต <span className="font-medium text-black/70">{info.chat}</span> ใน LINE ที่ช่องเชื่อมต่อ LINE ด้านขวา

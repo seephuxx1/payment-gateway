@@ -1,11 +1,11 @@
 import type { PoolClient } from "pg";
-import { MONEY_LOCK_ID } from "@/config/constants";
+import { DIRECT_MATCH_KEY, MONEY_LOCK_ID, SENDER_MATCH_BANKS } from "@/config/constants";
 import { dispatchCallbacks } from "@/features/callbacks";
 import type { DepositRow } from "@/features/deposits/models/deposit.model";
 import { readReceiver } from "@/features/settings/services/receiver.service";
 import { transaction } from "@/shared/db";
 import type { BankEventStatus } from "../models/bank-event.model";
-import type { BankEventInput } from "../requests/bank-webhook.request";
+import type { BankEventInput, BankSender } from "../requests/bank-webhook.request";
 import type { BankEventResult } from "../responses/bank-event.response";
 import { senderMatches } from "./sender-match.service";
 import { maskMatchesAccount, parseBankMessage } from "./bank-message-parser.service";
@@ -23,6 +23,29 @@ export async function processBankEvent(input: BankEventInput): Promise<BankEvent
   const result = await recordBankEvent(input);
   if (result.result === "matched") void dispatchCallbacks(result.depositId).catch(() => undefined);
   return result;
+}
+
+async function findDirectCreditUser(client: PoolClient, sender: BankSender): Promise<number | "ambiguous" | null> {
+  const tail = (sender.accountMask ?? "").replace(/\D/g, "").slice(-4);
+  if (tail.length < 3) return null;
+  const { rows } = await client.query<{
+    id: number;
+    first_name: string;
+    last_name: string;
+    bank: string;
+    account_no: string;
+  }>("SELECT id, first_name, last_name, bank, account_no FROM users WHERE right(account_no, $1) = $2", [
+    tail.length,
+    tail,
+  ]);
+  const matches = rows.filter((row) =>
+    senderMatches(
+      { firstName: row.first_name, lastName: row.last_name, bank: row.bank, accountNo: row.account_no },
+      sender,
+    ),
+  );
+  if (matches.length > 1) return "ambiguous";
+  return matches[0]?.id ?? null;
 }
 
 function recordBankEvent(input: BankEventInput): Promise<BankEventResult> {
@@ -94,6 +117,35 @@ function recordBankEvent(input: BankEventInput): Promise<BankEventResult> {
     const deposit = bySender ?? rows.find((row) => row.match_key === null);
 
     if (!deposit) {
+      if (rows.length === 0 && input.sender && receiver && SENDER_MATCH_BANKS.includes(receiver.bank)) {
+        const direct = await findDirectCreditUser(client, input.sender);
+        if (direct === "ambiguous") {
+          return (await recordEvent("deposit", parsed.amountSatang, "unmatched", "ambiguous_sender", null))
+            ? { result: "unmatched", reason: "ambiguous_sender" }
+            : DUPLICATE;
+        }
+        if (direct) {
+          if (!(await recordEvent("deposit", parsed.amountSatang, "matched", null, null))) return DUPLICATE;
+          const created = await client.query<{ id: number }>(
+            `INSERT INTO deposits (user_id, base_satang, amount_satang, status, created_at, expires_at, paid_at, match_key)
+             VALUES ($1, $2, $2, 'paid', $3::bigint, $3::bigint, $3::bigint, $4) RETURNING id`,
+            [direct, parsed.amountSatang, now, DIRECT_MATCH_KEY],
+          );
+          const depositId = created.rows[0].id;
+          await client.query("UPDATE bank_events SET deposit_id = $1 WHERE event_id = $2", [depositId, input.eventId]);
+          await client.query("UPDATE users SET balance_satang = balance_satang + $1 WHERE id = $2", [
+            parsed.amountSatang,
+            direct,
+          ]);
+          await client.query(
+            `INSERT INTO ledger (user_id, delta_satang, reason, deposit_id, created_at)
+             VALUES ($1, $2, 'deposit', $3, $4)`,
+            [direct, parsed.amountSatang, depositId, now],
+          );
+          return { result: "matched", depositId, userId: direct, creditedSatang: parsed.amountSatang };
+        }
+      }
+
       const reason = rows.length > 0 ? "sender_mismatch" : "no_pending_deposit";
       return (await recordEvent("deposit", parsed.amountSatang, "unmatched", reason, null))
         ? { result: "unmatched", reason }

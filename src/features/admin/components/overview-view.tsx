@@ -13,6 +13,7 @@ const EVENT_NOTE: Record<string, string> = {
   wrong_account: "บัญชีปลายทางไม่ตรง",
   no_pending_deposit: "ไม่มีรายการรอชำระยอดนี้",
   sender_mismatch: "ผู้โอนไม่ตรงกับลูกค้า",
+  ambiguous_sender: "ผู้โอนตรงกับลูกค้าหลายคน",
 };
 
 export async function OverviewView() {

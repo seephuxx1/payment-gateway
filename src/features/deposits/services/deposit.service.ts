@@ -137,3 +137,11 @@ export async function getDepositByExternalRef(externalRef: string): Promise<Depo
   const { rows } = await query<DepositRow>("SELECT * FROM deposits WHERE external_ref = $1", [externalRef]);
   return rows[0];
 }
+
+export async function getLatestPaidDeposit(userId: number): Promise<DepositRow | undefined> {
+  const { rows } = await query<DepositRow>(
+    "SELECT * FROM deposits WHERE user_id = $1 AND status = 'paid' ORDER BY id DESC LIMIT 1",
+    [userId],
+  );
+  return rows[0];
+}

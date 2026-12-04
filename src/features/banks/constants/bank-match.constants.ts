@@ -1,10 +1,11 @@
-import { SENDER_MATCH_BANKS } from "@/config/constants";
+import { SENDER_MATCH_BANKS, TESTED_RECEIVER_BANKS } from "@/config/constants";
 
 export interface BankMatchInfo {
   mode: "sender" | "amount";
   summary: string;
   chat?: string;
   fields: string[];
+  warning?: string;
 }
 
 const SENDER_DETAILS: Record<string, Pick<BankMatchInfo, "chat" | "fields">> = {
@@ -37,13 +38,18 @@ export function bankMatchInfo(code: string): BankMatchInfo {
   if (details) {
     return {
       mode: "sender",
-      summary: "ลูกค้าโอนยอดกลมได้ ระบบหาว่าเป็นลูกค้าคนไหนจากข้อมูลผู้โอนในข้อความเงินเข้า",
+      summary:
+        "ลูกค้าโอนจำนวนเท่าไรก็ได้ ไม่ต้องกรอกยอด ไม่ต้องมีเศษสตางค์ ระบบหาว่าเป็นลูกค้าคนไหนจากข้อมูลผู้โอนในข้อความเงินเข้า แล้วเติมเครดิตให้อัตโนมัติ",
       ...details,
     };
   }
   return {
     mode: "amount",
-    summary: "ข้อความเงินเข้าของธนาคารนี้ไม่บอกว่าใครโอน ระบบหาลูกค้าจากยอดเงินแทน",
+    warning: TESTED_RECEIVER_BANKS.includes(code)
+      ? undefined
+      : "ธนาคารนี้ยังไม่ได้ทดสอบกับตัวอ่านข้อความเงินเข้า ถ้าข้อความรูปแบบต่างจากกสิกร ระบบอาจอ่านเงินเข้าไม่ได้ ควรลองโอนทดสอบก่อนเปิดใช้งานจริง",
+    summary:
+      "ข้อความเงินเข้าของธนาคารนี้ไม่บอกว่าใครโอน ลูกค้าต้องกรอกยอดก่อน แล้วโอนตรงทุกสตางค์ตามที่ระบบแจ้ง (มีเศษสตางค์) ระบบหาลูกค้าจากยอดเงินแทน",
     fields: ["ยอดเงินที่ไม่ซ้ำกัน ระบบบวกเศษสตางค์ 1 ถึง 99 สตางค์ ลูกค้าต้องโอนตรงทุกสตางค์"],
   };
 }
