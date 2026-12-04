@@ -1,0 +1,71 @@
+"use server";
+
+import { MAX_DEPOSIT_SATANG, MIN_DEPOSIT_SATANG } from "@/config/constants";
+import { env } from "@/config/env";
+import { isAdmin } from "@/features/auth/services/admin-session.service";
+import { requireCustomerId } from "@/features/auth/services/customer-session.service";
+import { processBankEvent } from "@/features/bank-events";
+import { createDeposit, getDeposit, validateDepositAmount } from "@/features/deposits";
+import { getReceiver } from "@/features/settings/services/receiver.service";
+import { getUser } from "@/features/users";
+import { formatSatang } from "@/shared/utils/money";
+import type {
+  CreateDepositActionResult,
+  PollDepositActionResult,
+  SimulateTransferResult,
+} from "../responses/wallet.response";
+
+export async function createMyDeposit(amountBaht: number): Promise<CreateDepositActionResult> {
+  const userId = await requireCustomerId();
+
+  const validation = validateDepositAmount(amountBaht);
+  if (!validation.ok) {
+    return {
+      ok: false,
+      error:
+        validation.error === "invalid_amount"
+          ? "กรุณากรอกจำนวนเงินเป็นบาทเต็ม"
+          : `ฝากได้ ${formatSatang(MIN_DEPOSIT_SATANG)} – ${formatSatang(MAX_DEPOSIT_SATANG)} บาท`,
+    };
+  }
+
+  const result = await createDeposit(userId, validation.baseSatang);
+  if (!result.ok) {
+    return {
+      ok: false,
+      error:
+        result.error === "receiver_not_configured"
+          ? "ระบบยังไม่พร้อมรับฝากเงิน กรุณาติดต่อผู้ดูแล"
+          : "ตอนนี้มีรายการฝากยอดนี้เยอะเกินไป ลองใหม่ภายหลัง",
+    };
+  }
+  return {
+    ok: true,
+    deposit: {
+      id: result.deposit.id,
+      payAmountSatang: result.deposit.amount_satang,
+      expiresAt: result.deposit.expires_at,
+    },
+  };
+}
+
+export async function pollMyDeposit(depositId: number): Promise<PollDepositActionResult> {
+  const userId = await requireCustomerId();
+  const deposit = await getDeposit(depositId);
+  if (!deposit || deposit.user_id !== userId) return { ok: false };
+  const user = await getUser(userId);
+  return { ok: true, status: deposit.status, balanceSatang: user?.balance_satang ?? 0 };
+}
+
+export async function simulateMyTransfer(depositId: number): Promise<SimulateTransferResult> {
+  const userId = await requireCustomerId();
+  if (env.isProduction || !(await isAdmin())) return { message: "ไม่อนุญาต" };
+
+  const deposit = await getDeposit(depositId);
+  const receiver = await getReceiver();
+  if (!deposit || deposit.user_id !== userId || !receiver) return { message: "ไม่พบรายการ" };
+
+  const text = `บัญชีหลัก(xxx-x-x${receiver.accountNo.slice(5, 9)}-x) ฝาก/รับเงิน ${formatSatang(deposit.amount_satang)} บาท (รับโอนเงิน)`;
+  const result = await processBankEvent({ eventId: `sim-${Date.now()}-${depositId}`, text });
+  return { message: result.result };
+}

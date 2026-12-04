@@ -1,0 +1,37 @@
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { connection } from "next/server";
+import { CUSTOMER_COOKIE_NAME, CUSTOMER_SESSION_TTL_MS, ROUTES } from "@/config/constants";
+import { env } from "@/config/env";
+import { safeEqual, signSession } from "@/shared/security/signature";
+
+export async function setCustomerSession(userId: number): Promise<void> {
+  const payload = `${userId}.${Date.now() + CUSTOMER_SESSION_TTL_MS}`;
+  (await cookies()).set(CUSTOMER_COOKIE_NAME, `${payload}.${signSession(payload)}`, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: env.isProduction,
+    path: "/",
+    maxAge: CUSTOMER_SESSION_TTL_MS / 1000,
+  });
+}
+
+export async function clearCustomerSession(): Promise<void> {
+  (await cookies()).delete(CUSTOMER_COOKIE_NAME);
+}
+
+export async function getCustomerId(): Promise<number | null> {
+  const value = (await cookies()).get(CUSTOMER_COOKIE_NAME)?.value;
+  await connection();
+  if (!value) return null;
+  const [id, expiry, signature] = value.split(".");
+  if (!id || !expiry || !signature || !/^\d+$/.test(id) || !/^\d+$/.test(expiry)) return null;
+  if (Number(expiry) <= Date.now() || !safeEqual(signature, signSession(`${id}.${expiry}`))) return null;
+  return Number(id);
+}
+
+export async function requireCustomerId(): Promise<number> {
+  const id = await getCustomerId();
+  if (id === null) redirect(ROUTES.login);
+  return id;
+}

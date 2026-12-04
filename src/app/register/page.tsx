@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { CustomerShell } from "@/components/customer-shell";
-import { RegisterForm } from "./register-form";
+import { ROUTES } from "@/config/constants";
+import { RegisterForm } from "@/features/auth/components/register-form";
+import { CustomerShell } from "@/shared/ui/customer-shell";
 
 export default function RegisterPage() {
   return (
@@ -16,7 +17,7 @@ export default function RegisterPage() {
         <p className="mt-6 text-center text-sm text-black/50">
           มีบัญชีอยู่แล้ว?{" "}
           <Link
-            href="/login"
+            href={ROUTES.login}
             className="font-medium text-ink underline decoration-black/20 underline-offset-4 hover:decoration-ink"
           >
             เข้าสู่ระบบ

@@ -2,41 +2,23 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
-import { bankName } from "@/lib/banks";
-import { formatBaht, formatDateTime } from "@/lib/money";
-import { btnPrimary, errorCls, labelCls, noticeCls, warnCls } from "@/lib/styles";
-import { createMyDeposit, logoutCustomer, pollMyDeposit, simulateMyTransfer, type DepositInfo } from "./actions";
+import { DEPOSIT_TTL_MS } from "@/config/constants";
+import { customerLogout } from "@/features/auth/actions/customer-auth.actions";
+import { bankName } from "@/features/banks";
+import { btnPrimary, errorCls, labelCls, noticeCls, warnCls } from "@/shared/ui/styles";
+import { formatBaht, formatDateTime } from "@/shared/utils/money";
+import { createMyDeposit, pollMyDeposit, simulateMyTransfer } from "../actions/wallet.actions";
+import type { DepositInfo, WalletFlowProps, WalletStep } from "../models/wallet.model";
 
-type Receiver = { bank: string; accountNo: string; accountName: string } | null;
-type HistoryItem = {
-  id: number;
-  amountSatang: number;
-  status: "pending" | "paid" | "expired";
-  createdAt: number;
-};
-type Step = "amount" | "pay" | "done" | "expired";
+const TTL_SEC = DEPOSIT_TTL_MS / 1000;
+const QUICK_AMOUNTS = [100, 300, 500, 1000];
+const POLL_INTERVAL_MS = 3000;
 
-const TTL_SEC = 15 * 60; // อายุรายการฝาก (ต้องตรงกับ DEPOSIT_TTL_MS ในฝั่งเซิร์ฟเวอร์)
-const QUICK = [100, 300, 500, 1000];
-
-export function WalletFlow({
-  user,
-  receiver,
-  initialDeposit,
-  history,
-  showSimulate,
-}: {
-  user: { name: string; username: string | null; bank: string; accountTail: string; balanceSatang: number };
-  receiver: Receiver;
-  initialDeposit: DepositInfo | null;
-  history: HistoryItem[];
-  showSimulate: boolean;
-}) {
+export function WalletFlow({ user, receiver, initialDeposit, history, showSimulate }: WalletFlowProps) {
   const router = useRouter();
-  const [step, setStep] = useState<Step>(initialDeposit ? "pay" : "amount");
+  const [step, setStep] = useState<WalletStep>(initialDeposit ? "pay" : "amount");
   const [deposit, setDeposit] = useState<DepositInfo | null>(initialDeposit);
-  // เครดิตที่ poll ได้ล่าสุดระหว่างรอโอน; ถ้ายังไม่มีให้ใช้ค่าจากเซิร์ฟเวอร์ (props) เสมอ
-  // — ห้ามก๊อป props ลง state เพราะเมื่อข้อมูลจากเซิร์ฟเวอร์อัปเดตจะไม่ตามมา
+
   const [liveBalance, setLiveBalance] = useState<number | null>(null);
   const balance = liveBalance ?? user.balanceSatang;
   const [amount, setAmount] = useState("100");
@@ -46,7 +28,6 @@ export function WalletFlow({
   const [now, setNow] = useState(0);
   const [copied, setCopied] = useState(false);
 
-  // poll สถานะทุก 3 วินาทีระหว่างรอโอน
   useEffect(() => {
     if (step !== "pay" || !deposit) return;
     let stopped = false;
@@ -56,14 +37,13 @@ export function WalletFlow({
       setLiveBalance(r.balanceSatang);
       if (r.status === "paid") setStep("done");
       else if (r.status === "expired") setStep("expired");
-    }, 3000);
+    }, POLL_INTERVAL_MS);
     return () => {
       stopped = true;
       clearInterval(timer);
     };
   }, [step, deposit]);
 
-  // นับถอยหลัง
   useEffect(() => {
     if (step !== "pay") return;
     const tick = () => setNow(Date.now());
@@ -107,7 +87,7 @@ export function WalletFlow({
   }
 
   function again() {
-    router.refresh(); // โหลดประวัติการฝากล่าสุดจากเซิร์ฟเวอร์ใหม่
+    router.refresh();
     setError(null);
     setNotice(null);
     setDeposit(null);
@@ -116,7 +96,6 @@ export function WalletFlow({
 
   return (
     <div className="rise w-full max-w-md space-y-4">
-      {/* บัตรสรุปบัญชี */}
       <div className="relative overflow-hidden rounded-3xl bg-[#0b0b0f] p-6 text-white shadow-lift ring-1 ring-white/10">
         <div
           aria-hidden
@@ -136,7 +115,7 @@ export function WalletFlow({
               {bankName(user.bank)} •••• {user.accountTail}
             </div>
           </div>
-          <form action={logoutCustomer}>
+          <form action={customerLogout}>
             <button
               type="submit"
               className="rounded-full bg-white/[0.08] px-3 py-1.5 text-xs text-white/70 transition hover:bg-white/[0.15] hover:text-white"
@@ -179,7 +158,7 @@ export function WalletFlow({
                 />
               </div>
               <div className="mt-3 grid grid-cols-4 gap-2">
-                {QUICK.map((q) => (
+                {QUICK_AMOUNTS.map((q) => (
                   <button
                     key={q}
                     type="button"
@@ -207,7 +186,6 @@ export function WalletFlow({
           <div className="space-y-5">
             <h1 className="text-lg font-semibold tracking-tight">โอนเงินตามยอดนี้</h1>
 
-            {/* ใบสรุปยอด */}
             <div className="relative rounded-2xl bg-black/[0.03] p-5 text-center ring-1 ring-black/[0.05]">
               <div className="text-xs text-black/50">ยอดที่ต้องโอน (ต้องตรงทุกสตางค์)</div>
               <div className="num mt-2 text-[44px] leading-none font-semibold text-ink">
@@ -220,7 +198,7 @@ export function WalletFlow({
               >
                 {copied ? "คัดลอกแล้ว ✓" : "คัดลอกยอด"}
               </button>
-              {/* รอยปรุแบบใบเสร็จ */}
+
               <div aria-hidden className="mt-5 border-t border-dashed border-black/15" />
               <dl className="mt-4 space-y-2.5 text-left text-sm">
                 <Row label="ธนาคาร" value={bankName(receiver.bank)} />

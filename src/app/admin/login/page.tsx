@@ -1,5 +1,5 @@
-import { BrandMark } from "@/components/brand";
-import { LoginForm } from "./login-form";
+import { AdminLoginForm } from "@/features/auth/components/admin-login-form";
+import { BrandMark } from "@/shared/ui/brand";
 
 export default function LoginPage() {
   return (
@@ -11,7 +11,7 @@ export default function LoginPage() {
           <h1 className="mt-4 text-xl font-semibold tracking-tight">เข้าสู่ระบบหลังบ้าน</h1>
           <p className="mt-1 text-sm text-black/50">Payment Gateway</p>
         </div>
-        <LoginForm />
+        <AdminLoginForm />
       </div>
     </main>
   );

@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { getCustomerId } from "@/lib/customer-session";
+import { ROUTES } from "@/config/constants";
+import { getCustomerId } from "@/features/auth/services/customer-session.service";
 
 export default function Home() {
   return (
@@ -10,7 +11,6 @@ export default function Home() {
   );
 }
 
-// ลูกค้าที่สมัครแล้วเข้ากระเป๋าเงิน ที่เหลือไปหน้า login (หลังบ้านอยู่ที่ /admin)
 async function Entry(): Promise<never> {
-  redirect((await getCustomerId()) === null ? "/login" : "/wallet");
+  redirect((await getCustomerId()) === null ? ROUTES.login : ROUTES.wallet);
 }

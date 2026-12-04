@@ -1,11 +1,5 @@
 #!/usr/bin/env node
-// ส่งข้อความ "เงินเข้า" จำลองเข้า webhook (เซ็น HMAC เหมือนที่ตัวดักแจ้งเตือนมือถือจะทำ)
-// ใช้ทดสอบ pipeline หลังบ้านโดยไม่ต้องมีแอปมือถือ
-//
-//   node scripts/send-bank-message.mjs 10.56
-//   node scripts/send-bank-message.mjs 10.56 --url http://localhost:3000 --mask xxx-x-x1123-x
-//
-// อ่าน BANK_WEBHOOK_SECRET จาก .env.local (หรือจาก env ที่ตั้งไว้)
+
 import { createHmac } from "node:crypto";
 import { readFileSync } from "node:fs";
 
@@ -33,7 +27,7 @@ if (!secret) {
 }
 
 const url = flag("url", "http://localhost:3000");
-// เลขบัญชีรับเงินที่ธนาคารปิดบางหลัก — ต้องตรงกับบัญชีที่ตั้งค่าไว้ (ค่าเริ่มต้นตามข้อความ LINE ที่เคยเห็น)
+
 const mask = flag("mask", "xxx-x-x1123-x");
 const formatted = Number(amount).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const body = JSON.stringify({
