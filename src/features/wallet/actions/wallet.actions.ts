@@ -5,11 +5,12 @@ import { env } from "@/config/env";
 import { isAdmin } from "@/features/auth/services/admin-session.service";
 import { requireCustomerId } from "@/features/auth/services/customer-session.service";
 import { processBankEvent } from "@/features/bank-events";
-import { createDeposit, getDeposit, validateDepositAmount } from "@/features/deposits";
+import { cancelDeposit, createDeposit, getDeposit, validateDepositAmount } from "@/features/deposits";
 import { getReceiver } from "@/features/settings/services/receiver.service";
 import { getUser } from "@/features/users";
 import { formatSatang } from "@/shared/utils/money";
 import type {
+  CancelDepositActionResult,
   CreateDepositActionResult,
   PollDepositActionResult,
   SimulateTransferResult,
@@ -55,6 +56,19 @@ export async function pollMyDeposit(depositId: number): Promise<PollDepositActio
   if (!deposit || deposit.user_id !== userId) return { ok: false };
   const user = await getUser(userId);
   return { ok: true, status: deposit.status, balanceSatang: user?.balance_satang ?? 0 };
+}
+
+export async function cancelMyDeposit(depositId: number): Promise<CancelDepositActionResult> {
+  const userId = await requireCustomerId();
+  const result = await cancelDeposit(depositId, userId);
+  if (result.ok) return { ok: true };
+
+  const messages = {
+    not_found: "ไม่พบรายการนี้",
+    already_paid: "รายการนี้ได้รับเงินแล้ว ไม่สามารถยกเลิกได้",
+    not_cancellable: "รายการนี้สิ้นสุดแล้ว ไม่สามารถยกเลิกได้",
+  } as const;
+  return { ok: false, error: messages[result.error] };
 }
 
 export async function simulateMyTransfer(depositId: number): Promise<SimulateTransferResult> {

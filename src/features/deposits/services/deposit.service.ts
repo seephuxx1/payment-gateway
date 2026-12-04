@@ -1,7 +1,7 @@
 import { DEPOSIT_TTL_MS, HISTORY_ROW_LIMIT, MAX_DEPOSIT_SLOT_OFFSET, MONEY_LOCK_ID } from "@/config/constants";
 import { readReceiver } from "@/features/settings/services/receiver.service";
 import { query, transaction } from "@/shared/db";
-import type { CreateDepositResult, DepositRow } from "../models/deposit.model";
+import type { CancelDepositResult, CreateDepositResult, DepositRow } from "../models/deposit.model";
 
 export function createDeposit(userId: number, baseSatang: number): Promise<CreateDepositResult> {
   return transaction(async (client): Promise<CreateDepositResult> => {
@@ -68,4 +68,22 @@ export async function listUserDeposits(userId: number, limit = HISTORY_ROW_LIMIT
     limit,
   ]);
   return rows;
+}
+
+export function cancelDeposit(depositId: number, userId?: number): Promise<CancelDepositResult> {
+  return transaction(async (client): Promise<CancelDepositResult> => {
+    await client.query("SELECT pg_advisory_xact_lock($1)", [MONEY_LOCK_ID]);
+
+    const { rows } = await client.query<DepositRow>("SELECT * FROM deposits WHERE id = $1 FOR UPDATE", [depositId]);
+    const deposit = rows[0];
+    if (!deposit || (userId !== undefined && deposit.user_id !== userId)) return { ok: false, error: "not_found" };
+    if (deposit.status === "paid") return { ok: false, error: "already_paid" };
+    if (deposit.status !== "pending") return { ok: false, error: "not_cancellable" };
+
+    const updated = await client.query<DepositRow>(
+      "UPDATE deposits SET status = 'cancelled' WHERE id = $1 RETURNING *",
+      [depositId],
+    );
+    return { ok: true, deposit: updated.rows[0] };
+  });
 }

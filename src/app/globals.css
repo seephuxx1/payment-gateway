@@ -62,3 +62,71 @@ body {
     animation: none;
   }
 }
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: var(--len, 100);
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  60% {
+    transform: scale(1.06);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes ripple {
+  from {
+    opacity: 0.45;
+    transform: scale(0.7);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}
+@keyframes drain {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+.success-pop {
+  animation: pop 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.success-ring {
+  stroke-dasharray: 160;
+  --len: 160;
+  animation: draw 0.7s 0.1s cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+.success-check {
+  stroke-dasharray: 30;
+  --len: 30;
+  animation: draw 0.45s 0.65s cubic-bezier(0.65, 0, 0.35, 1) both;
+}
+.success-ripple {
+  animation: ripple 1.8s 0.5s ease-out 2 both;
+}
+.success-drain {
+  transform-origin: left;
+  animation: drain var(--duration, 8s) linear both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .success-pop,
+  .success-ring,
+  .success-check,
+  .success-ripple {
+    animation: none;
+  }
+}

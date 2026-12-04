@@ -62,13 +62,14 @@ npm run dev
 
 ทุกเส้นทางใต้ `/api/users` และ `/api/deposits` ต้องแนบ `Authorization: Bearer <BACKEND_API_KEY>`
 
-| Method | Path                 | คำอธิบาย                                                   |
-| ------ | -------------------- | --------------------------------------------------------- |
-| POST   | `/api/users`         | สร้างผู้ใช้                                                   |
-| GET    | `/api/users/:id`     | ดูเครดิตคงเหลือ                                              |
-| POST   | `/api/deposits`      | สร้างคำขอฝาก คืนยอดที่ต้องโอนและบัญชีปลายทาง                     |
-| GET    | `/api/deposits/:id`  | ดูสถานะ `pending`, `paid`, `expired`                       |
-| POST   | `/api/webhooks/bank` | รับข้อความธนาคาร แนบ `x-signature` เป็น HMAC-SHA256 ของ body |
+| Method | Path                       | คำอธิบาย                                                   |
+| ------ | -------------------------- | --------------------------------------------------------- |
+| POST   | `/api/users`               | สร้างผู้ใช้                                                   |
+| GET    | `/api/users/:id`           | ดูเครดิตคงเหลือ                                              |
+| POST   | `/api/deposits`            | สร้างคำขอฝาก คืนยอดที่ต้องโอนและบัญชีปลายทาง                     |
+| GET    | `/api/deposits/:id`        | ดูสถานะ `pending`, `paid`, `expired`, `cancelled`          |
+| POST   | `/api/deposits/:id/cancel` | ยกเลิกรายการที่ยังรอชำระ (409 ถ้าชำระแล้วหรือสิ้นสุดแล้ว)            |
+| POST   | `/api/webhooks/bank`       | รับข้อความธนาคาร แนบ `x-signature` เป็น HMAC-SHA256 ของ body |
 
 ## การเชื่อมต่อ LINE
 

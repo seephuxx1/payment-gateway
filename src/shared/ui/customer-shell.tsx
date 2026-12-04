@@ -20,7 +20,7 @@ export function CustomerShell({ children, headerRight }: { children: ReactNode; 
           {headerRight}
         </div>
       </header>
-      <main className="relative z-10 flex flex-1 items-start justify-center px-4 pt-4 pb-16 sm:pt-10">{children}</main>
+      <main className="relative z-10 flex flex-1 items-start justify-center px-4 pt-2 pb-10 sm:pt-4">{children}</main>
     </div>
   );
 }

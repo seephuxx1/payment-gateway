@@ -106,6 +106,10 @@ export async function OverviewView() {
                   <Badge key="s" tone="green">
                     ชำระแล้ว
                   </Badge>
+                ) : d.status === "cancelled" ? (
+                  <Badge key="s" tone="slate">
+                    ยกเลิก
+                  </Badge>
                 ) : expired ? (
                   <Badge key="s" tone="slate">
                     หมดอายุ

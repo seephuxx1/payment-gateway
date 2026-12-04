@@ -5,6 +5,8 @@ export type CreateDepositActionResult = { ok: true; deposit: DepositInfo } | { o
 
 export type PollDepositActionResult = { ok: true; status: DepositStatus; balanceSatang: number } | { ok: false };
 
+export type CancelDepositActionResult = { ok: true } | { ok: false; error: string };
+
 export interface SimulateTransferResult {
   message: string;
 }

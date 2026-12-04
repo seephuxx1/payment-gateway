@@ -25,11 +25,23 @@ CREATE TABLE IF NOT EXISTS deposits (
   base_satang    BIGINT NOT NULL,
   amount_satang  BIGINT NOT NULL,
   status         TEXT   NOT NULL DEFAULT 'pending'
-                 CHECK (status IN ('pending','paid','expired')),
+                 CHECK (status IN ('pending','paid','expired','cancelled')),
   created_at     BIGINT NOT NULL,
   expires_at     BIGINT NOT NULL,
   paid_at        BIGINT
 );
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'deposits_status_check' AND pg_get_constraintdef(oid) LIKE '%cancelled%'
+  ) THEN
+    ALTER TABLE deposits DROP CONSTRAINT IF EXISTS deposits_status_check;
+    ALTER TABLE deposits ADD CONSTRAINT deposits_status_check
+      CHECK (status IN ('pending','paid','expired','cancelled'));
+  END IF;
+END $$;
 
 CREATE UNIQUE INDEX IF NOT EXISTS deposits_pending_amount
   ON deposits(amount_satang) WHERE status = 'pending';

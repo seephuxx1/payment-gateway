@@ -1,4 +1,6 @@
 export type {
+  CancelDepositError,
+  CancelDepositResult,
   CreateDepositError,
   CreateDepositResult,
   DepositRow,
@@ -8,5 +10,11 @@ export type {
 export type { CreateDepositBody } from "./requests/create-deposit.request";
 export { toCreatedDepositResponse, toDepositStatusResponse } from "./responses/deposit.response";
 export type { CreatedDepositResponse, DepositStatusResponse } from "./responses/deposit.response";
-export { createDeposit, getActiveDeposit, getDeposit, listUserDeposits } from "./services/deposit.service";
+export {
+  cancelDeposit,
+  createDeposit,
+  getActiveDeposit,
+  getDeposit,
+  listUserDeposits,
+} from "./services/deposit.service";
 export { validateDepositAmount } from "./validators/deposit.validator";
