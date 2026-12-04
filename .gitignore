@@ -39,3 +39,11 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# local data / secrets
+/data/
+.env*
+!.env.example
+
+# LINE session capture (มี token)
+/line-curl.txt

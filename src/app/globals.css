@@ -1,26 +1,67 @@
 @import "tailwindcss";
 
+/* Design tokens — "ink & ivory": เรียบ สะอาด ใช้สีดำเข้ม/ขาวนวล เส้นบางๆ และสีสถานะเท่านั้น */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --paper: #f6f6f3;
+  --ink: #0b0b0f;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --font-sans: var(--font-geist), var(--font-noto-thai), system-ui, sans-serif;
   --font-mono: var(--font-geist-mono);
+  --shadow-soft: 0 1px 2px rgba(11, 11, 15, 0.04), 0 12px 32px -16px rgba(11, 11, 15, 0.12);
+  --shadow-lift: 0 1px 2px rgba(11, 11, 15, 0.05), 0 24px 48px -20px rgba(11, 11, 15, 0.25);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  background: var(--paper);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  color: var(--ink);
+  font-family: var(--font-geist), var(--font-noto-thai), system-ui, sans-serif;
+  background: radial-gradient(1200px 520px at 50% -10%, rgba(255, 255, 255, 0.9), transparent 70%), var(--paper);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: rgba(11, 11, 15, 0.9);
+  color: #fff;
+}
+
+/* ตัวเลขเงินให้ตรงหลักเสมอ */
+.num {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+/* พื้นหลังตกแต่งหน้า login/สมัคร: แสงนุ่มๆ + ตารางจางๆ */
+.backdrop-grid {
+  background-image:
+    linear-gradient(to right, rgba(11, 11, 15, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(11, 11, 15, 0.045) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse 70% 60% at 50% 40%, #000 30%, transparent 100%);
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.rise {
+  animation: rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .rise {
+    animation: none;
+  }
 }
