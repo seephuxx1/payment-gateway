@@ -46,7 +46,10 @@ function recordBankEvent(input: BankEventInput): Promise<BankEventResult> {
         `INSERT INTO bank_events
            (event_id, kind, amount_satang, raw_text, received_at, status, note, deposit_id)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-         ON CONFLICT (event_id) DO NOTHING`,
+         ON CONFLICT (event_id) DO UPDATE
+           SET kind = EXCLUDED.kind, amount_satang = EXCLUDED.amount_satang, raw_text = EXCLUDED.raw_text,
+               status = EXCLUDED.status, note = EXCLUDED.note, deposit_id = EXCLUDED.deposit_id
+           WHERE bank_events.status = 'unmatched'`,
         [input.eventId, kind, amount, rawText, now, status, note, depositId],
       );
       return (inserted.rowCount ?? 0) > 0;

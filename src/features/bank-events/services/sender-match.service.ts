@@ -49,8 +49,18 @@ function resolveBankCode(value: string): string {
   return hit?.code ?? compact;
 }
 
+const THAI_CHARACTER = /[\u0E00-\u0E7F]/;
+
+function nameVerdict(identity: SenderIdentity, senderName: string): "match" | "mismatch" | "unknown" {
+  const identityIsThai = THAI_CHARACTER.test(`${identity.firstName}${identity.lastName}`);
+  const senderIsThai = THAI_CHARACTER.test(senderName);
+  if (identityIsThai !== senderIsThai) return "unknown";
+  return namesMatch(identity, senderName) ? "match" : "mismatch";
+}
+
 export function senderMatches(identity: SenderIdentity, sender: BankSender): boolean {
-  if (!namesMatch(identity, sender.name)) return false;
+  const verdict = nameVerdict(identity, sender.name);
+  if (verdict === "mismatch") return false;
 
   const tail = (sender.accountMask ?? "").replace(/\D/g, "");
   const hasTail = tail.length >= 3;
@@ -59,5 +69,6 @@ export function senderMatches(identity: SenderIdentity, sender: BankSender): boo
   const hasBank = Boolean(sender.bank) && identity.bank !== "OTHER";
   if (hasBank && resolveBankCode(identity.bank) !== resolveBankCode(sender.bank!)) return false;
 
+  if (verdict === "unknown") return tail.length >= 4 && hasBank;
   return hasTail || hasBank;
 }
