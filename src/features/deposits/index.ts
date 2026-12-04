@@ -7,7 +7,7 @@ export type {
   DepositStatus,
   DepositWithUser,
 } from "./models/deposit.model";
-export type { CreateDepositBody } from "./requests/create-deposit.request";
+export type { CreateDepositBody, CreateDepositOptions } from "./requests/create-deposit.request";
 export { toCreatedDepositResponse, toDepositStatusResponse } from "./responses/deposit.response";
 export type { CreatedDepositResponse, DepositStatusResponse } from "./responses/deposit.response";
 export {
@@ -15,6 +15,7 @@ export {
   createDeposit,
   getActiveDeposit,
   getDeposit,
+  getDepositByExternalRef,
   listUserDeposits,
 } from "./services/deposit.service";
-export { validateDepositAmount } from "./validators/deposit.validator";
+export { validateDepositAmount, validateDepositOptions } from "./validators/deposit.validator";

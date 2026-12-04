@@ -5,6 +5,7 @@ import type { DepositRow, DepositStatus } from "../models/deposit.model";
 export interface DepositStatusResponse {
   id: number;
   userId: number;
+  externalRef: string | null;
   status: DepositStatus;
   payAmount: string;
   expiresAt: string;
@@ -13,6 +14,7 @@ export interface DepositStatusResponse {
 
 export interface CreatedDepositResponse {
   id: number;
+  externalRef: string | null;
   status: DepositStatus;
   payAmount: string;
   expiresAt: string;
@@ -23,6 +25,7 @@ export function toDepositStatusResponse(deposit: DepositRow): DepositStatusRespo
   return {
     id: deposit.id,
     userId: deposit.user_id,
+    externalRef: deposit.external_ref,
     status: deposit.status,
     payAmount: formatSatang(deposit.amount_satang),
     expiresAt: new Date(deposit.expires_at).toISOString(),
@@ -33,6 +36,7 @@ export function toDepositStatusResponse(deposit: DepositRow): DepositStatusRespo
 export function toCreatedDepositResponse(deposit: DepositRow, receiver: Receiver): CreatedDepositResponse {
   return {
     id: deposit.id,
+    externalRef: deposit.external_ref,
     status: deposit.status,
     payAmount: formatSatang(deposit.amount_satang),
     expiresAt: new Date(deposit.expires_at).toISOString(),

@@ -11,6 +11,11 @@ export interface DepositRow {
   created_at: number;
   expires_at: number;
   paid_at: number | null;
+  external_ref: string | null;
+  callback_url: string | null;
+  callback_state: "pending" | "sent" | "failed" | null;
+  callback_attempts: number;
+  callback_next_at: number | null;
 }
 
 export type DepositWithUser = DepositRow & { first_name: string; last_name: string };
@@ -19,7 +24,7 @@ export type CancelDepositError = "not_found" | "already_paid" | "not_cancellable
 
 export type CancelDepositResult = { ok: true; deposit: DepositRow } | { ok: false; error: CancelDepositError };
 
-export type CreateDepositError = "no_free_amount" | "receiver_not_configured";
+export type CreateDepositError = "no_free_amount" | "receiver_not_configured" | "external_ref_conflict";
 
 export type CreateDepositResult =
-  { ok: true; deposit: DepositRow; receiver: Receiver } | { ok: false; error: CreateDepositError };
+  { ok: true; deposit: DepositRow; receiver: Receiver; existing: boolean } | { ok: false; error: CreateDepositError };

@@ -43,6 +43,14 @@ BEGIN
   END IF;
 END $$;
 
+ALTER TABLE deposits ADD COLUMN IF NOT EXISTS external_ref TEXT;
+ALTER TABLE deposits ADD COLUMN IF NOT EXISTS callback_url TEXT;
+ALTER TABLE deposits ADD COLUMN IF NOT EXISTS callback_state TEXT;
+ALTER TABLE deposits ADD COLUMN IF NOT EXISTS callback_attempts INT NOT NULL DEFAULT 0;
+ALTER TABLE deposits ADD COLUMN IF NOT EXISTS callback_next_at BIGINT;
+CREATE UNIQUE INDEX IF NOT EXISTS deposits_external_ref_key ON deposits(external_ref) WHERE external_ref IS NOT NULL;
+CREATE INDEX IF NOT EXISTS deposits_callback_due ON deposits(callback_next_at) WHERE callback_state = 'pending';
+
 CREATE UNIQUE INDEX IF NOT EXISTS deposits_pending_amount
   ON deposits(amount_satang) WHERE status = 'pending';
 

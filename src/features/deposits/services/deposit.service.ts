@@ -1,9 +1,14 @@
 import { DEPOSIT_TTL_MS, HISTORY_ROW_LIMIT, MAX_DEPOSIT_SLOT_OFFSET, MONEY_LOCK_ID } from "@/config/constants";
 import { readReceiver } from "@/features/settings/services/receiver.service";
 import { query, transaction } from "@/shared/db";
+import type { CreateDepositOptions } from "../requests/create-deposit.request";
 import type { CancelDepositResult, CreateDepositResult, DepositRow } from "../models/deposit.model";
 
-export function createDeposit(userId: number, baseSatang: number): Promise<CreateDepositResult> {
+export function createDeposit(
+  userId: number,
+  baseSatang: number,
+  options: CreateDepositOptions = { externalRef: null, callbackUrl: null },
+): Promise<CreateDepositResult> {
   return transaction(async (client): Promise<CreateDepositResult> => {
     await client.query("SELECT pg_advisory_xact_lock($1)", [MONEY_LOCK_ID]);
 
@@ -12,6 +17,18 @@ export function createDeposit(userId: number, baseSatang: number): Promise<Creat
 
     const now = Date.now();
     await client.query("UPDATE deposits SET status = 'expired' WHERE status = 'pending' AND expires_at < $1", [now]);
+
+    if (options.externalRef) {
+      const found = await client.query<DepositRow>("SELECT * FROM deposits WHERE external_ref = $1", [
+        options.externalRef,
+      ]);
+      const existing = found.rows[0];
+      if (existing) {
+        return existing.user_id === userId && existing.base_satang === baseSatang
+          ? { ok: true, deposit: existing, receiver, existing: true }
+          : { ok: false, error: "external_ref_conflict" };
+      }
+    }
 
     const taken = new Set(
       (
@@ -31,11 +48,11 @@ export function createDeposit(userId: number, baseSatang: number): Promise<Creat
 
     const amount = free[Math.floor(Math.random() * free.length)];
     const { rows } = await client.query<DepositRow>(
-      `INSERT INTO deposits (user_id, base_satang, amount_satang, created_at, expires_at)
-       VALUES ($1, $2, $3, $4, $5) RETURNING *`,
-      [userId, baseSatang, amount, now, now + DEPOSIT_TTL_MS],
+      `INSERT INTO deposits (user_id, base_satang, amount_satang, created_at, expires_at, external_ref, callback_url)
+       VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *`,
+      [userId, baseSatang, amount, now, now + DEPOSIT_TTL_MS, options.externalRef, options.callbackUrl],
     );
-    return { ok: true, deposit: rows[0], receiver };
+    return { ok: true, deposit: rows[0], receiver, existing: false };
   });
 }
 
@@ -86,4 +103,13 @@ export function cancelDeposit(depositId: number, userId?: number): Promise<Cance
     );
     return { ok: true, deposit: updated.rows[0] };
   });
+}
+
+export async function getDepositByExternalRef(externalRef: string): Promise<DepositRow | undefined> {
+  await query(
+    "UPDATE deposits SET status = 'expired' WHERE external_ref = $1 AND status = 'pending' AND expires_at < $2",
+    [externalRef, Date.now()],
+  );
+  const { rows } = await query<DepositRow>("SELECT * FROM deposits WHERE external_ref = $1", [externalRef]);
+  return rows[0];
 }

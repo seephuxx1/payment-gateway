@@ -11,6 +11,13 @@ const ITEMS = [
     icon: <path d="M4 13h6V4H4v9Zm0 7h6v-5H4v5Zm10 0h6V11h-6v9Zm0-16v5h6V4h-6Z" />,
   },
   {
+    href: ROUTES.docs,
+    label: "API Docs",
+    icon: (
+      <path d="M8.6 16.6 4 12l4.6-4.6L10 8.8 6.8 12l3.2 3.2-1.4 1.4Zm6.8 0-1.4-1.4 3.2-3.2L14 8.8l1.4-1.4L20 12l-4.6 4.6ZM13.2 5l1.9.5-4.3 14.5-1.9-.5L13.2 5Z" />
+    ),
+  },
+  {
     href: ROUTES.adminSettings,
     label: "ตั้งค่า",
     icon: (

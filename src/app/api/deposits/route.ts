@@ -4,6 +4,9 @@ import {
   createDeposit,
   toCreatedDepositResponse,
   validateDepositAmount,
+  validateDepositOptions,
+  getDepositByExternalRef,
+  toDepositStatusResponse,
   type CreateDepositBody,
 } from "@/features/deposits";
 import { getUser } from "@/features/users";
@@ -33,12 +36,34 @@ export async function POST(request: Request) {
     return Response.json({ error: "user_not_found" }, { status: 404 });
   }
 
-  const result = await createDeposit(userId, amount.baseSatang);
+  const options = validateDepositOptions(body);
+  if (!options.ok) return Response.json({ error: options.error }, { status: 400 });
+
+  const result = await createDeposit(userId, amount.baseSatang, options.value);
   if (!result.ok) {
-    return result.error === "receiver_not_configured"
-      ? Response.json({ error: "receiver_not_configured" }, { status: 409 })
-      : Response.json({ error: "busy_try_again_later" }, { status: 503 });
+    if (result.error === "receiver_not_configured") {
+      return Response.json({ error: "receiver_not_configured" }, { status: 409 });
+    }
+    if (result.error === "external_ref_conflict") {
+      return Response.json({ error: "external_ref_conflict" }, { status: 409 });
+    }
+    return Response.json({ error: "busy_try_again_later" }, { status: 503 });
   }
 
-  return Response.json(toCreatedDepositResponse(result.deposit, result.receiver), { status: 201 });
+  return Response.json(toCreatedDepositResponse(result.deposit, result.receiver), {
+    status: result.existing ? 200 : 201,
+  });
+}
+
+export async function GET(request: Request) {
+  const denied = requireApiKey(request);
+  if (denied) return denied;
+
+  const externalRef = new URL(request.url).searchParams.get("externalRef");
+  if (!externalRef) return Response.json({ error: "external_ref_required" }, { status: 400 });
+
+  const deposit = await getDepositByExternalRef(externalRef);
+  if (!deposit) return Response.json({ error: "not_found" }, { status: 404 });
+
+  return Response.json(toDepositStatusResponse(deposit));
 }

@@ -6,6 +6,12 @@ export const MAX_DEPOSIT_SLOT_OFFSET = 99;
 export const MONEY_LOCK_ID = 727002;
 export const SCHEMA_LOCK_ID = 727001;
 
+export const CALLBACK_INTERVAL_MS = 15_000;
+export const CALLBACK_CLAIM_MS = 60_000;
+export const CALLBACK_BATCH_SIZE = 20;
+export const CALLBACK_MAX_ATTEMPTS = 8;
+export const CALLBACK_REQUEST_TIMEOUT_MS = 10_000;
+
 export const BANGKOK_OFFSET_MS = 7 * 3600 * 1000;
 export const DAY_MS = 86400 * 1000;
 
@@ -43,4 +49,5 @@ export const ROUTES = {
   admin: "/admin",
   adminLogin: "/admin/login",
   adminSettings: "/admin/settings",
+  docs: "/admin/docs",
 } as const;

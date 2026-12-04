@@ -34,6 +34,8 @@ src/
 | `auth`        | session แอดมิน/ลูกค้า, ล็อกอิน, สมัครสมาชิก, ตรวจ API key และลายเซ็น webhook |
 | `users`       | บัญชีลูกค้าและเครดิตคงเหลือ                                                |
 | `deposits`    | คำขอฝากเงินและยอดโอนที่ไม่ซ้ำ                                             |
+| `callbacks`   | ส่ง webhook แจ้งเว็บภายนอกเมื่อชำระสำเร็จ พร้อมลองใหม่                       |
+| `api-docs`    | หน้าเอกสาร API และสเปก OpenAPI                                        |
 | `bank-events` | แยกข้อความธนาคาร จับคู่ยอด เติมเครดิต                                      |
 | `banks`       | รายชื่อธนาคาร                                                          |
 | `settings`    | บัญชีผู้รับเงินของร้าน                                                      |
@@ -62,14 +64,17 @@ npm run dev
 
 ทุกเส้นทางใต้ `/api/users` และ `/api/deposits` ต้องแนบ `Authorization: Bearer <BACKEND_API_KEY>`
 
-| Method | Path                       | คำอธิบาย                                                   |
-| ------ | -------------------------- | --------------------------------------------------------- |
-| POST   | `/api/users`               | สร้างผู้ใช้                                                   |
-| GET    | `/api/users/:id`           | ดูเครดิตคงเหลือ                                              |
-| POST   | `/api/deposits`            | สร้างคำขอฝาก คืนยอดที่ต้องโอนและบัญชีปลายทาง                     |
-| GET    | `/api/deposits/:id`        | ดูสถานะ `pending`, `paid`, `expired`, `cancelled`          |
-| POST   | `/api/deposits/:id/cancel` | ยกเลิกรายการที่ยังรอชำระ (409 ถ้าชำระแล้วหรือสิ้นสุดแล้ว)            |
-| POST   | `/api/webhooks/bank`       | รับข้อความธนาคาร แนบ `x-signature` เป็น HMAC-SHA256 ของ body |
+| Method | Path                         | คำอธิบาย                                                                    |
+| ------ | ---------------------------- | -------------------------------------------------------------------------- |
+| POST   | `/api/users`                 | สร้างผู้ใช้                                                                    |
+| GET    | `/api/users/:id`             | ดูเครดิตคงเหลือ                                                               |
+| POST   | `/api/deposits`              | สร้างคำขอฝาก (รองรับ `externalRef`, `callbackUrl`) คืนยอดที่ต้องโอนและบัญชีปลายทาง |
+| GET    | `/api/deposits?externalRef=` | ค้นหารายการจากเลขอ้างอิงของผู้เรียก                                              |
+| GET    | `/api/deposits/:id`          | ดูสถานะ `pending`, `paid`, `expired`, `cancelled`                           |
+| POST   | `/api/deposits/:id/cancel`   | ยกเลิกรายการที่ยังรอชำระ (409 ถ้าชำระแล้วหรือสิ้นสุดแล้ว)                             |
+| POST   | `/api/webhooks/bank`         | รับข้อความธนาคาร แนบ `x-signature` เป็น HMAC-SHA256 ของ body                  |
+
+เอกสารสำหรับผู้เชื่อมต่ออยู่ที่ `/admin/docs` และสเปก OpenAPI ที่ `/api/openapi.json` เมื่อรายการที่มี `callbackUrl` ชำระสำเร็จ ระบบ POST `deposit.paid` ไปที่ URL นั้น เซ็นด้วย HMAC-SHA256 ของ body โดยใช้ `BACKEND_API_KEY` (header `x-signature`) และลองใหม่สูงสุด 8 ครั้ง
 
 ## การเชื่อมต่อ LINE
 

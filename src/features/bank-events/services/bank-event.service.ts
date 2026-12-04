@@ -1,5 +1,6 @@
 import type { PoolClient } from "pg";
 import { MONEY_LOCK_ID } from "@/config/constants";
+import { dispatchCallbacks } from "@/features/callbacks";
 import type { DepositRow } from "@/features/deposits/models/deposit.model";
 import { readReceiver } from "@/features/settings/services/receiver.service";
 import { transaction } from "@/shared/db";
@@ -10,7 +11,13 @@ import { maskMatchesAccount, parseBankMessage } from "./bank-message-parser.serv
 
 const DUPLICATE: BankEventResult = { result: "duplicate" };
 
-export function processBankEvent(input: BankEventInput): Promise<BankEventResult> {
+export async function processBankEvent(input: BankEventInput): Promise<BankEventResult> {
+  const result = await recordBankEvent(input);
+  if (result.result === "matched") void dispatchCallbacks(result.depositId).catch(() => undefined);
+  return result;
+}
+
+function recordBankEvent(input: BankEventInput): Promise<BankEventResult> {
   const parsed = parseBankMessage(input.text);
 
   return transaction(async (client: PoolClient): Promise<BankEventResult> => {
@@ -67,7 +74,13 @@ export function processBankEvent(input: BankEventInput): Promise<BankEventResult
 
     if (!(await recordEvent("deposit", parsed.amountSatang, "matched", null, deposit.id))) return DUPLICATE;
 
-    await client.query("UPDATE deposits SET status = 'paid', paid_at = $1 WHERE id = $2", [now, deposit.id]);
+    await client.query(
+      `UPDATE deposits SET status = 'paid', paid_at = $1::bigint,
+         callback_state = CASE WHEN callback_url IS NULL THEN NULL ELSE 'pending' END,
+         callback_next_at = CASE WHEN callback_url IS NULL THEN NULL ELSE $1::bigint END
+       WHERE id = $2`,
+      [now, deposit.id],
+    );
     await client.query("UPDATE users SET balance_satang = balance_satang + $1 WHERE id = $2", [
       parsed.amountSatang,
       deposit.user_id,
