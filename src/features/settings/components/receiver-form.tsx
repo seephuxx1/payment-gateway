@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import type { ActionState } from "@/features/auth/responses/auth.response";
 import { BANKS, bankMatchInfo } from "@/features/banks";
 import { btnGhost, btnPrimary, errorCls, inputCls, labelCls } from "@/shared/ui/styles";
+import { useReceiverBank } from "./receiver-bank-context";
 import { saveReceiverSettings } from "../actions/settings.actions";
 import type { Receiver } from "../models/receiver.model";
 
@@ -20,9 +21,13 @@ export function ReceiverForm({ defaults }: { defaults: Values | null }) {
   const [editing, setEditing] = useState(defaults === null);
   const [state, setState] = useState<ActionState>(null);
   const [pending, startTransition] = useTransition();
+  const { setBank } = useReceiverBank();
 
-  const set = (key: keyof Values) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
-    setValues((v) => ({ ...v, [key]: e.target.value }));
+  const set = (key: keyof Values) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
+    const value = e.target.value;
+    setValues((v) => ({ ...v, [key]: value }));
+    if (key === "bank") setBank(value);
+  };
 
   function startEdit() {
     setState(null);
@@ -31,6 +36,7 @@ export function ReceiverForm({ defaults }: { defaults: Values | null }) {
 
   function cancel() {
     setValues(saved);
+    setBank(saved.bank);
     setState(null);
     setEditing(false);
   }

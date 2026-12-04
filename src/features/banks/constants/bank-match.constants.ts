@@ -26,6 +26,12 @@ const SENDER_DETAILS: Record<string, Pick<BankMatchInfo, "chat" | "fields">> = {
   },
 };
 
+const CHAT_NAMES: Record<string, string> = { KBANK: "KBank Live" };
+
+export function bankChatName(code: string): string {
+  return SENDER_DETAILS[code]?.chat ?? CHAT_NAMES[code] ?? "แชตแจ้งเงินเข้าของธนาคาร";
+}
+
 export function bankMatchInfo(code: string): BankMatchInfo {
   const details = SENDER_MATCH_BANKS.includes(code) ? SENDER_DETAILS[code] : undefined;
   if (details) {
