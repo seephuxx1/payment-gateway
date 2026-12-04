@@ -105,9 +105,9 @@ export function DirectTopup({ user, receiver, history, lastPaidDepositId }: Wall
                 </div>
 
                 <p className="rounded-xl bg-sky-50 px-3.5 py-2.5 text-center text-xs leading-relaxed text-sky-800 ring-1 ring-inset ring-sky-100">
-                  โอนจำนวนเท่าไรก็ได้ จากบัญชีของคุณเท่านั้น: {bankName(user.bank)} •••• {user.accountTail} ({user.name})
+                  กรุณาโอนมาจากบัญชีที่ลงทะเบียนเท่านั้น
                   <br />
-                  ระบบเพิ่มเครดิตให้อัตโนมัติเมื่อได้รับเงิน
+                  หากไม่โอนเงินจากบัญชีที่ใช้สมัคร เงินจะไม่เข้าระบบ
                 </p>
 
                 <div className="flex items-center gap-2 text-sm text-black/50">
