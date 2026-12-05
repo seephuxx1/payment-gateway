@@ -135,7 +135,11 @@ export async function OverviewView() {
               <span key="a" className="tabular-nums">
                 {e.amount_satang > 0 ? `฿${formatBaht(e.amount_satang)}` : "—"}
               </span>,
-              <span key="t" className="block max-w-[260px] truncate text-black/45" title={e.raw_text}>
+              <span
+                key="t"
+                className="block max-w-[340px] text-xs leading-relaxed break-words text-black/45"
+                title={e.raw_text}
+              >
                 {e.raw_text}
               </span>,
               e.status === "matched" ? (
