@@ -16,6 +16,8 @@ export interface LineStatus {
   message?: string;
   lastPollAt: number;
   lastDepositAt?: number;
+  startedAt?: number;
+  build?: string;
 }
 
 export interface LineMessage {

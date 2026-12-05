@@ -1,5 +1,6 @@
 import { DAY_MS, LINE_EXPIRY_WARNING_DAYS } from "@/config/constants";
 import { requireAdmin } from "@/features/auth/services/admin-session.service";
+import { PollerStaleWarning } from "@/features/line/components/poller-stale-warning";
 import { LineForm } from "@/features/line/components/line-form";
 import { getLineSession, getLineStatus, tokenExpiry } from "@/features/line";
 import { Badge, Card, PageTitle } from "@/shared/ui/panel";
@@ -27,6 +28,7 @@ export async function SettingsView() {
     <>
       <PageTitle title="ตั้งค่า" subtitle="บัญชีที่ลูกค้าจะโอนเงินเข้า — แสดงให้ลูกค้าเห็นตอนกดฝากเงิน" />
 
+      <PollerStaleWarning />
       <ReceiverBankProvider initialBank={receiver?.bank ?? ""}>
         <div className="grid max-w-5xl gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
           <Card title="บัญชีผู้รับเงินของเจ้าของร้าน">
@@ -65,6 +67,7 @@ export async function SettingsView() {
                   <p className="text-xs text-black/45">
                     ตรวจล่าสุด {fmt(lineStatus.lastPollAt)}
                     {lineStatus.lastDepositAt ? ` · เงินเข้าล่าสุด ${fmt(lineStatus.lastDepositAt)}` : ""}
+                    {lineStatus.startedAt ? ` · ตัวอ่านเริ่มทำงาน ${fmt(lineStatus.startedAt)}` : ""}
                   </p>
                 )}
 

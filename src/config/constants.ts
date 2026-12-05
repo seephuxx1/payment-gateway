@@ -44,6 +44,7 @@ export const LINE_DEFAULT_USER_AGENT =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36";
 export const LINE_DEFAULT_CHROME_VERSION = "3.7.2";
 export const LINE_EXPIRY_WARNING_DAYS = 2;
+export const LINE_POLLER_BUILD = "direct-credit-3";
 
 export const ROUTES = {
   home: "/",

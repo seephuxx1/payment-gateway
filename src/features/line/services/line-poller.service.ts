@@ -7,6 +7,7 @@ import {
   LINE_ERROR_INTERVAL_MS,
   LINE_IDLE_INTERVAL_MS,
   LINE_LOOKBACK_MS,
+  LINE_POLLER_BUILD,
   LINE_POLL_INTERVAL_MS,
   LINE_REQUEST_TIMEOUT_MS,
   LINE_STATUS_WRITE_MS,
@@ -63,6 +64,7 @@ export function startLinePoller(): void {
   globals.__linePoller = true;
 
   const seen = new Set<string>();
+  const startedAt = Date.now();
   let lastDepositAt: number | undefined;
   let lastWritten: { state: string; message?: string; at: number } | null = null;
 
@@ -71,7 +73,9 @@ export function startLinePoller(): void {
     const changed = lastWritten?.state !== state || lastWritten?.message !== message;
     if (!changed && lastWritten && now - lastWritten.at < LINE_STATUS_WRITE_MS) return;
     lastWritten = { state, message, at: now };
-    await saveLineStatus({ state, message, lastPollAt: now, lastDepositAt }).catch(() => {});
+    await saveLineStatus({ state, message, lastPollAt: now, lastDepositAt, startedAt, build: LINE_POLLER_BUILD }).catch(
+      () => {},
+    );
   }
 
   async function tick(): Promise<number> {
@@ -132,5 +136,5 @@ export function startLinePoller(): void {
   };
 
   setTimeout(loop, 3_000).unref?.();
-  console.log("[line] poller started");
+  console.log(`[line] poller started build=${LINE_POLLER_BUILD}`);
 }

@@ -5,6 +5,8 @@ import { bankName } from "@/features/banks";
 import { getReceiver } from "@/features/settings/services/receiver.service";
 import { Badge, Card, PageTitle } from "@/shared/ui/panel";
 import { formatBaht, formatDateTime } from "@/shared/utils/money";
+import { PollerStaleWarning } from "@/features/line/components/poller-stale-warning";
+import { SENDER_MATCH_BANKS } from "@/config/constants";
 import { getOverview } from "../services/overview.service";
 
 const EVENT_NOTE: Record<string, string> = {
@@ -21,6 +23,7 @@ export async function OverviewView() {
   await requireAdmin();
   const [data, receiver] = await Promise.all([getOverview(), getReceiver()]);
   const now = data.now;
+  const directMode = Boolean(receiver && SENDER_MATCH_BANKS.includes(receiver.bank));
 
   const stats = [
     {
@@ -85,10 +88,15 @@ export async function OverviewView() {
         )}
       </div>
 
+      <PollerStaleWarning />
+
       {data.unmatched > 0 && (
         <div className="mb-6 rounded-2xl bg-amber-50 px-5 py-3 text-sm text-amber-900 ring-1 ring-amber-200/70">
-          มีเงินเข้า <strong>{data.unmatched}</strong> รายการที่จับคู่กับคำขอฝากไม่ได้ (เช่น โอนช้าเกินเวลา หรือยอดไม่ตรง) —
-          ดูในตารางข้อความจากธนาคารด้านล่าง
+          มีเงินเข้า <strong>{data.unmatched}</strong> รายการที่{" "}
+          {directMode
+            ? "ไม่ได้เติมเครดิตให้ลูกค้า (ไม่พบลูกค้าที่ตรงกับผู้โอน หรือตรงหลายคน)"
+            : "จับคู่กับคำขอฝากไม่ได้ (เช่น โอนช้าเกินเวลา หรือยอดไม่ตรง)"}{" "}
+          — ดูในตารางข้อความจากธนาคารด้านล่าง
         </div>
       )}
 
@@ -149,7 +157,8 @@ export async function OverviewView() {
                 </Badge>
               ) : e.status === "unmatched" ? (
                 <Badge key="s" tone="amber">
-                  {EVENT_NOTE[e.note ?? ""] ?? "จับคู่ไม่ได้"}
+                  {(directMode && e.note === "no_pending_deposit" ? "ข้อความไม่มีข้อมูลผู้โอน" : EVENT_NOTE[e.note ?? ""]) ??
+                    "จับคู่ไม่ได้"}
                 </Badge>
               ) : (
                 <Badge key="s" tone="slate">
