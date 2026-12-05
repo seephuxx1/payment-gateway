@@ -12,10 +12,8 @@ import {
   LINE_STATUS_WRITE_MS,
 } from "@/config/constants";
 import { env } from "@/config/env";
-import { processBankEvent } from "@/features/bank-events/services/bank-event.service";
 import type { LineConnectionState, LineMessage, LineSession } from "../models/line.model";
 import { tokenExpiry } from "./line-curl-parser.service";
-import { messageToBankEvent } from "./line-flex.service";
 import { getLineSession, saveLineStatus } from "./line-session.service";
 
 const DEPOSIT_LABEL = "ฝาก/รับเงิน";
@@ -90,6 +88,11 @@ export function startLinePoller(): void {
       const messages = (await fetchMessages(session))
         .filter((message) => message.from === session.chatId)
         .sort((a, b) => Number(a.createdTime) - Number(b.createdTime));
+
+      const [{ processBankEvent }, { messageToBankEvent }] = await Promise.all([
+        import("@/features/bank-events/services/bank-event.service"),
+        import("./line-flex.service"),
+      ]);
 
       for (const message of messages) {
         if (seen.has(message.id) || Number(message.createdTime) < Date.now() - LINE_LOOKBACK_MS) continue;

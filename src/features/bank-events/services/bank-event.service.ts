@@ -117,7 +117,8 @@ function recordBankEvent(input: BankEventInput): Promise<BankEventResult> {
     const deposit = bySender ?? rows.find((row) => row.match_key === null);
 
     if (!deposit) {
-      if (rows.length === 0 && input.sender && receiver && SENDER_MATCH_BANKS.includes(receiver.bank)) {
+      const directMode = Boolean(input.sender && receiver && SENDER_MATCH_BANKS.includes(receiver.bank));
+      if (rows.length === 0 && input.sender && directMode) {
         const direct = await findDirectCreditUser(client, input.sender);
         if (direct === "ambiguous") {
           return (await recordEvent("deposit", parsed.amountSatang, "unmatched", "ambiguous_sender", null))
@@ -146,7 +147,8 @@ function recordBankEvent(input: BankEventInput): Promise<BankEventResult> {
         }
       }
 
-      const reason = rows.length > 0 ? "sender_mismatch" : "no_pending_deposit";
+      const reason =
+        rows.length > 0 ? "sender_mismatch" : input.sender && directMode ? "sender_unknown" : "no_pending_deposit";
       return (await recordEvent("deposit", parsed.amountSatang, "unmatched", reason, null))
         ? { result: "unmatched", reason }
         : DUPLICATE;

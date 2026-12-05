@@ -14,6 +14,7 @@ const EVENT_NOTE: Record<string, string> = {
   no_pending_deposit: "ไม่มีรายการรอชำระยอดนี้",
   sender_mismatch: "ผู้โอนไม่ตรงกับลูกค้า",
   ambiguous_sender: "ผู้โอนตรงกับลูกค้าหลายคน",
+  sender_unknown: "ไม่พบลูกค้าที่ตรงกับผู้โอน",
 };
 
 export async function OverviewView() {
