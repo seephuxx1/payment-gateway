@@ -10,6 +10,9 @@ interface PaymentSuccessProps {
   paidAt: number;
   autoCloseSeconds: number;
   onDone: () => void;
+  title?: string;
+  autoCloseText?: string;
+  doneLabel?: string;
 }
 
 function formatReference(depositId: number): string {
@@ -23,6 +26,9 @@ export function PaymentSuccess({
   paidAt,
   autoCloseSeconds,
   onDone,
+  title = "ชำระเงินสำเร็จ",
+  autoCloseText = "กลับสู่หน้าฝากเงินอัตโนมัติ",
+  doneLabel = "กลับทันที",
 }: PaymentSuccessProps) {
   const onDoneRef = useRef(onDone);
 
@@ -68,7 +74,7 @@ export function PaymentSuccess({
           </svg>
         </div>
 
-        <h1 className="mt-5 text-lg font-semibold tracking-tight">ชำระเงินสำเร็จ</h1>
+        <h1 className="mt-5 text-lg font-semibold tracking-tight">{title}</h1>
         <p className="mt-1 text-sm text-black/45">เพิ่มเครดิตเข้าบัญชีของคุณเรียบร้อยแล้ว</p>
 
         <div className="num mt-5 text-[44px] leading-none font-semibold text-ink">
@@ -101,13 +107,13 @@ export function PaymentSuccess({
           />
         </div>
         <p className="mt-3 text-center text-xs text-black/40">
-          กลับสู่หน้าฝากเงินอัตโนมัติ ·{" "}
+          {autoCloseText} ·{" "}
           <button
             type="button"
             onClick={onDone}
             className="font-medium text-black/60 underline decoration-black/20 underline-offset-4 transition hover:text-ink hover:decoration-ink"
           >
-            กลับทันที
+            {doneLabel}
           </button>
         </p>
       </div>
