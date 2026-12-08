@@ -2,8 +2,10 @@ import Link from "next/link";
 import { ROUTES } from "@/config/constants";
 import { bankName } from "@/features/banks";
 import type { MerchantMoneyCheck } from "@/features/line";
+import { LINE_POLL_INTERVAL_MS } from "@/config/constants";
 import { Card } from "@/shared/ui/panel";
 import { formatDateTime } from "@/shared/utils/money";
+import { ScanBar } from "./scan-bar";
 
 const RADAR = { green: "radar-ok", amber: "radar-warn", rose: "radar-bad", slate: "radar-off" } as const;
 const DOT = { green: "bg-emerald-500", amber: "bg-amber-500", rose: "bg-rose-500", slate: "bg-black/30" } as const;
@@ -11,6 +13,7 @@ const DOT = { green: "bg-emerald-500", amber: "bg-amber-500", rose: "bg-rose-500
 export function MoneyCheckCard({ check }: { check: MerchantMoneyCheck }) {
   return (
     <Card title="ตัวตรวจเงินเข้า" className="flex flex-col">
+      {check.kind === "healthy" && <ScanBar seconds={LINE_POLL_INTERVAL_MS / 1000} />}
       <div className="flex items-start gap-3 px-5 pt-4">
         <span className={`radar ${RADAR[check.tone]} mt-1`} aria-hidden>
           <i />

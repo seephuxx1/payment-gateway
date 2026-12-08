@@ -13,6 +13,8 @@ import type { VolumeRange } from "../models/overview.model";
 import { getLiveFeed } from "../services/live-feed.service";
 import { getOverview } from "../services/overview.service";
 import { CountUp } from "@/shared/ui/count-up";
+import { MoneyChip } from "@/shared/ui/money-chip";
+import { RingGauge } from "@/shared/ui/ring-gauge";
 import { AttentionStrip } from "./attention-strip";
 import { LiveFeed } from "./live-feed";
 import { MoneyCheckCard } from "./money-check-card";
@@ -123,7 +125,8 @@ export async function OverviewView({
       <PollerStaleWarning merchantId={merchant.id} />
 
       <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        <div className="rise relative col-span-2 overflow-hidden surface-hero rounded-2xl p-5 text-ink shadow-lift ring-1 ring-black/10 xl:col-span-1">
+        <div className="rise lift relative col-span-2 overflow-hidden surface-hero rounded-2xl p-5 text-ink shadow-lift ring-1 ring-black/10 xl:col-span-1">
+          <MoneyChip total={data.today.satang} />
           <div className="relative text-[13px] text-black/55">ยอดรับวันนี้</div>
           <div className="relative mt-3 text-[28px] font-semibold">
             <CountUp value={data.today.satang} kind="baht" prefix="฿" />
@@ -133,21 +136,24 @@ export async function OverviewView({
             <Delta today={data.today.satang} yesterday={data.yesterdaySatang} />
           </div>
         </div>
-        <Card className="rise p-5 [animation-delay:60ms]">
+        <Card className="rise lift p-5 [animation-delay:60ms]">
           <div className="text-[13px] text-black/50">ยอดรับเดือนนี้</div>
           <div className="mt-3 text-[28px] font-semibold">
             <CountUp value={data.month.satang} kind="baht" prefix="฿" />
           </div>
           <div className="mt-1 text-xs text-black/35">{data.month.count} รายการ</div>
         </Card>
-        <Card className="rise p-5 [animation-delay:120ms]">
+        <Card className="rise lift p-5 [animation-delay:120ms]">
           <div className="text-[13px] text-black/50">จับคู่อัตโนมัติ</div>
-          <div className="mt-3 text-[28px] font-semibold">
-            {data.autoMatchRate === null ? "—" : <CountUp value={data.autoMatchRate} suffix="%" />}
+          <div className="mt-3 flex items-center justify-between gap-3">
+            <div className="text-[28px] font-semibold">
+              {data.autoMatchRate === null ? "—" : <CountUp value={data.autoMatchRate} suffix="%" />}
+            </div>
+            {data.autoMatchRate !== null && <RingGauge percent={data.autoMatchRate} size={44} />}
           </div>
           <div className="mt-1 text-xs text-black/35">เงินเข้า 30 วันล่าสุด</div>
         </Card>
-        <Card className="rise col-span-2 p-5 [animation-delay:180ms] xl:col-span-1">
+        <Card className="rise lift col-span-2 p-5 [animation-delay:180ms] xl:col-span-1">
           <div className="text-[13px] text-black/50">ลูกค้า · เครดิตรวม</div>
           <div className="mt-3 text-[28px] font-semibold">
             <CountUp value={data.customers} />

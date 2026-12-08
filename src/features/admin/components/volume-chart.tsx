@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ROUTES } from "@/config/constants";
 import { formatBaht } from "@/shared/utils/money";
+import { ChartHover, type ChartTip } from "./chart-hover";
 import type { Overview, VolumeRange } from "../models/overview.model";
 
 const RANGES: { value: VolumeRange; label: string }[] = [
@@ -78,6 +79,13 @@ export function VolumeChart({ volume }: { volume: Overview["volume"] }) {
   const line = smoothPath(pts);
   const baseY = PAD.top + innerH;
   const area = pts.length > 1 ? `${line} L${pts[pts.length - 1].x} ${baseY} L${pts[0].x} ${baseY} Z` : "";
+  const tips: ChartTip[] = points.map((point, index) => ({
+    x: (pts[index].x / WIDTH) * 100,
+    y: (pts[index].y / HEIGHT) * 100,
+    label: point.label,
+    amount: `฿${formatBaht(point.totalSatang)}`,
+    count: point.count,
+  }));
   const peak = maxSatang > 0 ? points.findIndex((point) => point.totalSatang === maxSatang) : -1;
 
   return (
@@ -107,71 +115,73 @@ export function VolumeChart({ volume }: { volume: Overview["volume"] }) {
         </div>
       </div>
 
-      <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className="h-auto w-full" role="img" aria-label="กราฟยอดรับ">
-        {ticks.map((tick) => {
-          const y = PAD.top + innerH - tick * innerH;
-          return (
-            <g key={tick}>
-              <line
-                x1={PAD.left}
-                x2={WIDTH - PAD.right}
-                y1={y}
-                y2={y}
-                className={tick === 0 ? "stroke-black/15" : "stroke-black/[0.06]"}
-                strokeDasharray={tick === 0 ? undefined : "3 4"}
-              />
-              <text x={PAD.left - 8} y={y + 3.5} textAnchor="end" className="fill-black/35 text-[10px]">
-                {formatCompact(top * tick)}
-              </text>
+      <ChartHover tips={tips}>
+        <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className="h-auto w-full" role="img" aria-label="กราฟยอดรับ">
+          {ticks.map((tick) => {
+            const y = PAD.top + innerH - tick * innerH;
+            return (
+              <g key={tick}>
+                <line
+                  x1={PAD.left}
+                  x2={WIDTH - PAD.right}
+                  y1={y}
+                  y2={y}
+                  className={tick === 0 ? "stroke-black/15" : "stroke-black/[0.06]"}
+                  strokeDasharray={tick === 0 ? undefined : "3 4"}
+                />
+                <text x={PAD.left - 8} y={y + 3.5} textAnchor="end" className="fill-black/35 text-[10px]">
+                  {formatCompact(top * tick)}
+                </text>
+              </g>
+            );
+          })}
+
+          {area && <path d={area} className="chart-area fill-ink/[0.07]" />}
+          {line && maxSatang > 0 && (
+            <path
+              d={line}
+              pathLength={1}
+              fill="none"
+              strokeWidth={2.2}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="chart-line stroke-ink"
+            />
+          )}
+          {maxSatang === 0 && (
+            <line
+              x1={PAD.left}
+              x2={WIDTH - PAD.right}
+              y1={baseY}
+              y2={baseY}
+              className="stroke-black/25"
+              strokeWidth={2}
+            />
+          )}
+
+          {points.map((point, index) => (
+            <g key={point.startMs} className="group">
+              <rect x={PAD.left + slot * index} y={PAD.top} width={slot} height={innerH} className="fill-transparent" />
+              {point.totalSatang > 0 && (
+                <circle
+                  cx={pts[index].x}
+                  cy={pts[index].y}
+                  r={index === peak ? 4.5 : 3}
+                  className={`chart-dot ${index === peak ? "fill-ink" : "fill-paper stroke-ink"}`}
+                  strokeWidth={index === peak ? 0 : 1.8}
+                  style={{ animationDelay: `${0.5 + (index / points.length) * 0.7}s` }}
+                />
+              )}
+              <title>{`${point.label} — ฿${formatBaht(point.totalSatang)} · ${point.count} รายการ`}</title>
+              {index % labelEvery === 0 && (
+                <text x={pts[index].x} y={HEIGHT - 8} textAnchor="middle" className="fill-black/40 text-[10px]">
+                  {point.label}
+                </text>
+              )}
             </g>
-          );
-        })}
-
-        {area && <path d={area} className="chart-area fill-ink/[0.07]" />}
-        {line && maxSatang > 0 && (
-          <path
-            d={line}
-            pathLength={1}
-            fill="none"
-            strokeWidth={2.2}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="chart-line stroke-ink"
-          />
-        )}
-        {maxSatang === 0 && (
-          <line
-            x1={PAD.left}
-            x2={WIDTH - PAD.right}
-            y1={baseY}
-            y2={baseY}
-            className="stroke-black/25"
-            strokeWidth={2}
-          />
-        )}
-
-        {points.map((point, index) => (
-          <g key={point.startMs} className="group">
-            <rect x={PAD.left + slot * index} y={PAD.top} width={slot} height={innerH} className="fill-transparent" />
-            {point.totalSatang > 0 && (
-              <circle
-                cx={pts[index].x}
-                cy={pts[index].y}
-                r={index === peak ? 4.5 : 3}
-                className={`chart-dot ${index === peak ? "fill-ink" : "fill-paper stroke-ink"}`}
-                strokeWidth={index === peak ? 0 : 1.8}
-                style={{ animationDelay: `${0.5 + (index / points.length) * 0.7}s` }}
-              />
-            )}
-            <title>{`${point.label} — ฿${formatBaht(point.totalSatang)} · ${point.count} รายการ`}</title>
-            {index % labelEvery === 0 && (
-              <text x={pts[index].x} y={HEIGHT - 8} textAnchor="middle" className="fill-black/40 text-[10px]">
-                {point.label}
-              </text>
-            )}
-          </g>
-        ))}
-      </svg>
+          ))}
+        </svg>
+      </ChartHover>
     </div>
   );
 }
