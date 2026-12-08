@@ -1,5 +1,6 @@
 "use client";
 
+import { copyText } from "@/shared/utils/clipboard";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { bankName } from "@/features/banks";
@@ -52,7 +53,7 @@ export function DirectTopup({
   }, [router]);
 
   async function copyAccount(receiver: ReceiverInfo) {
-    await navigator.clipboard.writeText(receiver.accountNo);
+    if (!(await copyText(receiver.accountNo))) return;
     setCopied(receiver.id);
     setTimeout(() => setCopied(null), 1500);
   }

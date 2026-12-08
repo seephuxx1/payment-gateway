@@ -1,5 +1,6 @@
 "use client";
 
+import { copyText } from "@/shared/utils/clipboard";
 import { useEffect, useRef, useState } from "react";
 import { bankName } from "@/features/banks";
 import { BrandMark } from "@/shared/ui/brand";
@@ -17,7 +18,7 @@ function Copy({ value, label }: { value: string; label: string }) {
     <button
       type="button"
       onClick={async () => {
-        await navigator.clipboard.writeText(value);
+        if (!(await copyText(value))) return;
         setDone(true);
         setTimeout(() => setDone(false), 1500);
       }}

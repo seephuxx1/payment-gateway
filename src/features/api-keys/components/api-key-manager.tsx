@@ -1,5 +1,6 @@
 "use client";
 
+import { copyText } from "@/shared/utils/clipboard";
 import { useActionState, useState } from "react";
 import { btnGhost, btnPrimary, errorCls, inputCls, noticeCls } from "@/shared/ui/styles";
 import { formatDateTime } from "@/shared/utils/money";
@@ -22,7 +23,7 @@ function CopyButton({ value, label = "คัดลอก" }: { value: string; la
     <button
       type="button"
       onClick={async () => {
-        await navigator.clipboard.writeText(value);
+        if (!(await copyText(value))) return;
         setCopied(true);
         setTimeout(() => setCopied(false), 1500);
       }}

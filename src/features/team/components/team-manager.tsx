@@ -1,5 +1,6 @@
 "use client";
 
+import { copyText } from "@/shared/utils/clipboard";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { PERMISSION_GROUPS, PERMISSION_ITEMS } from "@/config/permissions";
@@ -45,11 +46,7 @@ function SecretNotice({ title, secret, onClose }: { title: string; secret: strin
         <code className="flex-1 truncate rounded-lg bg-white px-3 py-2 font-mono text-xs text-ink ring-1 ring-sky-200">
           {secret}
         </code>
-        <button
-          type="button"
-          onClick={() => navigator.clipboard.writeText(secret)}
-          className={`${btnGhost} h-9 px-3 text-xs`}
-        >
+        <button type="button" onClick={() => void copyText(secret)} className={`${btnGhost} h-9 px-3 text-xs`}>
           คัดลอก
         </button>
       </div>

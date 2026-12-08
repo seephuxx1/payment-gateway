@@ -1,5 +1,6 @@
 "use client";
 
+import { copyText } from "@/shared/utils/clipboard";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { DEPOSIT_TTL_MS } from "@/config/constants";
@@ -103,7 +104,7 @@ export function WalletFlow({
 
   async function copyAmount() {
     if (!deposit) return;
-    await navigator.clipboard.writeText((deposit.payAmountSatang / 100).toFixed(2));
+    if (!(await copyText((deposit.payAmountSatang / 100).toFixed(2)))) return;
     setCopied(true);
     setTimeout(() => setCopied(false), 1500);
   }
