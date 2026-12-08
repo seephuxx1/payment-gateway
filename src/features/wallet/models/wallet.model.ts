@@ -19,6 +19,7 @@ export interface WalletHistoryItem {
 }
 
 export interface WalletFlowProps {
+  shopSlug: string;
   user: WalletUser;
   receiver: Receiver | null;
   initialDeposit: DepositInfo | null;

@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { ROUTES } from "@/config/constants";
-import { getCustomerId } from "@/features/auth/services/customer-session.service";
+import { getMerchantSession } from "@/features/auth/services/merchant-session.service";
 
 export default function Home() {
   return (
@@ -12,5 +12,5 @@ export default function Home() {
 }
 
 async function Entry(): Promise<never> {
-  redirect((await getCustomerId()) === null ? ROUTES.login : ROUTES.wallet);
+  redirect((await getMerchantSession()) ? ROUTES.admin : ROUTES.adminLogin);
 }

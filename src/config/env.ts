@@ -14,6 +14,9 @@ export const env = {
   get sessionSecret(): string {
     return required("SESSION_SECRET");
   },
+  get dataEncryptionKey(): string | undefined {
+    return process.env.DATA_ENCRYPTION_KEY;
+  },
   get adminPassword(): string | undefined {
     return process.env.ADMIN_PASSWORD;
   },

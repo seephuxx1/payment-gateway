@@ -18,7 +18,7 @@ interface Received {
   paidAt: number;
 }
 
-export function DirectTopup({ user, receiver, history, lastPaidDepositId }: WalletFlowProps) {
+export function DirectTopup({ shopSlug, user, receiver, history, lastPaidDepositId }: WalletFlowProps) {
   const router = useRouter();
   const knownId = useRef(lastPaidDepositId ?? 0);
   const [balance, setBalance] = useState<number | null>(null);
@@ -57,7 +57,7 @@ export function DirectTopup({ user, receiver, history, lastPaidDepositId }: Wall
   const displayBalance = balance ?? user.balanceSatang;
 
   return (
-    <WalletShell user={user} balanceSatang={displayBalance} history={history} historyOnMobile>
+    <WalletShell shopSlug={shopSlug} user={user} balanceSatang={displayBalance} history={history} historyOnMobile>
       <div className="rounded-3xl bg-white p-6 shadow-soft ring-1 ring-black/[0.06]">
         <div className="space-y-5">
           <h1 className="text-lg font-semibold tracking-tight">ฝากเงิน</h1>

@@ -1,5 +1,6 @@
 import { DAY_MS, LINE_EXPIRY_WARNING_DAYS } from "@/config/constants";
-import { requireAdmin } from "@/features/auth/services/admin-session.service";
+import { requireMerchant } from "@/features/auth/services/merchant-session.service";
+import { PasswordForm, ShopNameForm } from "@/features/merchants/components/shop-account-forms";
 import { PollerStaleWarning } from "@/features/line/components/poller-stale-warning";
 import { LineForm } from "@/features/line/components/line-form";
 import { getLineSession, getLineStatus, tokenExpiry } from "@/features/line";
@@ -13,8 +14,12 @@ function daysUntil(t: number): number {
 }
 
 export async function SettingsView() {
-  await requireAdmin();
-  const [receiver, lineSession, lineStatus] = await Promise.all([getReceiver(), getLineSession(), getLineStatus()]);
+  const merchant = await requireMerchant();
+  const [receiver, lineSession, lineStatus] = await Promise.all([
+    getReceiver(merchant.id),
+    getLineSession(merchant.id),
+    getLineStatus(merchant.id),
+  ]);
   const expiresAt = lineSession ? tokenExpiry(lineSession.accessToken) : null;
   const daysLeft = expiresAt ? daysUntil(expiresAt) : null;
   const fmt = (t: number) =>
@@ -26,14 +31,22 @@ export async function SettingsView() {
 
   return (
     <>
-      <PageTitle title="ตั้งค่า" subtitle="บัญชีที่ลูกค้าจะโอนเงินเข้า — แสดงให้ลูกค้าเห็นตอนกดฝากเงิน" />
+      <PageTitle title="ตั้งค่า" subtitle="บัญชีที่ลูกค้าของร้านจะโอนเงินเข้า การเชื่อมต่อ LINE และข้อมูลร้านของคุณ" />
 
-      <PollerStaleWarning />
+      <PollerStaleWarning merchantId={merchant.id} />
       <ReceiverBankProvider initialBank={receiver?.bank ?? ""}>
         <div className="grid max-w-5xl gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-          <Card title="บัญชีผู้รับเงินของเจ้าของร้าน">
-            <ReceiverForm defaults={receiver} />
-          </Card>
+          <div className="space-y-6">
+            <Card title="บัญชีผู้รับเงินของร้าน">
+              <ReceiverForm defaults={receiver} />
+            </Card>
+            <Card title="ข้อมูลร้านค้า">
+              <ShopNameForm name={merchant.name} slug={merchant.slug} email={merchant.email} />
+            </Card>
+            <Card title="เปลี่ยนรหัสผ่าน">
+              <PasswordForm />
+            </Card>
+          </div>
 
           <div className="space-y-6">
             <Card title="เชื่อมต่อ LINE (อ่านเงินเข้าอัตโนมัติ)">
@@ -90,9 +103,9 @@ export async function SettingsView() {
                   POST /api/webhooks/bank
                 </code>
                 <p className="text-xs text-black/45">
-                  แนบ header <code className="font-mono">x-signature</code> (HMAC-SHA256 ของ body ด้วย{" "}
-                  <code className="font-mono">BANK_WEBHOOK_SECRET</code>) ระบบเทียบเลขบัญชีในข้อความกับบัญชีด้านซ้าย
-                  ข้อความที่ปลายทางไม่ตรงจะถูกข้าม
+                  แนบ <code className="font-mono">Authorization: Bearer &lt;API key&gt;</code> และ header{" "}
+                  <code className="font-mono">x-signature</code> (HMAC-SHA256 ของ body ด้วย Webhook secret ในหน้า API Key)
+                  ระบบเทียบเลขบัญชีในข้อความกับบัญชีรับเงินของร้าน ข้อความที่ปลายทางไม่ตรงจะถูกข้าม
                 </p>
               </div>
             </Card>

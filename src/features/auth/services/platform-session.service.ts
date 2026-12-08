@@ -35,12 +35,12 @@ export async function clearAdminSession(): Promise<void> {
   (await cookies()).delete(ADMIN_COOKIE_NAME);
 }
 
-export async function isAdmin(): Promise<boolean> {
+export async function isPlatformAdmin(): Promise<boolean> {
   const value = (await cookies()).get(ADMIN_COOKIE_NAME)?.value;
   await connection();
   return isValidToken(value);
 }
 
-export async function requireAdmin(): Promise<void> {
-  if (!(await isAdmin())) redirect(ROUTES.adminLogin);
+export async function requirePlatformAdmin(): Promise<void> {
+  if (!(await isPlatformAdmin())) redirect(ROUTES.platformLogin);
 }

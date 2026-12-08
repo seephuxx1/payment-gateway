@@ -2,13 +2,28 @@
 
 import { useActionState } from "react";
 import { btnPrimary, errorCls, inputCls, labelCls } from "@/shared/ui/styles";
-import { adminLogin } from "../actions/admin-auth.actions";
+import { merchantLogin } from "../actions/merchant-auth.actions";
 
-export function AdminLoginForm() {
-  const [state, action, pending] = useActionState(adminLogin, null);
+export function MerchantLoginForm() {
+  const [state, action, pending] = useActionState(merchantLogin, null);
 
   return (
     <form action={action} className="space-y-4">
+      <div>
+        <label htmlFor="email" className={labelCls}>
+          อีเมล
+        </label>
+        <input
+          id="email"
+          name="email"
+          type="email"
+          required
+          autoFocus
+          autoComplete="email"
+          autoCapitalize="none"
+          className={inputCls}
+        />
+      </div>
       <div>
         <label htmlFor="password" className={labelCls}>
           รหัสผ่าน
@@ -18,7 +33,6 @@ export function AdminLoginForm() {
           name="password"
           type="password"
           required
-          autoFocus
           autoComplete="current-password"
           className={inputCls}
         />

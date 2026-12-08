@@ -184,7 +184,7 @@ export function buildOpenApi(serverUrl: string) {
         post: {
           summary: "แจ้งเมื่อชำระสำเร็จ (ระบบเรียก callbackUrl ของคุณ)",
           description:
-            "header x-signature คือ HMAC-SHA256 (hex) ของ body ดิบ โดยใช้ API key ตอบ 2xx เมื่อรับแล้ว ไม่เช่นนั้นลองใหม่สูงสุด 8 ครั้ง",
+            "header x-signature คือ HMAC-SHA256 (hex) ของ body ดิบ โดยใช้ Webhook secret ของร้าน ตอบ 2xx เมื่อรับแล้ว ไม่เช่นนั้นลองใหม่สูงสุด 8 ครั้ง",
           requestBody: {
             required: true,
             content: { "application/json": { schema: { $ref: "#/components/schemas/DepositPaidEvent" } } },

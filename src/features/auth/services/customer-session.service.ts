@@ -1,8 +1,10 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
-import { CUSTOMER_COOKIE_NAME, CUSTOMER_SESSION_TTL_MS, ROUTES } from "@/config/constants";
+import { CUSTOMER_COOKIE_NAME, CUSTOMER_SESSION_TTL_MS, ROUTES, shopRoutes } from "@/config/constants";
 import { env } from "@/config/env";
+import { getMerchant, type MerchantRow } from "@/features/merchants";
+import { getUserById, type UserRow } from "@/features/users";
 import { safeEqual, signSession } from "@/shared/security/signature";
 
 export async function setCustomerSession(userId: number): Promise<void> {
@@ -30,8 +32,16 @@ export async function getCustomerId(): Promise<number | null> {
   return Number(id);
 }
 
-export async function requireCustomerId(): Promise<number> {
+export interface CustomerContext {
+  user: UserRow;
+  merchant: MerchantRow;
+}
+
+export async function requireCustomer(): Promise<CustomerContext> {
   const id = await getCustomerId();
-  if (id === null) redirect(ROUTES.login);
-  return id;
+  const user = id === null ? undefined : await getUserById(id);
+  const merchant = user ? await getMerchant(user.merchant_id) : undefined;
+  if (!user || !merchant) redirect(ROUTES.home);
+  if (merchant.status !== "active") redirect(shopRoutes(merchant.slug).login);
+  return { user, merchant };
 }

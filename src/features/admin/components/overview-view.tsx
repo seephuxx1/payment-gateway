@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ROUTES } from "@/config/constants";
-import { requireAdmin } from "@/features/auth/services/admin-session.service";
+import { requireMerchant } from "@/features/auth/services/merchant-session.service";
 import { bankName } from "@/features/banks";
 import { getReceiver } from "@/features/settings/services/receiver.service";
 import { Badge, Card, PageTitle } from "@/shared/ui/panel";
@@ -20,8 +20,8 @@ const EVENT_NOTE: Record<string, string> = {
 };
 
 export async function OverviewView() {
-  await requireAdmin();
-  const [data, receiver] = await Promise.all([getOverview(), getReceiver()]);
+  const merchant = await requireMerchant();
+  const [data, receiver] = await Promise.all([getOverview(merchant.id), getReceiver(merchant.id)]);
   const now = data.now;
   const directMode = Boolean(receiver && SENDER_MATCH_BANKS.includes(receiver.bank));
 
@@ -88,7 +88,7 @@ export async function OverviewView() {
         )}
       </div>
 
-      <PollerStaleWarning />
+      <PollerStaleWarning merchantId={merchant.id} />
 
       {data.unmatched > 0 && (
         <div className="mb-6 rounded-2xl bg-amber-50 px-5 py-3 text-sm text-amber-900 ring-1 ring-amber-200/70">

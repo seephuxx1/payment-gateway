@@ -5,7 +5,6 @@ import {
   CALLBACK_MAX_ATTEMPTS,
   CALLBACK_REQUEST_TIMEOUT_MS,
 } from "@/config/constants";
-import { env } from "@/config/env";
 import type { DepositRow } from "@/features/deposits/models/deposit.model";
 import { query } from "@/shared/db";
 import { signBody } from "@/shared/security/signature";
@@ -32,8 +31,15 @@ function buildPayload(deposit: DepositRow): string {
   });
 }
 
+async function webhookSecretOf(merchantId: number): Promise<string | null> {
+  const { rows } = await query<{ webhook_secret: string }>("SELECT webhook_secret FROM merchants WHERE id = $1", [
+    merchantId,
+  ]);
+  return rows[0]?.webhook_secret ?? null;
+}
+
 async function deliver(deposit: DepositRow): Promise<boolean> {
-  const key = env.backendApiKey;
+  const key = await webhookSecretOf(deposit.merchant_id);
   if (!key || !deposit.callback_url) return false;
   const body = buildPayload(deposit);
   try {

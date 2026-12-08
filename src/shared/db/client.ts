@@ -2,7 +2,8 @@ import { createHash } from "node:crypto";
 import { Pool, types, type PoolClient, type QueryResultRow } from "pg";
 import { SCHEMA_LOCK_ID } from "@/config/constants";
 import { env } from "@/config/env";
-import { SCHEMA } from "./schema";
+import { migrateLegacyData } from "./legacy-migration";
+import { LEDGER_TABLES, SCHEMA_VERSION, TENANCY_TABLES, TENANT_CONSTRAINTS } from "./schema";
 
 types.setTypeParser(20, (value) => Number(value));
 
@@ -13,7 +14,9 @@ interface DbGlobals {
 }
 
 const globals = globalThis as unknown as DbGlobals;
-const SCHEMA_KEY = createHash("sha256").update(SCHEMA).digest("hex");
+const SCHEMA_KEY = createHash("sha256")
+  .update([SCHEMA_VERSION, TENANCY_TABLES, LEDGER_TABLES, TENANT_CONSTRAINTS].join("\n"))
+  .digest("hex");
 
 function pool(): Pool {
   if (!globals.__pgPool) {
@@ -32,7 +35,10 @@ function ready(): Promise<void> {
       const client = await pool().connect();
       try {
         await client.query("SELECT pg_advisory_lock($1)", [SCHEMA_LOCK_ID]);
-        await client.query(SCHEMA);
+        await client.query(TENANCY_TABLES);
+        await client.query(LEDGER_TABLES);
+        await migrateLegacyData(client);
+        await client.query(TENANT_CONSTRAINTS);
       } finally {
         await client.query("SELECT pg_advisory_unlock($1)", [SCHEMA_LOCK_ID]).catch(() => {});
         client.release();

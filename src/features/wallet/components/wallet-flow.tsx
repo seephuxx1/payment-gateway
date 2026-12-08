@@ -16,7 +16,7 @@ const QUICK_AMOUNTS = [100, 300, 500, 1000];
 const POLL_INTERVAL_MS = 3000;
 const SUCCESS_AUTO_CLOSE_SECONDS = 8;
 
-export function WalletFlow({ user, receiver, initialDeposit, history, showSimulate }: WalletFlowProps) {
+export function WalletFlow({ shopSlug, user, receiver, initialDeposit, history, showSimulate }: WalletFlowProps) {
   const router = useRouter();
   const [step, setStep] = useState<WalletStep>(initialDeposit ? "pay" : "amount");
   const [deposit, setDeposit] = useState<DepositInfo | null>(initialDeposit);
@@ -121,7 +121,13 @@ export function WalletFlow({ user, receiver, initialDeposit, history, showSimula
   }
 
   return (
-    <WalletShell user={user} balanceSatang={balance} history={history} historyOnMobile={step === "amount"}>
+    <WalletShell
+      shopSlug={shopSlug}
+      user={user}
+      balanceSatang={balance}
+      history={history}
+      historyOnMobile={step === "amount"}
+    >
       <div
         className={`rounded-3xl bg-white shadow-soft ring-1 ring-black/[0.06] ${step === "done" ? "overflow-hidden" : "p-6"}`}
       >

@@ -5,7 +5,7 @@ import { BANKS } from "@/features/banks";
 import { btnPrimary, errorCls, inputCls, labelCls } from "@/shared/ui/styles";
 import { customerSignup } from "../actions/customer-auth.actions";
 
-export function RegisterForm() {
+export function RegisterForm({ slug }: { slug: string }) {
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
@@ -15,6 +15,7 @@ export function RegisterForm() {
     setError(null);
     startTransition(async () => {
       const r = await customerSignup({
+        slug,
         firstName: String(f.get("firstName") ?? ""),
         lastName: String(f.get("lastName") ?? ""),
         username: String(f.get("username") ?? ""),

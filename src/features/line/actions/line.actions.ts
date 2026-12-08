@@ -1,15 +1,17 @@
 "use server";
 
-import { requireAdmin } from "@/features/auth/services/admin-session.service";
+import { revalidatePath } from "next/cache";
+import { ROUTES } from "@/config/constants";
+import { requireMerchant } from "@/features/auth/services/merchant-session.service";
 import type { ActionState } from "@/features/auth/responses/auth.response";
 import type { SaveLineCurlRequest } from "../requests/save-line-curl.request";
 import { parseLineCurl, tokenExpiry } from "../services/line-curl-parser.service";
-import { clearLineSession, saveLineSession, saveLineStatus } from "../services/line-session.service";
+import { clearLineSession, saveLineSession } from "../services/line-session.service";
 
 const MAX_CURL_LENGTH = 20_000;
 
 export async function saveLineCurl(_previous: ActionState, formData: FormData): Promise<ActionState> {
-  await requireAdmin();
+  const merchant = await requireMerchant();
 
   const request: SaveLineCurlRequest = { curl: String(formData.get("curl") ?? "").trim() };
   const text = request.curl;
@@ -22,12 +24,13 @@ export async function saveLineCurl(_previous: ActionState, formData: FormData): 
   const expiry = tokenExpiry(parsed.session.accessToken);
   if (expiry && expiry < Date.now()) return { error: "token ใน cURL นี้หมดอายุแล้ว — ก๊อปใหม่จาก LINE" };
 
-  await saveLineSession(parsed.session);
-  await saveLineStatus({ state: "ok", message: "รอการตรวจสอบครั้งแรก", lastPollAt: 0 });
+  await saveLineSession(merchant.id, parsed.session);
+  revalidatePath(ROUTES.adminSettings);
   return { ok: true };
 }
 
 export async function disconnectLine(): Promise<void> {
-  await requireAdmin();
-  await clearLineSession();
+  const merchant = await requireMerchant();
+  await clearLineSession(merchant.id);
+  revalidatePath(ROUTES.adminSettings);
 }

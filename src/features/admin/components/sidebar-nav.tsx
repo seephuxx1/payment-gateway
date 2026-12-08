@@ -11,6 +11,13 @@ const ITEMS = [
     icon: <path d="M4 13h6V4H4v9Zm0 7h6v-5H4v5Zm10 0h6V11h-6v9Zm0-16v5h6V4h-6Z" />,
   },
   {
+    href: ROUTES.adminApiKeys,
+    label: "API Key",
+    icon: (
+      <path d="M12.65 10A5.99 5.99 0 0 0 7 6a6 6 0 0 0 0 12 5.99 5.99 0 0 0 5.65-4H17v4h4v-4h2v-4H12.65ZM7 14a2 2 0 1 1 0-4 2 2 0 0 1 0 4Z" />
+    ),
+  },
+  {
     href: ROUTES.docs,
     label: "API Docs",
     icon: (

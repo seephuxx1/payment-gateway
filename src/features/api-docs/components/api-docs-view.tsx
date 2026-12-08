@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { requireAdmin } from "@/features/auth/services/admin-session.service";
+import { headers } from "next/headers";
+import { requireMerchant } from "@/features/auth/services/merchant-session.service";
 import { BANKS } from "@/features/banks/constants/banks.constants";
 import { PageTitle } from "@/shared/ui/panel";
 import {
@@ -19,6 +20,8 @@ import {
   type EndpointDoc,
   type Field,
 } from "../constants/docs-content";
+
+const withBase = (text: string, base: string) => text.replaceAll(BASE, base);
 
 function Code({ children, label }: { children: string; label?: string }) {
   return (
@@ -83,7 +86,7 @@ function ErrorTable({ rows }: { rows: [string, string, string][] }) {
   );
 }
 
-function Endpoint({ doc }: { doc: EndpointDoc }) {
+function Endpoint({ doc, base }: { doc: EndpointDoc; base: string }) {
   return (
     <div id={doc.id} className="scroll-mt-6 space-y-3 rounded-2xl p-5 ring-1 ring-black/[0.08]">
       <div className="flex flex-wrap items-center gap-2.5">
@@ -100,7 +103,7 @@ function Endpoint({ doc }: { doc: EndpointDoc }) {
           <FieldTable fields={doc.params} />
         </div>
       )}
-      <Code label="ตัวอย่างคำขอ">{doc.request}</Code>
+      <Code label="ตัวอย่างคำขอ">{withBase(doc.request, base)}</Code>
       <Code label={`ตัวอย่างผลลัพธ์ · ${doc.status}`}>{doc.response}</Code>
       <div className="space-y-2">
         <div className="text-xs font-medium text-black/50">ข้อผิดพลาดที่เป็นไปได้</div>
@@ -111,7 +114,11 @@ function Endpoint({ doc }: { doc: EndpointDoc }) {
 }
 
 export async function ApiDocsView() {
-  await requireAdmin();
+  await requireMerchant();
+  const requestHeaders = await headers();
+  const host = requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host");
+  const protocol = requestHeaders.get("x-forwarded-proto") ?? (host?.startsWith("localhost") ? "http" : "https");
+  const base = host ? `${protocol}://${host}` : BASE;
   return (
     <>
       <PageTitle title="API Docs" subtitle="ให้เว็บร้านค้าของคุณเชื่อมต่อเพื่อรับเงินเข้าบัญชีที่ตั้งไว้ในหน้าตั้งค่า" />
@@ -124,7 +131,7 @@ export async function ApiDocsView() {
             </P>
             <ul className="list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-black/70">
               <li>
-                Base URL: <I>{BASE}</I>
+                Base URL: <I>{base}</I>
               </li>
               <li>
                 ส่งและรับเป็น JSON (<I>Content-Type: application/json</I>) เสมอ
@@ -145,11 +152,11 @@ export async function ApiDocsView() {
           <Section id="quickstart" title="เริ่มต้นใช้งาน">
             <ol className="list-decimal space-y-2 pl-5 text-sm leading-relaxed text-black/70">
               <li>
-                แอดมินตั้งบัญชีรับเงินที่หน้า <I>ตั้งค่า</I> และเชื่อมต่อ LINE ให้สถานะเป็น &quot;ทำงานปกติ&quot;
+                ตั้งบัญชีรับเงินของร้านที่หน้า <I>ตั้งค่า</I> และเชื่อมต่อ LINE ให้สถานะเป็น &quot;ทำงานปกติ&quot;
               </li>
               <li>
-                นำค่า <I>BACKEND_API_KEY</I> จากไฟล์ .env ของระบบนี้ ไปเก็บใน environment ของเว็บคุณ (เช่น{" "}
-                <I>GATEWAY_API_KEY</I>)
+                ไปหน้า <I>API Key</I> สร้าง key แล้วเก็บไว้ใน environment ของเว็บคุณ (เช่น <I>GATEWAY_API_KEY</I>) พร้อมคัดลอก{" "}
+                <I>Webhook secret</I> เก็บเป็น <I>GATEWAY_WEBHOOK_SECRET</I> ไว้ตรวจลายเซ็น webhook
               </li>
               <li>
                 เมื่อลูกค้าสมัครในเว็บคุณ เรียก <I>POST /api/users</I> แล้วเก็บ id ที่ได้
@@ -168,12 +175,13 @@ export async function ApiDocsView() {
 
           <Section id="auth" title="การยืนยันตัวตน">
             <P>
-              ทุก endpoint ใต้ <I>/api/users</I> และ <I>/api/deposits</I> ต้องแนบ header ต่อไปนี้ ค่า key คือ{" "}
-              <I>BACKEND_API_KEY</I> ของระบบนี้
+              ทุก endpoint ใต้ <I>/api/users</I> และ <I>/api/deposits</I> ต้องแนบ header ต่อไปนี้ ค่า key สร้างได้ที่หน้า{" "}
+              <I>API Key</I> ในหลังบ้านของคุณ เห็นเต็มครั้งเดียวตอนสร้าง ระบบเก็บแบบแฮช
             </P>
-            <Code>{`Authorization: Bearer <BACKEND_API_KEY>`}</Code>
+            <Code>{`Authorization: Bearer <API_KEY>`}</Code>
             <P>
-              ไม่แนบหรือ key ผิดจะได้ <I>401 unauthorized</I> ถ้าสงสัยว่า key รั่ว ให้เปลี่ยนค่าใน .env ของระบบนี้และของเว็บคุณ แล้วรีสตาร์ต
+              key ผูกกับร้านของคุณ จึงเห็นและแก้ได้เฉพาะข้อมูลร้านตัวเอง ไม่แนบหรือ key ผิดหรือถูกยกเลิกจะได้ <I>401 unauthorized</I>{" "}
+              ถ้าสงสัยว่า key รั่ว ให้ยกเลิกแล้วสร้างใหม่ที่หน้า API Key ได้ทันที
             </P>
           </Section>
 
@@ -242,7 +250,7 @@ export async function ApiDocsView() {
             </ul>
             <div className="space-y-5">
               {ENDPOINTS.map((e) => (
-                <Endpoint key={e.id} doc={e} />
+                <Endpoint key={e.id} doc={e} base={base} />
               ))}
             </div>
           </Section>
@@ -262,7 +270,7 @@ export async function ApiDocsView() {
                   {
                     name: "x-signature",
                     type: "header",
-                    text: "HMAC-SHA256 (hex) ของ body ดิบ ใช้ BACKEND_API_KEY เป็นกุญแจ ต้องคำนวณจาก body ดิบก่อน parse JSON",
+                    text: "HMAC-SHA256 (hex) ของ body ดิบ ใช้ Webhook secret ของร้านเป็นกุญแจ (หน้า API Key) ต้องคำนวณจาก body ดิบก่อน parse JSON",
                   },
                 ]}
               />
@@ -293,8 +301,8 @@ export async function ApiDocsView() {
 
           <Section id="example" title="ตัวอย่างครบวงจร">
             <P>ลำดับที่แนะนำ: สร้างรายการ แสดงยอดให้ลูกค้า รอ webhook เป็นหลัก และใช้การถามสถานะเป็นตัวเสริมในหน้าชำระเงิน</P>
-            <Code label="สร้างรายการฝาก (Node.js)">{EXAMPLE_CHECKOUT}</Code>
-            <Code label="ถามสถานะ (ไม่บังคับ)">{EXAMPLE_POLL}</Code>
+            <Code label="สร้างรายการฝาก (Node.js)">{withBase(EXAMPLE_CHECKOUT, base)}</Code>
+            <Code label="ถามสถานะ (ไม่บังคับ)">{withBase(EXAMPLE_POLL, base)}</Code>
           </Section>
 
           <Section id="banks" title="รหัสธนาคาร">

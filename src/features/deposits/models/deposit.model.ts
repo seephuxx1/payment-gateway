@@ -4,6 +4,7 @@ export type DepositStatus = "pending" | "paid" | "expired" | "cancelled";
 
 export interface DepositRow {
   id: number;
+  merchant_id: number;
   user_id: number;
   base_satang: number;
   amount_satang: number;

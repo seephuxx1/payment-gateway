@@ -1,20 +1,24 @@
 import { HISTORY_ROW_LIMIT, SENDER_MATCH_BANKS } from "@/config/constants";
 import { depositMatchBy, getActiveDeposit, getLatestPaidDeposit, listUserDeposits } from "@/features/deposits";
+import type { MerchantRow } from "@/features/merchants";
 import { getReceiver } from "@/features/settings/services/receiver.service";
-import { getUser } from "@/features/users";
+import type { UserRow } from "@/features/users";
 import type { WalletFlowProps } from "../models/wallet.model";
 
-export async function loadWallet(userId: number, showSimulate: boolean): Promise<WalletFlowProps | null> {
-  const [user, receiver, active, history, latestPaid] = await Promise.all([
-    getUser(userId),
-    getReceiver(),
-    getActiveDeposit(userId),
-    listUserDeposits(userId, HISTORY_ROW_LIMIT),
-    getLatestPaidDeposit(userId),
+export async function loadWallet(
+  merchant: MerchantRow,
+  user: UserRow,
+  showSimulate: boolean,
+): Promise<WalletFlowProps> {
+  const [receiver, active, history, latestPaid] = await Promise.all([
+    getReceiver(merchant.id),
+    getActiveDeposit(merchant.id, user.id),
+    listUserDeposits(merchant.id, user.id, HISTORY_ROW_LIMIT),
+    getLatestPaidDeposit(merchant.id, user.id),
   ]);
-  if (!user) return null;
 
   return {
+    shopSlug: merchant.slug,
     user: {
       name: `${user.first_name} ${user.last_name}`,
       username: user.username,

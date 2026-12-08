@@ -1,5 +1,6 @@
 export interface UserRow {
   id: number;
+  merchant_id: number;
   username: string | null;
   password_hash: string | null;
   first_name: string;

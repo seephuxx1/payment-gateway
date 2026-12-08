@@ -1,38 +1,42 @@
-import { query, transaction } from "@/shared/db";
+import { isUniqueViolation, query } from "@/shared/db";
 import type { Receiver } from "../models/receiver.model";
 import type { SaveReceiverRequest } from "../requests/save-receiver.request";
 
-type Queryable = (text: string, params: unknown[]) => Promise<{ rows: { key: string; value: string }[] }>;
+type Queryable = (
+  text: string,
+  params: unknown[],
+) => Promise<{ rows: { bank: string; account_no: string; account_name: string }[] }>;
 
-const RECEIVER_KEYS = ["receiver_bank", "receiver_account_no", "receiver_account_name"];
+export type SaveReceiverResult = { ok: true } | { ok: false; error: "account_in_use" };
 
-export async function readReceiver(run: Queryable): Promise<Receiver | null> {
-  const { rows } = await run("SELECT key, value FROM settings WHERE key = ANY($1)", [RECEIVER_KEYS]);
-  const settings = Object.fromEntries(rows.map((row) => [row.key, row.value]));
-  if (!settings.receiver_bank || !settings.receiver_account_no || !settings.receiver_account_name) return null;
-  return {
-    bank: settings.receiver_bank,
-    accountNo: settings.receiver_account_no,
-    accountName: settings.receiver_account_name,
-  };
+export async function readReceiver(run: Queryable, merchantId: number): Promise<Receiver | null> {
+  const { rows } = await run("SELECT bank, account_no, account_name FROM merchant_receivers WHERE merchant_id = $1", [
+    merchantId,
+  ]);
+  const row = rows[0];
+  return row ? { bank: row.bank, accountNo: row.account_no, accountName: row.account_name } : null;
 }
 
-export function getReceiver(): Promise<Receiver | null> {
-  return readReceiver((text, params) => query<{ key: string; value: string }>(text, params));
+export function getReceiver(merchantId: number): Promise<Receiver | null> {
+  return readReceiver(
+    (text, params) => query<{ bank: string; account_no: string; account_name: string }>(text, params),
+    merchantId,
+  );
 }
 
-export async function saveReceiver(receiver: SaveReceiverRequest): Promise<void> {
-  await transaction(async (client) => {
-    for (const [key, value] of [
-      ["receiver_bank", receiver.bank],
-      ["receiver_account_no", receiver.accountNo],
-      ["receiver_account_name", receiver.accountName],
-    ]) {
-      await client.query(
-        `INSERT INTO settings (key, value) VALUES ($1, $2)
-         ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`,
-        [key, value],
-      );
-    }
-  });
+export async function saveReceiver(merchantId: number, receiver: SaveReceiverRequest): Promise<SaveReceiverResult> {
+  try {
+    await query(
+      `INSERT INTO merchant_receivers (merchant_id, bank, account_no, account_name, updated_at)
+       VALUES ($1, $2, $3, $4, $5)
+       ON CONFLICT (merchant_id) DO UPDATE
+         SET bank = EXCLUDED.bank, account_no = EXCLUDED.account_no,
+             account_name = EXCLUDED.account_name, updated_at = EXCLUDED.updated_at`,
+      [merchantId, receiver.bank, receiver.accountNo, receiver.accountName, Date.now()],
+    );
+    return { ok: true };
+  } catch (error) {
+    if (isUniqueViolation(error)) return { ok: false, error: "account_in_use" };
+    throw error;
+  }
 }

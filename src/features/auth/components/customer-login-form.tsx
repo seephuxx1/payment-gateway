@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { btnPrimary, errorCls, inputCls, labelCls } from "@/shared/ui/styles";
 import { customerLogin } from "../actions/customer-auth.actions";
 
-export function CustomerLoginForm() {
+export function CustomerLoginForm({ slug }: { slug: string }) {
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
@@ -14,6 +14,7 @@ export function CustomerLoginForm() {
     setError(null);
     startTransition(async () => {
       const r = await customerLogin({
+        slug,
         username: String(f.get("username") ?? ""),
         password: String(f.get("password") ?? ""),
       });

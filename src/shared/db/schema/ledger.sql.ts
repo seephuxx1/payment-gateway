@@ -1,4 +1,4 @@
-export const SCHEMA = `
+export const LEDGER_TABLES = `
 CREATE TABLE IF NOT EXISTS users (
   id              BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   first_name      TEXT   NOT NULL,
@@ -12,7 +12,7 @@ CREATE TABLE IF NOT EXISTS users (
 
 ALTER TABLE users ADD COLUMN IF NOT EXISTS username TEXT;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS password_hash TEXT;
-CREATE UNIQUE INDEX IF NOT EXISTS users_username_key ON users(username);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS merchant_id BIGINT REFERENCES merchants(id);
 
 CREATE TABLE IF NOT EXISTS settings (
   key    TEXT PRIMARY KEY,
@@ -48,13 +48,9 @@ ALTER TABLE deposits ADD COLUMN IF NOT EXISTS callback_url TEXT;
 ALTER TABLE deposits ADD COLUMN IF NOT EXISTS callback_state TEXT;
 ALTER TABLE deposits ADD COLUMN IF NOT EXISTS callback_attempts INT NOT NULL DEFAULT 0;
 ALTER TABLE deposits ADD COLUMN IF NOT EXISTS callback_next_at BIGINT;
-CREATE UNIQUE INDEX IF NOT EXISTS deposits_external_ref_key ON deposits(external_ref) WHERE external_ref IS NOT NULL;
-CREATE INDEX IF NOT EXISTS deposits_callback_due ON deposits(callback_next_at) WHERE callback_state = 'pending';
-
 ALTER TABLE deposits ADD COLUMN IF NOT EXISTS match_key TEXT;
-CREATE UNIQUE INDEX IF NOT EXISTS deposits_pending_slot
-  ON deposits(amount_satang, (COALESCE(match_key, ''))) WHERE status = 'pending';
-DROP INDEX IF EXISTS deposits_pending_amount;
+ALTER TABLE deposits ADD COLUMN IF NOT EXISTS merchant_id BIGINT REFERENCES merchants(id);
+CREATE INDEX IF NOT EXISTS deposits_callback_due ON deposits(callback_next_at) WHERE callback_state = 'pending';
 
 CREATE TABLE IF NOT EXISTS bank_events (
   id             BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -67,6 +63,7 @@ CREATE TABLE IF NOT EXISTS bank_events (
   note           TEXT,
   deposit_id     BIGINT REFERENCES deposits(id)
 );
+ALTER TABLE bank_events ADD COLUMN IF NOT EXISTS merchant_id BIGINT REFERENCES merchants(id);
 
 CREATE TABLE IF NOT EXISTS ledger (
   id            BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -76,4 +73,5 @@ CREATE TABLE IF NOT EXISTS ledger (
   deposit_id    BIGINT REFERENCES deposits(id),
   created_at    BIGINT NOT NULL
 );
+ALTER TABLE ledger ADD COLUMN IF NOT EXISTS merchant_id BIGINT REFERENCES merchants(id);
 `;

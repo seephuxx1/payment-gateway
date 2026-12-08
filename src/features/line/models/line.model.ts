@@ -18,6 +18,7 @@ export interface LineStatus {
   lastDepositAt?: number;
   startedAt?: number;
   build?: string;
+  updatedAt?: number;
 }
 
 export interface LineMessage {

@@ -228,7 +228,7 @@ export const VERIFY_NODE = `import { createHmac, timingSafeEqual } from "node:cr
 
 export async function POST(request: Request) {
   const raw = await request.text();
-  const expected = createHmac("sha256", process.env.GATEWAY_API_KEY!).update(raw).digest("hex");
+  const expected = createHmac("sha256", process.env.GATEWAY_WEBHOOK_SECRET!).update(raw).digest("hex");
   const given = request.headers.get("x-signature") ?? "";
   const valid = given.length === expected.length && timingSafeEqual(Buffer.from(given), Buffer.from(expected));
   if (!valid) return new Response("bad signature", { status: 401 });
@@ -240,7 +240,7 @@ export async function POST(request: Request) {
 
 export const VERIFY_PHP = `<?php
 $raw = file_get_contents('php://input');
-$expected = hash_hmac('sha256', $raw, getenv('GATEWAY_API_KEY'));
+$expected = hash_hmac('sha256', $raw, getenv('GATEWAY_WEBHOOK_SECRET'));
 $given = $_SERVER['HTTP_X_SIGNATURE'] ?? '';
 
 if (!hash_equals($expected, $given)) {
@@ -260,7 +260,7 @@ app = Flask(__name__)
 @app.post("/hooks/pay")
 def pay_hook():
     raw = request.get_data()
-    expected = hmac.new(os.environ["GATEWAY_API_KEY"].encode(), raw, hashlib.sha256).hexdigest()
+    expected = hmac.new(os.environ["GATEWAY_WEBHOOK_SECRET"].encode(), raw, hashlib.sha256).hexdigest()
     if not hmac.compare_digest(expected, request.headers.get("x-signature", "")):
         abort(401)
     event = request.get_json()
@@ -309,7 +309,7 @@ export const ERRORS: [string, string, string][] = [
   ["409", "external_ref_conflict", "externalRef ซ้ำกับรายการที่ข้อมูลต่างกัน"],
   ["409", "receiver_not_configured", "ยังไม่ได้ตั้งบัญชีรับเงินในหลังบ้าน"],
   ["409", "already_paid / not_cancellable", "ยกเลิกไม่ได้เพราะชำระแล้วหรือสิ้นสุดแล้ว"],
-  ["500", "server_misconfigured", "ฝั่งระบบยังไม่ได้ตั้ง BACKEND_API_KEY"],
+  ["403", "merchant_suspended", "ร้านถูกระงับการใช้งาน ติดต่อผู้ดูแลระบบ"],
   ["503", "busy_try_again_later", "ยอดว่างหมดชั่วคราว ลองใหม่อีกครั้ง"],
 ];
 
@@ -344,10 +344,10 @@ export const FAQ: [string, string][] = [
   ],
   [
     "หลายร้านใช้ระบบเดียวกันได้ไหม",
-    "ได้ แต่ตอนนี้ทุกร้านใช้ API key และบัญชีรับเงินเดียวกัน แยกกันด้วย externalRef ที่ขึ้นต้นต่างกัน เช่น SHOPA-1001",
+    "ได้ ทุกร้านมีบัญชีผู้ใช้ API key บัญชีรับเงิน และการเชื่อมต่อ LINE ของตัวเอง ข้อมูลแยกจากกันทั้งหมด ร้านหนึ่งมองไม่เห็นข้อมูลของร้านอื่น และบัญชีธนาคารรับเงินหนึ่งบัญชีใช้ได้ร้านเดียว",
   ],
   [
     "ทดสอบโดยไม่โอนเงินจริงได้ไหม",
-    'ได้ ส่งข้อความธนาคารจำลองเข้า POST /api/webhooks/bank ด้วยสคริปต์ scripts/send-bank-message.mjs ของ project นี้ ระบบจะจับคู่เหมือนเงินเข้าจริง ตัวอย่างโหมด amount: node scripts/send-bank-message.mjs 100.37 ตัวอย่างโหมด sender: node scripts/send-bank-message.mjs 100 --name "นาย สมชาย ใจดี" --bank KTB --tail 1234',
+    'ได้ ส่งข้อความธนาคารจำลองเข้า POST /api/webhooks/bank ด้วยสคริปต์ scripts/send-bank-message.mjs ของ project นี้ (ตั้งตัวแปร GATEWAY_API_KEY และ GATEWAY_WEBHOOK_SECRET ของร้านคุณก่อน) ระบบจะจับคู่เหมือนเงินเข้าจริง ตัวอย่างโหมด amount: node scripts/send-bank-message.mjs 100.37 ตัวอย่างโหมด sender: node scripts/send-bank-message.mjs 100 --name "นาย สมชาย ใจดี" --bank KTB --tail 1234',
   ],
 ];

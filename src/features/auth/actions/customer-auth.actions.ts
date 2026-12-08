@@ -2,8 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { ROUTES } from "@/config/constants";
-import { registerUser, findUserByUsername } from "@/features/users";
+import { shopRoutes } from "@/config/constants";
+import { getMerchantBySlug } from "@/features/merchants";
+import { findUserByUsername, registerUser } from "@/features/users";
 import { DUMMY_HASH, hashPassword, verifyPassword } from "@/shared/security/password";
 import type { LoginRequest, SignupRequest } from "../requests/auth.request";
 import type { AuthFailure } from "../responses/auth.response";
@@ -12,33 +13,47 @@ import { clearFailures, isLocked, recordFailure } from "../services/login-thrott
 import { validateSignup } from "../validators/signup.validator";
 
 const BAD_CREDENTIALS = "ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง";
+const SHOP_UNAVAILABLE = "ร้านนี้ไม่พร้อมให้บริการ";
+
+async function activeShop(slug: string) {
+  const merchant = await getMerchantBySlug(slug);
+  return merchant && merchant.status === "active" ? merchant : null;
+}
 
 export async function customerLogin(input: LoginRequest): Promise<AuthFailure> {
-  const username = input.username.trim().toLowerCase();
+  const merchant = await activeShop(input.slug);
+  if (!merchant) return { ok: false, error: SHOP_UNAVAILABLE };
 
-  if (isLocked(username)) {
+  const username = input.username.trim().toLowerCase();
+  const throttleKey = `${merchant.id}:${username}`;
+
+  if (isLocked(throttleKey)) {
     return { ok: false, error: "ลองผิดหลายครั้งเกินไป กรุณารอ 10 นาทีแล้วลองใหม่" };
   }
 
-  const user = username ? await findUserByUsername(username) : undefined;
+  const user = username ? await findUserByUsername(merchant.id, username) : undefined;
   const valid = await verifyPassword(input.password, user?.password_hash ?? DUMMY_HASH);
 
   if (!user || !valid) {
-    recordFailure(username);
+    recordFailure(throttleKey);
     return { ok: false, error: BAD_CREDENTIALS };
   }
 
-  clearFailures(username);
+  clearFailures(throttleKey);
   await setCustomerSession(user.id);
-  revalidatePath(ROUTES.wallet);
-  redirect(ROUTES.wallet);
+  const wallet = shopRoutes(merchant.slug).wallet;
+  revalidatePath(wallet);
+  redirect(wallet);
 }
 
 export async function customerSignup(input: SignupRequest): Promise<AuthFailure> {
+  const merchant = await activeShop(input.slug);
+  if (!merchant) return { ok: false, error: SHOP_UNAVAILABLE };
+
   const validation = validateSignup(input);
   if (!validation.ok) return { ok: false, error: validation.error };
 
-  const result = await registerUser({
+  const result = await registerUser(merchant.id, {
     ...validation.value,
     passwordHash: await hashPassword(validation.password),
   });
@@ -50,12 +65,13 @@ export async function customerSignup(input: SignupRequest): Promise<AuthFailure>
   }
 
   await setCustomerSession(result.user.id);
-  revalidatePath(ROUTES.wallet);
-  redirect(ROUTES.wallet);
+  const wallet = shopRoutes(merchant.slug).wallet;
+  revalidatePath(wallet);
+  redirect(wallet);
 }
 
-export async function customerLogout(): Promise<void> {
+export async function customerLogout(slug: string): Promise<void> {
   await clearCustomerSession();
-  revalidatePath(ROUTES.wallet);
-  redirect(ROUTES.login);
+  revalidatePath(shopRoutes(slug).wallet);
+  redirect(shopRoutes(slug).login);
 }

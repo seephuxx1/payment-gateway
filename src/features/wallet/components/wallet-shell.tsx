@@ -15,6 +15,7 @@ export const HISTORY_STATUS: Record<DepositStatus, { label: string; chip: string
 };
 
 interface WalletShellProps {
+  shopSlug: string;
   user: WalletUser;
   balanceSatang: number;
   history: WalletHistoryItem[];
@@ -22,7 +23,7 @@ interface WalletShellProps {
   children: ReactNode;
 }
 
-export function WalletShell({ user, balanceSatang, history, historyOnMobile, children }: WalletShellProps) {
+export function WalletShell({ shopSlug, user, balanceSatang, history, historyOnMobile, children }: WalletShellProps) {
   return (
     <div
       className={`rise w-full space-y-4 lg:grid lg:items-start lg:gap-4 lg:space-y-0 ${
@@ -49,7 +50,7 @@ export function WalletShell({ user, balanceSatang, history, historyOnMobile, chi
                 {bankName(user.bank)} •••• {user.accountTail}
               </div>
             </div>
-            <form action={customerLogout}>
+            <form action={customerLogout.bind(null, shopSlug)}>
               <button
                 type="submit"
                 className="rounded-full bg-white/[0.08] px-3 py-1.5 text-xs text-white/70 transition hover:bg-white/[0.15] hover:text-white"

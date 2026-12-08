@@ -1,5 +1,5 @@
 import { MAX_DEPOSIT_SATANG, MIN_DEPOSIT_SATANG } from "@/config/constants";
-import { requireApiKey } from "@/features/auth/services/api-auth.service";
+import { authenticateRequest } from "@/features/auth/services/api-auth.service";
 import {
   createDeposit,
   toCreatedDepositResponse,
@@ -13,8 +13,8 @@ import { getUser } from "@/features/users";
 import { formatSatang } from "@/shared/utils/money";
 
 export async function POST(request: Request) {
-  const denied = requireApiKey(request);
-  if (denied) return denied;
+  const auth = await authenticateRequest(request);
+  if (!auth.ok) return auth.response;
 
   const body = (await request.json().catch(() => null)) as CreateDepositBody | null;
   const userId = Number(body?.userId);
@@ -32,14 +32,14 @@ export async function POST(request: Request) {
           { status: 400 },
         );
   }
-  if (!Number.isInteger(userId) || !(await getUser(userId))) {
+  if (!Number.isInteger(userId) || !(await getUser(auth.merchant.id, userId))) {
     return Response.json({ error: "user_not_found" }, { status: 404 });
   }
 
   const options = validateDepositOptions(body);
   if (!options.ok) return Response.json({ error: options.error }, { status: 400 });
 
-  const result = await createDeposit(userId, amount.baseSatang, options.value);
+  const result = await createDeposit(auth.merchant.id, userId, amount.baseSatang, options.value);
   if (!result.ok) {
     if (result.error === "receiver_not_configured") {
       return Response.json({ error: "receiver_not_configured" }, { status: 409 });
@@ -56,13 +56,13 @@ export async function POST(request: Request) {
 }
 
 export async function GET(request: Request) {
-  const denied = requireApiKey(request);
-  if (denied) return denied;
+  const auth = await authenticateRequest(request);
+  if (!auth.ok) return auth.response;
 
   const externalRef = new URL(request.url).searchParams.get("externalRef");
   if (!externalRef) return Response.json({ error: "external_ref_required" }, { status: 400 });
 
-  const deposit = await getDepositByExternalRef(externalRef);
+  const deposit = await getDepositByExternalRef(auth.merchant.id, externalRef);
   if (!deposit) return Response.json({ error: "not_found" }, { status: 404 });
 
   return Response.json(toDepositStatusResponse(deposit));
