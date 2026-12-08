@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { ROUTES } from "@/config/constants";
+import { MERCHANT_SIGNUP_OPEN, ROUTES } from "@/config/constants";
 import { recordAudit } from "@/features/audit";
 import { createMerchant, getMerchant, validateRegisterMerchant } from "@/features/merchants";
 import { findMemberByEmail, touchLogin } from "@/features/team/services/member.service";
@@ -49,6 +49,7 @@ export async function merchantLogin(_previous: ActionState, formData: FormData):
 }
 
 export async function merchantRegister(_previous: ActionState, formData: FormData): Promise<ActionState> {
+  if (!MERCHANT_SIGNUP_OPEN) return { error: "ขณะนี้ยังไม่เปิดให้สมัครร้านค้า" };
   const validation = validateRegisterMerchant({
     name: String(formData.get("name") ?? ""),
     slug: String(formData.get("slug") ?? ""),

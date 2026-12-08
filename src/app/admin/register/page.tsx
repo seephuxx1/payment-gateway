@@ -1,9 +1,11 @@
 import Link from "next/link";
-import { ROUTES } from "@/config/constants";
+import { redirect } from "next/navigation";
+import { MERCHANT_SIGNUP_OPEN, ROUTES } from "@/config/constants";
 import { MerchantRegisterForm } from "@/features/auth/components/merchant-register-form";
 import { BrandMark } from "@/shared/ui/brand";
 
 export default function RegisterPage() {
+  if (!MERCHANT_SIGNUP_OPEN) redirect(ROUTES.adminLogin);
   return (
     <main className="relative flex flex-1 items-center justify-center overflow-hidden px-4 py-10">
       <div aria-hidden className="backdrop-grid pointer-events-none absolute inset-0" />

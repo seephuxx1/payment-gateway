@@ -1,5 +1,3 @@
-import Link from "next/link";
-import { ROUTES } from "@/config/constants";
 import { MerchantLoginForm } from "@/features/auth/components/merchant-login-form";
 import { BrandMark } from "@/shared/ui/brand";
 
@@ -15,6 +13,7 @@ export default function LoginPage() {
           </div>
           <MerchantLoginForm />
         </div>
+        {/* Sign-up is closed for now. Set MERCHANT_SIGNUP_OPEN to true in config/constants.ts to bring this back.
         <p className="mt-6 text-center text-sm text-black/50">
           ยังไม่มีร้านค้า?{" "}
           <Link
@@ -24,6 +23,7 @@ export default function LoginPage() {
             สมัครร้านค้า
           </Link>
         </p>
+        */}
       </div>
     </main>
   );
