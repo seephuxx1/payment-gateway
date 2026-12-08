@@ -1,10 +1,13 @@
 import type { ReactNode } from "react";
 
-export function PageTitle({ title, subtitle }: { title: string; subtitle?: string }) {
+export function PageTitle({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: ReactNode }) {
   return (
-    <header className="mb-8">
-      <h1 className="text-[26px] font-semibold tracking-tight text-ink">{title}</h1>
-      {subtitle && <p className="mt-1.5 text-sm text-black/50">{subtitle}</p>}
+    <header className="mb-7 flex flex-wrap items-end justify-between gap-4">
+      <div className="min-w-0">
+        <h1 className="text-[24px] leading-tight font-semibold tracking-tight text-ink">{title}</h1>
+        {subtitle && <p className="mt-1.5 text-sm text-black/50">{subtitle}</p>}
+      </div>
+      {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
     </header>
   );
 }
@@ -44,7 +47,7 @@ export function Badge({ tone, children }: { tone: keyof typeof TONES; children: 
   const t = TONES[tone];
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ${t.chip}`}
+      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ${t.chip}`}
     >
       <span className={`h-1.5 w-1.5 rounded-full ${t.dot}`} />
       {children}

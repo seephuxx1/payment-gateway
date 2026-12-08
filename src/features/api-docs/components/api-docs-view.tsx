@@ -25,11 +25,11 @@ const withBase = (text: string, base: string) => text.replaceAll(BASE, base);
 
 function Code({ children, label }: { children: string; label?: string }) {
   return (
-    <div className="overflow-hidden rounded-2xl bg-[#0b0b0f]">
+    <div className="overflow-hidden rounded-2xl bg-[#0a0b10] ring-1 ring-black/[0.07]">
       {label && (
-        <div className="border-b border-white/10 px-4 py-2 text-[11px] tracking-wide text-white/45">{label}</div>
+        <div className="border-b border-black/10 px-4 py-2 text-[11px] tracking-wide text-black/45">{label}</div>
       )}
-      <pre className="overflow-x-auto p-4 font-mono text-[13px] leading-relaxed text-white/85">
+      <pre className="overflow-x-auto p-4 font-mono text-[13px] leading-relaxed text-black/85">
         <code>{children}</code>
       </pre>
     </div>
@@ -152,7 +152,7 @@ export async function ApiDocsView() {
           <Section id="quickstart" title="เริ่มต้นใช้งาน">
             <ol className="list-decimal space-y-2 pl-5 text-sm leading-relaxed text-black/70">
               <li>
-                ตั้งบัญชีรับเงินของร้านที่หน้า <I>ตั้งค่า</I> และเชื่อมต่อ LINE ให้สถานะเป็น &quot;ทำงานปกติ&quot;
+                ตั้งบัญชีรับเงินของร้านที่หน้า <I>ตั้งค่า</I> และเชื่อมต่อ Payment ให้สถานะเป็น &quot;ทำงานปกติ&quot;
               </li>
               <li>
                 ไปหน้า <I>API Key</I> สร้าง key แล้วเก็บไว้ใน environment ของเว็บคุณ (เช่น <I>GATEWAY_API_KEY</I>) พร้อมคัดลอก{" "}
@@ -255,10 +255,11 @@ export async function ApiDocsView() {
             </div>
           </Section>
 
-          <Section id="webhook" title="Webhook เมื่อชำระสำเร็จ">
+          <Section id="webhook" title="Webhook">
             <P>
-              เมื่อรายการที่มี <I>callbackUrl</I> ได้รับเงิน ระบบส่ง <I>POST</I> ไปที่ URL นั้นทันที (ปกติภายในไม่กี่วินาที)
-              เฉพาะเหตุการณ์ชำระสำเร็จเท่านั้น หมดอายุและยกเลิกไม่มี webhook ให้ใช้ GET ดูสถานะ
+              ระบบส่ง <I>POST</I> ไปยัง <I>callbackUrl</I> ของรายการ (เฉพาะ deposit.paid) และไปยังทุก endpoint ที่ตั้งไว้ที่หน้า{" "}
+              <I>Webhook</I> ของหลังบ้าน ตามเหตุการณ์ที่เลือก (แต่ละ endpoint มี secret ของตัวเอง กดส่งทดสอบและดูประวัติการส่ง
+              ส่งซ้ำได้ที่หน้าเดียวกัน) ปกติถึงภายในไม่กี่วินาที ส่วนรายการหมดอายุไม่มี webhook ให้ใช้ GET ดูสถานะ
             </P>
             <Code label="Body">{HOOK_BODY}</Code>
             <FieldTable fields={HOOK_FIELDS} />
@@ -270,8 +271,10 @@ export async function ApiDocsView() {
                   {
                     name: "x-signature",
                     type: "header",
-                    text: "HMAC-SHA256 (hex) ของ body ดิบ ใช้ Webhook secret ของร้านเป็นกุญแจ (หน้า API Key) ต้องคำนวณจาก body ดิบก่อน parse JSON",
+                    text: "HMAC-SHA256 (hex) ของ body ดิบ ใช้ secret ของ endpoint (หรือ Webhook secret ของร้านสำหรับ callbackUrl) เป็นกุญแจ ต้องคำนวณจาก body ดิบก่อน parse JSON",
                   },
+                  { name: "x-event", type: "header", text: "ชื่อเหตุการณ์ เช่น deposit.paid" },
+                  { name: "x-delivery-id", type: "header", text: "รหัสการส่งครั้งนี้ ใช้อ้างอิงเมื่อติดต่อทีมงาน" },
                 ]}
               />
             </div>

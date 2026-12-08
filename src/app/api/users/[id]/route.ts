@@ -2,7 +2,7 @@ import { authenticateRequest } from "@/features/auth/services/api-auth.service";
 import { getUser, toUserBalanceResponse } from "@/features/users";
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const auth = await authenticateRequest(request);
+  const auth = await authenticateRequest(request, "users:read");
   if (!auth.ok) return auth.response;
 
   const id = Number((await params).id);

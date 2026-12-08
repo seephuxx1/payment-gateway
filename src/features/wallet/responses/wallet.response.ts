@@ -14,3 +14,5 @@ export interface SimulateTransferResult {
 export type PollTopupActionResult =
   | { ok: true; balanceSatang: number; latest: { id: number; amountSatang: number; paidAt: number } | null }
   | { ok: false };
+
+export type WithdrawActionResult = { ok: true } | { ok: false; error: string };

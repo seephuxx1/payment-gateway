@@ -11,8 +11,7 @@ export default function LoginPage() {
         <div className="rounded-3xl bg-white p-8 shadow-lift ring-1 ring-black/[0.06]">
           <div className="mb-7 flex flex-col items-center text-center">
             <BrandMark size={48} />
-            <h1 className="mt-4 text-xl font-semibold tracking-tight">เข้าสู่ระบบร้านค้า</h1>
-            <p className="mt-1 text-sm text-black/50">Payment Gateway</p>
+            <h1 className="mt-4 text-xl font-semibold tracking-tight">Payment Gateway</h1>
           </div>
           <MerchantLoginForm />
         </div>

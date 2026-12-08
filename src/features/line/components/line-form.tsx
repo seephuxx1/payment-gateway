@@ -5,7 +5,7 @@ import type { ActionState } from "@/features/auth/responses/auth.response";
 import { btnGhost, btnPrimary, errorCls } from "@/shared/ui/styles";
 import { disconnectLine, saveLineCurl } from "../actions/line.actions";
 
-export function LineForm({ connected }: { connected: boolean }) {
+export function LineForm({ connected, receiverId }: { connected: boolean; receiverId: number }) {
   const [state, setState] = useState<ActionState>(null);
   const [pending, startTransition] = useTransition();
   const [value, setValue] = useState("");
@@ -22,6 +22,7 @@ export function LineForm({ connected }: { connected: boolean }) {
 
   return (
     <form onSubmit={onSubmit} className="space-y-3">
+      <input type="hidden" name="receiverId" value={receiverId} />
       <textarea
         name="curl"
         value={value}
@@ -29,7 +30,7 @@ export function LineForm({ connected }: { connected: boolean }) {
         rows={4}
         spellCheck={false}
         autoComplete="off"
-        placeholder="วาง cURL ที่นี่ (curl 'https://line-chrome-gw...getRecentMessagesV2' ...)"
+        placeholder="วาง cURL ที่นี่ (curl '...getRecentMessagesV2' ...)"
         className="w-full rounded-xl border border-black/10 bg-white px-3.5 py-3 font-mono text-xs text-ink outline-none transition placeholder:text-black/30 hover:border-black/20 focus:border-black/50 focus:ring-4 focus:ring-black/5"
       />
 
@@ -49,7 +50,7 @@ export function LineForm({ connected }: { connected: boolean }) {
 
       <div className="flex items-center gap-2">
         <button type="submit" disabled={pending || !value.trim()} className={`${btnPrimary} sm:w-auto`}>
-          {pending ? "กำลังบันทึก…" : connected ? "อัปเดต session" : "เชื่อมต่อ LINE"}
+          {pending ? "กำลังบันทึก…" : connected ? "อัปเดต session" : "เชื่อมต่อ Payment"}
         </button>
         {connected && (
           <button
@@ -57,7 +58,7 @@ export function LineForm({ connected }: { connected: boolean }) {
             disabled={pending}
             onClick={() =>
               startTransition(async () => {
-                await disconnectLine();
+                await disconnectLine(receiverId);
                 setState(null);
               })
             }

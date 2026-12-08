@@ -2,7 +2,7 @@ import { authenticateRequest } from "@/features/auth/services/api-auth.service";
 import { registerUser, toCreatedUserResponse, validateRegisterUserBody, type RegisterUserBody } from "@/features/users";
 
 export async function POST(request: Request) {
-  const auth = await authenticateRequest(request);
+  const auth = await authenticateRequest(request, "users:write");
   if (!auth.ok) return auth.response;
 
   const body = (await request.json().catch(() => null)) as RegisterUserBody | null;

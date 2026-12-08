@@ -1,19 +1,20 @@
+/** Flat mark: a check inside a ring. Solid colours only, no gradient or glow. */
 export function BrandMark({ size = 36 }: { size?: number }) {
   return (
-    <span
-      aria-hidden
-      style={{ width: size, height: size, fontSize: size * 0.5 }}
-      className="relative flex shrink-0 items-center justify-center rounded-[28%] bg-gradient-to-b from-zinc-700 to-black font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.25),0_6px_16px_-6px_rgba(0,0,0,0.6)]"
-    >
-      ฿
-    </span>
+    <svg aria-hidden width={size} height={size} viewBox="0 0 32 32" className="shrink-0">
+      <rect width="32" height="32" rx="9" fill="#f2f4f8" />
+      <g fill="none" stroke="#0b0c12" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+        <circle cx="16" cy="16" r="8.5" />
+        <path d="M12.4 16.3l2.6 2.6 4.8-5.4" />
+      </g>
+    </svg>
   );
 }
 
-export function Wordmark({ light = false }: { light?: boolean }) {
+export function Wordmark() {
   return (
-    <span className={`text-[15px] font-semibold tracking-tight ${light ? "text-white" : "text-ink"}`}>
-      Payment<span className={light ? "text-white/50" : "text-black/40"}>Gateway</span>
+    <span className="text-[16px] font-semibold tracking-tight text-ink">
+      Payment <span className="font-normal text-black/45">Gateway</span>
     </span>
   );
 }

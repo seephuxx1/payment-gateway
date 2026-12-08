@@ -1,4 +1,4 @@
-export type MerchantStatus = "active" | "suspended";
+export type MerchantStatus = "pending" | "active" | "suspended" | "rejected";
 
 export interface MerchantRow {
   id: number;
@@ -9,6 +9,16 @@ export interface MerchantRow {
   webhook_secret: string;
   status: MerchantStatus;
   created_at: number;
+  agent_id: number | null;
+  fee_bps: number;
+  fee_fixed_satang: number;
+  min_deposit_satang: number;
+  max_deposit_satang: number;
+  withdraw_enabled: boolean;
+  withdraw_fee_bps: number;
+  withdraw_fee_fixed_satang: number;
+  min_withdraw_satang: number;
+  max_withdraw_satang: number;
 }
 
 export interface ApiKeyRow {
@@ -20,6 +30,7 @@ export interface ApiKeyRow {
   created_at: number;
   last_used_at: number | null;
   revoked_at: number | null;
+  scopes: string[];
 }
 
 export type CreateMerchantError = "duplicate_email" | "duplicate_slug";
@@ -38,8 +49,13 @@ export interface MerchantSummary {
   customers: number;
   paid_count: number;
   paid_sum: number;
-  receiver_bank: string | null;
-  receiver_account_no: string | null;
-  line_state: string | null;
-  line_last_poll_at: number | null;
+  receiver_count: number;
+  line_ok_count: number;
+  line_bad_count: number;
+  fee_sum: number;
+  agent_id: number | null;
+  fee_bps: number;
+  fee_fixed_satang: number;
+  min_deposit_satang: number;
+  max_deposit_satang: number;
 }

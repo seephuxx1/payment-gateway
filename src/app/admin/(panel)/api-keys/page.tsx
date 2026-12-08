@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { ApiKeysView } from "@/features/merchants/components/api-keys-view";
+import { ApiKeysView } from "@/features/api-keys/components/api-keys-view";
 import { PanelSkeleton } from "@/shared/ui/panel";
 
 export default function ApiKeysPage() {

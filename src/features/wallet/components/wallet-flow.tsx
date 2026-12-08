@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { DEPOSIT_TTL_MS } from "@/config/constants";
 import { bankName } from "@/features/banks";
-import { btnGhost, btnPrimary, errorCls, labelCls, noticeCls, warnCls } from "@/shared/ui/styles";
+import { btnGhost, btnPrimary, errorCls, inputCls, labelCls, noticeCls, warnCls } from "@/shared/ui/styles";
 import { formatBaht } from "@/shared/utils/money";
 import { PaymentSuccess } from "./payment-success";
 import { WalletShell } from "./wallet-shell";
@@ -16,7 +16,16 @@ const QUICK_AMOUNTS = [100, 300, 500, 1000];
 const POLL_INTERVAL_MS = 3000;
 const SUCCESS_AUTO_CLOSE_SECONDS = 8;
 
-export function WalletFlow({ shopSlug, user, receiver, initialDeposit, history, showSimulate }: WalletFlowProps) {
+export function WalletFlow({
+  shopSlug,
+  user,
+  receivers,
+  initialDeposit,
+  history,
+  showSimulate,
+  withdrawEnabled,
+  modeSwitch,
+}: WalletFlowProps) {
   const router = useRouter();
   const [step, setStep] = useState<WalletStep>(initialDeposit ? "pay" : "amount");
   const [deposit, setDeposit] = useState<DepositInfo | null>(initialDeposit);
@@ -24,6 +33,7 @@ export function WalletFlow({ shopSlug, user, receiver, initialDeposit, history, 
   const [liveBalance, setLiveBalance] = useState<number | null>(null);
   const balance = liveBalance ?? user.balanceSatang;
   const [amount, setAmount] = useState("100");
+  const [receiverId, setReceiverId] = useState<number | undefined>(receivers[0]?.id);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -75,7 +85,7 @@ export function WalletFlow({ shopSlug, user, receiver, initialDeposit, history, 
     setError(null);
     setNotice(null);
     startTransition(async () => {
-      const r = await createMyDeposit(Number(amount));
+      const r = await createMyDeposit(Number(amount), receiverId);
       if (!r.ok) return setError(r.error);
       setDeposit(r.deposit);
       setNow(0);
@@ -123,6 +133,7 @@ export function WalletFlow({ shopSlug, user, receiver, initialDeposit, history, 
   return (
     <WalletShell
       shopSlug={shopSlug}
+      withdrawEnabled={withdrawEnabled}
       user={user}
       balanceSatang={balance}
       history={history}
@@ -137,7 +148,27 @@ export function WalletFlow({ shopSlug, user, receiver, initialDeposit, history, 
         {step === "amount" && (
           <form onSubmit={onSubmitAmount} className="space-y-5">
             <h1 className="text-lg font-semibold tracking-tight">ฝากเงิน</h1>
-            {!receiver && <p className={warnCls}>ระบบยังไม่พร้อมรับฝากเงิน กรุณาติดต่อผู้ดูแล</p>}
+            {modeSwitch}
+            {receivers.length === 0 && <p className={warnCls}>ระบบยังไม่พร้อมรับฝากเงิน กรุณาติดต่อผู้ดูแล</p>}
+            {receivers.length > 1 && (
+              <div>
+                <label htmlFor="receiver" className={labelCls}>
+                  โอนเข้าบัญชี
+                </label>
+                <select
+                  id="receiver"
+                  value={receiverId}
+                  onChange={(e) => setReceiverId(Number(e.target.value))}
+                  className={inputCls}
+                >
+                  {receivers.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.label} · {bankName(r.bank)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
             <div>
               <label htmlFor="amount" className={labelCls}>
                 จำนวนเงิน (บาท)
@@ -178,13 +209,13 @@ export function WalletFlow({ shopSlug, user, receiver, initialDeposit, history, 
               </div>
               <p className="mt-2.5 text-xs text-black/40">ขั้นต่ำ ฿10 · สูงสุด ฿50,000</p>
             </div>
-            <button type="submit" disabled={pending || !receiver} className={btnPrimary}>
+            <button type="submit" disabled={pending || receivers.length === 0} className={btnPrimary}>
               {pending ? "กำลังสร้างรายการ…" : "ไปหน้าโอนเงิน"}
             </button>
           </form>
         )}
 
-        {step === "pay" && deposit && receiver && (
+        {step === "pay" && deposit && (
           <div className="space-y-5">
             <h1 className="text-lg font-semibold tracking-tight">โอนเงินตามยอดนี้</h1>
 
@@ -205,9 +236,9 @@ export function WalletFlow({ shopSlug, user, receiver, initialDeposit, history, 
 
               <div aria-hidden className="mt-5 border-t border-dashed border-black/15" />
               <dl className="mt-4 space-y-2.5 text-left text-sm">
-                <Row label="ธนาคาร" value={bankName(receiver.bank)} />
-                <Row label="เลขที่บัญชี" value={receiver.accountNo} mono />
-                <Row label="ชื่อบัญชี" value={receiver.accountName} />
+                <Row label="ธนาคาร" value={bankName(deposit.receiver.bank)} />
+                <Row label="เลขที่บัญชี" value={deposit.receiver.accountNo} mono />
+                <Row label="ชื่อบัญชี" value={deposit.receiver.accountName} />
               </dl>
             </div>
 
@@ -261,7 +292,7 @@ export function WalletFlow({ shopSlug, user, receiver, initialDeposit, history, 
                       type="button"
                       onClick={onCancel}
                       disabled={pending}
-                      className="inline-flex h-10 w-full items-center justify-center rounded-xl bg-rose-600 px-4 text-sm font-medium text-white transition hover:bg-rose-700 disabled:opacity-50"
+                      className="inline-flex h-10 w-full items-center justify-center rounded-xl bg-rose-500 px-4 text-sm font-medium text-[#fff] transition hover:bg-rose-500/85 disabled:opacity-50"
                     >
                       {pending ? "กำลังยกเลิก…" : "ยืนยันยกเลิก"}
                     </button>

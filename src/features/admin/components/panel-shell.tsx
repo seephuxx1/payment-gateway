@@ -1,64 +1,94 @@
 import type { ReactNode } from "react";
 import { shopRoutes } from "@/config/constants";
 import { merchantLogout } from "@/features/auth/actions/merchant-auth.actions";
+import { MoneyCheckPill } from "@/features/line/components/money-check-pill";
+import type { MerchantMoneyCheck } from "@/features/line";
 import { BrandMark, Wordmark } from "@/shared/ui/brand";
+import { Icon } from "@/shared/ui/icons";
+import type { NotificationItem } from "../services/shell.service";
+import { CommandSearch } from "./command-search";
+import { NotificationBell } from "./notification-bell";
+import { MobileNav } from "./mobile-nav";
 import { SidebarNav } from "./sidebar-nav";
 
 interface PanelShellProps {
   shop: { name: string; slug: string };
+  user: { name: string; role: string };
+  permissions: string[];
+  counts: { review: number; withdrawals: number };
+  notifications: NotificationItem[];
+  moneyCheck: MerchantMoneyCheck;
   children: ReactNode;
 }
 
-export function PanelShell({ shop, children }: PanelShellProps) {
+export function PanelShell({ shop, user, permissions, counts, notifications, moneyCheck, children }: PanelShellProps) {
   const customerPage = shopRoutes(shop.slug).wallet;
+  const initial = shop.name.trim().charAt(0).toUpperCase() || "S";
+
   return (
     <div className="flex min-h-screen flex-1">
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col bg-[#0b0b0f] p-4 md:flex">
-        <div className="flex items-center gap-3 px-2 pt-2 pb-8">
-          <BrandMark size={34} />
-          <div className="leading-tight">
-            <Wordmark light />
-            <div className="max-w-[150px] truncate text-[11px] text-white/40">{shop.name}</div>
-          </div>
+      <aside className="sticky top-0 hidden h-screen w-[248px] shrink-0 flex-col border-r border-black/[0.07] bg-white/70 p-4 backdrop-blur lg:flex">
+        <div className="flex items-center gap-2.5 px-2 pt-1 pb-5">
+          <BrandMark size={32} />
+          <Wordmark />
         </div>
 
-        <SidebarNav />
+        <div className="min-h-0 flex-1 overflow-y-auto pr-1">
+          <SidebarNav permissions={permissions} counts={counts} />
+        </div>
 
-        <div className="mt-auto space-y-1 border-t border-white/[0.07] pt-4">
+        <div className="space-y-2 pt-3">
           <a
             href={customerPage}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center justify-between rounded-xl px-3 py-2.5 text-sm text-white/55 transition hover:bg-white/[0.06] hover:text-white"
+            className="flex items-center justify-between rounded-xl px-3 py-2 text-sm text-black/55 transition hover:bg-black/[0.045] hover:text-ink"
           >
-            หน้าลูกค้า
-            <svg viewBox="0 0 24 24" className="h-4 w-4 fill-none stroke-current stroke-[1.6]" aria-hidden>
-              <path d="M7 17 17 7M8 7h9v9" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
+            เปิดหน้าลูกค้า
+            <Icon name="external" className="h-4 w-4" />
           </a>
-          <form action={merchantLogout}>
-            <button
-              type="submit"
-              className="w-full rounded-xl px-3 py-2.5 text-left text-sm text-white/55 transition hover:bg-white/[0.06] hover:text-white"
-            >
-              ออกจากระบบ
-            </button>
-          </form>
+          <div className="flex items-center gap-3 rounded-2xl bg-black/[0.035] p-2.5 ring-1 ring-black/[0.05]">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-ink text-sm font-semibold text-white">
+              {initial}
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="truncate text-sm font-medium">{user.name}</div>
+              <div className="truncate text-[11px] text-black/40">
+                {user.role} · {shop.name}
+              </div>
+            </div>
+            <form action={merchantLogout}>
+              <button
+                type="submit"
+                title="ออกจากระบบ"
+                aria-label="ออกจากระบบ"
+                className="flex h-8 w-8 items-center justify-center rounded-lg text-black/45 transition hover:bg-black/[0.07] hover:text-ink"
+              >
+                <Icon name="logout" className="h-[18px] w-[18px]" />
+              </button>
+            </form>
+          </div>
         </div>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex items-center justify-between gap-3 bg-[#0b0b0f] px-4 py-3 md:hidden">
-          <BrandMark size={30} />
-          <SidebarNav horizontal />
-          <a href={customerPage} target="_blank" rel="noopener noreferrer" className="text-xs text-white/60">
-            หน้าลูกค้า ↗
-          </a>
+        <header className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-black/[0.06] bg-paper/80 px-5 py-3 backdrop-blur sm:px-7 lg:px-10">
+          <div className="flex min-w-0 items-center gap-3 lg:hidden">
+            <BrandMark size={28} />
+            <span className="truncate text-sm font-semibold">{shop.name}</span>
+          </div>
+          <div className="hidden text-sm text-black/40 lg:block">{shop.name}</div>
+          <div className="flex items-center gap-2.5">
+            <CommandSearch />
+            <NotificationBell initial={notifications} />
+            <MoneyCheckPill initial={moneyCheck} />
+          </div>
         </header>
-        <main className="min-w-0 flex-1 px-5 py-8 md:px-10 md:py-10">
+        <main className="min-w-0 flex-1 px-5 pt-8 pb-28 sm:px-7 lg:px-10 lg:py-9">
           <div className="mx-auto max-w-6xl">{children}</div>
         </main>
       </div>
+      <MobileNav permissions={permissions} counts={counts} shopSlug={shop.slug} />
     </div>
   );
 }

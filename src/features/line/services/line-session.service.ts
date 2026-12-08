@@ -3,6 +3,7 @@ import { decryptText, encryptText } from "@/shared/security/crypto";
 import type { LineConnectionState, LineSession, LineStatus } from "../models/line.model";
 
 interface ConnectionRow {
+  receiver_id: number;
   merchant_id: number;
   session_enc: string;
   state: LineConnectionState;
@@ -12,6 +13,11 @@ interface ConnectionRow {
   started_at: number | null;
   build: string | null;
   updated_at: number;
+}
+
+export interface ConnectionRef {
+  receiverId: number;
+  merchantId: number;
 }
 
 function parseSession(encrypted: string): LineSession | null {
@@ -24,32 +30,7 @@ function parseSession(encrypted: string): LineSession | null {
   }
 }
 
-async function getConnection(merchantId: number): Promise<ConnectionRow | undefined> {
-  const { rows } = await query<ConnectionRow>("SELECT * FROM merchant_line_connections WHERE merchant_id = $1", [
-    merchantId,
-  ]);
-  return rows[0];
-}
-
-export async function getLineSession(merchantId: number): Promise<LineSession | null> {
-  const row = await getConnection(merchantId);
-  return row ? parseSession(row.session_enc) : null;
-}
-
-export async function saveLineSession(merchantId: number, session: LineSession): Promise<void> {
-  await query(
-    `INSERT INTO merchant_line_connections (merchant_id, session_enc, state, message, last_poll_at, updated_at)
-     VALUES ($1, $2, 'ok', 'รอการตรวจสอบครั้งแรก', 0, $3)
-     ON CONFLICT (merchant_id) DO UPDATE
-       SET session_enc = EXCLUDED.session_enc, state = 'ok', message = EXCLUDED.message,
-           last_poll_at = 0, updated_at = EXCLUDED.updated_at`,
-    [merchantId, encryptText(JSON.stringify(session)), Date.now()],
-  );
-}
-
-export async function getLineStatus(merchantId: number): Promise<LineStatus | null> {
-  const row = await getConnection(merchantId);
-  if (!row) return null;
+function toStatus(row: ConnectionRow): LineStatus {
   return {
     state: row.state,
     message: row.message ?? undefined,
@@ -61,13 +42,53 @@ export async function getLineStatus(merchantId: number): Promise<LineStatus | nu
   };
 }
 
-export async function saveLineStatus(merchantId: number, status: LineStatus): Promise<void> {
+async function getConnection(receiverId: number): Promise<ConnectionRow | undefined> {
+  const { rows } = await query<ConnectionRow>("SELECT * FROM receiver_connections WHERE receiver_id = $1", [
+    receiverId,
+  ]);
+  return rows[0];
+}
+
+export async function getLineSession(receiverId: number): Promise<LineSession | null> {
+  const row = await getConnection(receiverId);
+  return row ? parseSession(row.session_enc) : null;
+}
+
+export async function saveLineSession(merchantId: number, receiverId: number, session: LineSession): Promise<void> {
   await query(
-    `UPDATE merchant_line_connections
+    `INSERT INTO receiver_connections (receiver_id, merchant_id, session_enc, state, message, last_poll_at, updated_at)
+     VALUES ($1, $2, $3, 'ok', 'รอการตรวจสอบครั้งแรก', 0, $4)
+     ON CONFLICT (receiver_id) DO UPDATE
+       SET session_enc = EXCLUDED.session_enc, state = 'ok', message = EXCLUDED.message,
+           last_poll_at = 0, updated_at = EXCLUDED.updated_at`,
+    [receiverId, merchantId, encryptText(JSON.stringify(session)), Date.now()],
+  );
+}
+
+export interface MerchantConnection {
+  receiverId: number;
+  session: LineSession | null;
+  status: LineStatus;
+}
+
+export async function listMerchantConnections(merchantId: number): Promise<MerchantConnection[]> {
+  const { rows } = await query<ConnectionRow>("SELECT * FROM receiver_connections WHERE merchant_id = $1", [
+    merchantId,
+  ]);
+  return rows.map((row) => ({
+    receiverId: row.receiver_id,
+    session: parseSession(row.session_enc),
+    status: toStatus(row),
+  }));
+}
+
+export async function saveLineStatus(receiverId: number, status: LineStatus): Promise<void> {
+  await query(
+    `UPDATE receiver_connections
      SET state = $2, message = $3, last_poll_at = $4, last_deposit_at = $5, started_at = $6, build = $7
-     WHERE merchant_id = $1`,
+     WHERE receiver_id = $1`,
     [
-      merchantId,
+      receiverId,
       status.state,
       status.message ?? null,
       status.lastPollAt,
@@ -78,15 +99,16 @@ export async function saveLineStatus(merchantId: number, status: LineStatus): Pr
   );
 }
 
-export async function clearLineSession(merchantId: number): Promise<void> {
-  await query("DELETE FROM merchant_line_connections WHERE merchant_id = $1", [merchantId]);
+export async function clearLineSession(merchantId: number, receiverId: number): Promise<void> {
+  await query("DELETE FROM receiver_connections WHERE merchant_id = $1 AND receiver_id = $2", [merchantId, receiverId]);
 }
 
-export async function listConnectedMerchantIds(): Promise<number[]> {
-  const { rows } = await query<{ merchant_id: number }>(
-    `SELECT c.merchant_id FROM merchant_line_connections c
+export async function listConnectedReceivers(): Promise<ConnectionRef[]> {
+  const { rows } = await query<{ receiver_id: number; merchant_id: number }>(
+    `SELECT c.receiver_id, c.merchant_id FROM receiver_connections c
      JOIN merchants m ON m.id = c.merchant_id
-     WHERE m.status = 'active' ORDER BY c.merchant_id`,
+     JOIN receiver_accounts r ON r.id = c.receiver_id
+     WHERE m.status = 'active' AND r.active ORDER BY c.receiver_id`,
   );
-  return rows.map((row) => row.merchant_id);
+  return rows.map((row) => ({ receiverId: row.receiver_id, merchantId: row.merchant_id }));
 }

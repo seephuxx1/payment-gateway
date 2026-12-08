@@ -1,13 +1,23 @@
 import Link from "next/link";
-import { ROUTES } from "@/config/constants";
-import { requireMerchant } from "@/features/auth/services/merchant-session.service";
-import { bankName } from "@/features/banks";
-import { getReceiver } from "@/features/settings/services/receiver.service";
+import { ROUTES, SENDER_MATCH_BANKS } from "@/config/constants";
+import { requireAccess } from "@/features/auth/services/merchant-session.service";
+import { getMoneyCheck } from "@/features/line";
+import { PollerStaleWarning } from "@/features/line/components/poller-stale-warning";
+import { listApiKeys } from "@/features/api-keys/services/api-key.service";
+import { listReceivers } from "@/features/receivers/services/receiver.service";
+import { countReviewItems } from "@/features/review";
+import { countPendingWithdrawals } from "@/features/withdrawals";
 import { Badge, Card, PageTitle } from "@/shared/ui/panel";
 import { formatBaht, formatDateTime } from "@/shared/utils/money";
-import { PollerStaleWarning } from "@/features/line/components/poller-stale-warning";
-import { SENDER_MATCH_BANKS } from "@/config/constants";
+import type { VolumeRange } from "../models/overview.model";
+import { getLiveFeed } from "../services/live-feed.service";
 import { getOverview } from "../services/overview.service";
+import { CountUp } from "@/shared/ui/count-up";
+import { AttentionStrip } from "./attention-strip";
+import { LiveFeed } from "./live-feed";
+import { MoneyCheckCard } from "./money-check-card";
+import { SETUP_LINKS, SetupChecklist } from "./setup-checklist";
+import { VolumeChart } from "./volume-chart";
 
 const EVENT_NOTE: Record<string, string> = {
   parse_failed: "อ่านข้อความไม่ได้",
@@ -19,194 +29,190 @@ const EVENT_NOTE: Record<string, string> = {
   sender_unknown: "ไม่พบลูกค้าที่ตรงกับผู้โอน",
 };
 
-export async function OverviewView() {
-  const merchant = await requireMerchant();
-  const [data, receiver] = await Promise.all([getOverview(merchant.id), getReceiver(merchant.id)]);
-  const now = data.now;
-  const directMode = Boolean(receiver && SENDER_MATCH_BANKS.includes(receiver.bank));
+const VALID_RANGES: VolumeRange[] = ["24h", "7d", "30d"];
 
-  const stats = [
+function parseRange(value: string | undefined): VolumeRange {
+  return VALID_RANGES.includes(value as VolumeRange) ? (value as VolumeRange) : "7d";
+}
+
+function Delta({ today, yesterday }: { today: number; yesterday: number }) {
+  if (yesterday <= 0) return <span className="text-xs text-black/40">ยังไม่มีข้อมูลเมื่อวาน</span>;
+  const pct = Math.round(((today - yesterday) / yesterday) * 100);
+  const up = pct >= 0;
+  return (
+    <span className={`text-xs font-medium ${up ? "text-emerald-300" : "text-rose-300"}`}>
+      {up ? "▲" : "▼"} {Math.abs(pct)}% จากเมื่อวาน
+    </span>
+  );
+}
+
+export async function OverviewView({
+  searchParams,
+}: {
+  searchParams: Promise<{ range?: string; forbidden?: string }>;
+}) {
+  const access = await requireAccess();
+  const { merchant } = access;
+  const params = await searchParams;
+  const range = parseRange(params.range);
+  const [data, receivers, moneyCheck, keys, reviewCount, withdrawals, feed] = await Promise.all([
+    getOverview(merchant.id, range),
+    listReceivers(merchant.id),
+    getMoneyCheck(merchant.id),
+    listApiKeys(merchant.id),
+    countReviewItems(merchant.id),
+    countPendingWithdrawals(merchant.id),
+    getLiveFeed(merchant.id, access.can),
+  ]);
+  const directMode = receivers.some((receiver) => SENDER_MATCH_BANKS.includes(receiver.bank));
+
+  const steps = [
+    { label: "ตั้งบัญชีรับเงิน", hint: "บัญชีที่ลูกค้าของร้านจะโอนเข้า", href: SETUP_LINKS.receiver, done: receivers.length > 0 },
     {
-      label: "ยอดฝากวันนี้",
-      value: `฿${formatBaht(data.paidTodaySatang)}`,
-      hint: `${data.paidTodayCount} รายการ`,
-      featured: true,
+      label: "เชื่อมต่อ Payment",
+      hint: "ให้ระบบอ่านเงินเข้าจากแชตธนาคาร",
+      href: SETUP_LINKS.line,
+      done: moneyCheck.connected > 0,
     },
     {
-      label: "เครดิตรวมในระบบ",
-      value: `฿${formatBaht(data.totalBalanceSatang)}`,
-      hint: "ยอดคงเหลือของทุกคน",
+      label: "สร้าง API key",
+      optional: true,
+      hint: "เฉพาะเมื่อต้องการเชื่อมเว็บของคุณผ่าน API",
+      href: SETUP_LINKS.key,
+      done: keys.some((key) => !key.revoked_at),
     },
-    {
-      label: "ผู้ใช้ทั้งหมด",
-      value: data.users.toLocaleString("en-US"),
-      hint: "บัญชีที่สมัครแล้ว",
-    },
-    { label: "รอชำระ", value: String(data.pending), hint: "ยังไม่หมดอายุ" },
   ];
 
   return (
     <>
-      <PageTitle title="ภาพรวม" subtitle="สรุปการฝากเงินและข้อความจากธนาคารล่าสุด" />
-
-      {!receiver && (
-        <div className="mb-6 flex items-center justify-between gap-4 rounded-2xl bg-amber-50 px-5 py-4 text-sm text-amber-900 ring-1 ring-amber-200/70">
-          <span>
-            ยังไม่ได้ตั้งค่า<strong>บัญชีผู้รับเงิน</strong> — ลูกค้าจะยังฝากเงินไม่ได้
-          </span>
+      <PageTitle
+        title="ภาพรวม"
+        subtitle="สรุปการรับเงินและสถานะการตรวจเงินเข้าของร้าน"
+        actions={
           <Link
-            href={ROUTES.adminSettings}
-            className="shrink-0 rounded-lg bg-ink px-3.5 py-1.5 font-medium text-white transition hover:bg-black/80"
+            href={ROUTES.adminPayments}
+            className="inline-flex h-10 items-center rounded-xl border border-black/10 bg-white px-4 text-sm font-medium text-black/70 transition hover:border-black/20 hover:text-ink"
           >
-            ไปตั้งค่า
+            ดูธุรกรรมทั้งหมด
           </Link>
+        }
+      />
+
+      {params.forbidden && (
+        <div className="mb-6 rounded-2xl bg-rose-50 px-5 py-3 text-sm text-rose-900 ring-1 ring-rose-200/70">
+          บทบาทของคุณยังไม่มีสิทธิ์เข้าหน้านั้น ติดต่อเจ้าของร้านเพื่อขอสิทธิ์เพิ่ม
         </div>
       )}
 
-      <div className="mb-6 grid grid-cols-2 gap-4 xl:grid-cols-4">
-        {stats.map((s) =>
-          s.featured ? (
-            <div
-              key={s.label}
-              className="relative overflow-hidden rounded-2xl bg-[#0b0b0f] p-5 text-white shadow-lift ring-1 ring-white/10"
-            >
-              <div
-                aria-hidden
-                className="pointer-events-none absolute -top-16 -right-10 h-40 w-40 rounded-full bg-white/10 blur-3xl"
-              />
-              <div className="relative text-[13px] text-white/55">{s.label}</div>
-              <div className="num relative mt-3 text-[28px] font-semibold">{s.value}</div>
-              <div className="relative mt-1 text-xs text-white/40">{s.hint}</div>
-            </div>
-          ) : (
-            <Card key={s.label} className="p-5">
-              <div className="text-[13px] text-black/50">{s.label}</div>
-              <div className="num mt-3 text-[28px] font-semibold">{s.value}</div>
-              <div className="mt-1 text-xs text-black/35">{s.hint}</div>
-            </Card>
-          ),
-        )}
-      </div>
+      <AttentionStrip
+        items={[
+          {
+            show: access.can("review.manage") && reviewCount > 0,
+            href: ROUTES.adminReview,
+            text: `เงินเข้าที่รอตรวจสอบ ${reviewCount} รายการ`,
+          },
+          {
+            show: access.can("withdrawals.manage") && withdrawals.pending + withdrawals.approved > 0,
+            href: ROUTES.adminWithdrawals,
+            text: `คำขอถอน ${withdrawals.pending} รอตรวจ · ${withdrawals.approved} รอโอน`,
+          },
+        ]}
+      />
 
+      <SetupChecklist steps={steps} />
       <PollerStaleWarning merchantId={merchant.id} />
 
-      {data.unmatched > 0 && (
-        <div className="mb-6 rounded-2xl bg-amber-50 px-5 py-3 text-sm text-amber-900 ring-1 ring-amber-200/70">
-          มีเงินเข้า <strong>{data.unmatched}</strong> รายการที่{" "}
-          {directMode
-            ? "ไม่ได้เติมเครดิตให้ลูกค้า (ไม่พบลูกค้าที่ตรงกับผู้โอน หรือตรงหลายคน)"
-            : "จับคู่กับคำขอฝากไม่ได้ (เช่น โอนช้าเกินเวลา หรือยอดไม่ตรง)"}{" "}
-          — ดูในตารางข้อความจากธนาคารด้านล่าง
+      <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+        <div className="rise relative col-span-2 overflow-hidden surface-hero rounded-2xl p-5 text-ink shadow-lift ring-1 ring-black/10 xl:col-span-1">
+          <div className="relative text-[13px] text-black/55">ยอดรับวันนี้</div>
+          <div className="relative mt-3 text-[28px] font-semibold">
+            <CountUp value={data.today.satang} kind="baht" prefix="฿" />
+          </div>
+          <div className="relative mt-1 flex flex-wrap items-center gap-x-2 text-xs text-black/45">
+            <span>{data.today.count} รายการ</span>
+            <Delta today={data.today.satang} yesterday={data.yesterdaySatang} />
+          </div>
         </div>
-      )}
-
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 2xl:grid-cols-2">
-        <Card title="การฝากล่าสุด">
-          <Table
-            head={["เวลา", "ลูกค้า", "ยอดที่ต้องโอน", "สถานะ"]}
-            empty="ยังไม่มีรายการฝาก"
-            rows={data.recentDeposits.map((d) => {
-              const expired = d.status === "expired" || (d.status === "pending" && d.expires_at < now);
-              return [
-                formatDateTime(d.created_at),
-                `${d.first_name} ${d.last_name}`,
-                <span key="a" className="tabular-nums">
-                  ฿{formatBaht(d.amount_satang)}
-                </span>,
-                d.status === "paid" ? (
-                  <Badge key="s" tone="green">
-                    ชำระแล้ว
-                  </Badge>
-                ) : d.status === "cancelled" ? (
-                  <Badge key="s" tone="slate">
-                    ยกเลิก
-                  </Badge>
-                ) : expired ? (
-                  <Badge key="s" tone="slate">
-                    หมดอายุ
-                  </Badge>
-                ) : (
-                  <Badge key="s" tone="amber">
-                    รอชำระ
-                  </Badge>
-                ),
-              ];
-            })}
-          />
+        <Card className="rise p-5 [animation-delay:60ms]">
+          <div className="text-[13px] text-black/50">ยอดรับเดือนนี้</div>
+          <div className="mt-3 text-[28px] font-semibold">
+            <CountUp value={data.month.satang} kind="baht" prefix="฿" />
+          </div>
+          <div className="mt-1 text-xs text-black/35">{data.month.count} รายการ</div>
         </Card>
-
-        <Card title="ข้อความจากธนาคารล่าสุด">
-          <Table
-            head={["เวลา", "ยอด", "ข้อความ", "ผลลัพธ์"]}
-            empty="ยังไม่มีข้อความจากธนาคาร — ตั้งค่า webhook ให้มือถือส่งเข้ามา"
-            rows={data.recentEvents.map((e) => [
-              formatDateTime(e.received_at),
-              <span key="a" className="tabular-nums">
-                {e.amount_satang > 0 ? `฿${formatBaht(e.amount_satang)}` : "—"}
-              </span>,
-              <span
-                key="t"
-                className="block max-w-[340px] text-xs leading-relaxed break-words text-black/45"
-                title={e.raw_text}
-              >
-                {e.raw_text}
-              </span>,
-              e.status === "matched" ? (
-                <Badge key="s" tone="green">
-                  จับคู่แล้ว
-                </Badge>
-              ) : e.status === "unmatched" ? (
-                <Badge key="s" tone="amber">
-                  {(directMode && e.note === "no_pending_deposit" ? "ข้อความไม่มีข้อมูลผู้โอน" : EVENT_NOTE[e.note ?? ""]) ??
-                    "จับคู่ไม่ได้"}
-                </Badge>
-              ) : (
-                <Badge key="s" tone="slate">
-                  {EVENT_NOTE[e.note ?? ""] ?? "ข้าม"}
-                </Badge>
-              ),
-            ])}
-          />
+        <Card className="rise p-5 [animation-delay:120ms]">
+          <div className="text-[13px] text-black/50">จับคู่อัตโนมัติ</div>
+          <div className="mt-3 text-[28px] font-semibold">
+            {data.autoMatchRate === null ? "—" : <CountUp value={data.autoMatchRate} suffix="%" />}
+          </div>
+          <div className="mt-1 text-xs text-black/35">เงินเข้า 30 วันล่าสุด</div>
+        </Card>
+        <Card className="rise col-span-2 p-5 [animation-delay:180ms] xl:col-span-1">
+          <div className="text-[13px] text-black/50">ลูกค้า · เครดิตรวม</div>
+          <div className="mt-3 text-[28px] font-semibold">
+            <CountUp value={data.customers} />
+          </div>
+          <div className="mt-1 text-xs text-black/35">เครดิตคงเหลือ ฿{formatBaht(data.totalBalanceSatang)}</div>
         </Card>
       </div>
 
-      {receiver && (
-        <p className="mt-6 text-xs text-black/35">
-          บัญชีรับเงิน: {bankName(receiver.bank)} {receiver.accountNo} ({receiver.accountName})
-        </p>
-      )}
-    </>
-  );
-}
+      <div className="mb-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <Card className="rise [animation-delay:240ms]">
+          <VolumeChart volume={data.volume} />
+        </Card>
+        <div className="rise flex [animation-delay:300ms] [&>*]:flex-1">
+          <MoneyCheckCard check={moneyCheck} />
+        </div>
+      </div>
 
-function Table({ head, rows, empty }: { head: string[]; rows: React.ReactNode[][]; empty: string }) {
-  if (rows.length === 0) {
-    return <p className="px-5 py-12 text-center text-sm text-black/35">{empty}</p>;
-  }
-  return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-left text-sm">
-        <thead>
-          <tr className="border-b border-black/[0.06] text-xs text-black/45">
-            {head.map((h) => (
-              <th key={h} className="px-5 py-3 font-medium">
-                {h}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-black/[0.05]">
-          {rows.map((cells, i) => (
-            <tr key={i} className="transition-colors hover:bg-black/[0.02]">
-              {cells.map((c, j) => (
-                <td key={j} className="whitespace-nowrap px-5 py-3">
-                  {c}
-                </td>
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <Card
+          title="ความเคลื่อนไหวล่าสุด"
+          action={
+            <span className="flex items-center gap-2 text-[11px] font-medium text-emerald-300">
+              <span className="radar radar-ok" aria-hidden>
+                <i />
+                <i />
+                <b />
+              </span>
+              สด
+            </span>
+          }
+          className="rise [animation-delay:360ms]"
+        >
+          <LiveFeed initial={feed} serverNow={data.now} />
+        </Card>
+
+        <Card title="รอตรวจสอบ">
+          {data.attentionEvents.length === 0 ? (
+            <div className="px-5 py-10 text-center">
+              <div className="text-sm font-medium">ไม่มีรายการค้าง</div>
+              <p className="mt-1 text-xs text-black/40">เงินเข้าทุกรายการถูกจับคู่เรียบร้อย</p>
+            </div>
+          ) : (
+            <ul className="divide-y divide-black/[0.05]">
+              {data.attentionEvents.map((event) => (
+                <li key={event.id} className="px-5 py-3.5">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="num text-sm font-semibold">฿{formatBaht(event.amount_satang)}</span>
+                    <span className="text-xs text-black/40">{formatDateTime(event.received_at)}</span>
+                  </div>
+                  <div className="mt-1.5">
+                    <Badge tone="amber">
+                      {(directMode && event.note === "no_pending_deposit"
+                        ? "ข้อความไม่มีข้อมูลผู้โอน"
+                        : EVENT_NOTE[event.note ?? ""]) ?? "จับคู่ไม่ได้"}
+                    </Badge>
+                  </div>
+                  <p className="mt-2 text-[11px] leading-relaxed break-words text-black/40" title={event.raw_text}>
+                    {event.raw_text}
+                  </p>
+                </li>
               ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+            </ul>
+          )}
+        </Card>
+      </div>
+    </>
   );
 }

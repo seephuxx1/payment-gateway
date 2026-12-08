@@ -2,8 +2,9 @@ import { createHash } from "node:crypto";
 import { Pool, types, type PoolClient, type QueryResultRow } from "pg";
 import { SCHEMA_LOCK_ID } from "@/config/constants";
 import { env } from "@/config/env";
+import { migrateToFeatures } from "./feature-migration";
 import { migrateLegacyData } from "./legacy-migration";
-import { LEDGER_TABLES, SCHEMA_VERSION, TENANCY_TABLES, TENANT_CONSTRAINTS } from "./schema";
+import { FEATURE_TABLES, LEDGER_TABLES, SCHEMA_VERSION, TENANCY_TABLES, TENANT_CONSTRAINTS } from "./schema";
 
 types.setTypeParser(20, (value) => Number(value));
 
@@ -15,7 +16,7 @@ interface DbGlobals {
 
 const globals = globalThis as unknown as DbGlobals;
 const SCHEMA_KEY = createHash("sha256")
-  .update([SCHEMA_VERSION, TENANCY_TABLES, LEDGER_TABLES, TENANT_CONSTRAINTS].join("\n"))
+  .update([SCHEMA_VERSION, TENANCY_TABLES, LEDGER_TABLES, FEATURE_TABLES, TENANT_CONSTRAINTS].join("\n"))
   .digest("hex");
 
 function pool(): Pool {
@@ -37,7 +38,9 @@ function ready(): Promise<void> {
         await client.query("SELECT pg_advisory_lock($1)", [SCHEMA_LOCK_ID]);
         await client.query(TENANCY_TABLES);
         await client.query(LEDGER_TABLES);
+        await client.query(FEATURE_TABLES);
         await migrateLegacyData(client);
+        await migrateToFeatures(client);
         await client.query(TENANT_CONSTRAINTS);
       } finally {
         await client.query("SELECT pg_advisory_unlock($1)", [SCHEMA_LOCK_ID]).catch(() => {});

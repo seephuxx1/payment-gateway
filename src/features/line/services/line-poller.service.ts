@@ -17,9 +17,10 @@ import {
 import { env } from "@/config/env";
 import type { LineConnectionState, LineMessage, LineSession } from "../models/line.model";
 import { tokenExpiry } from "./line-curl-parser.service";
-import { getLineSession, listConnectedMerchantIds, saveLineStatus } from "./line-session.service";
+import { getLineSession, listConnectedReceivers, saveLineStatus, type ConnectionRef } from "./line-session.service";
 
 const DEPOSIT_LABEL = "ฝาก/รับเงิน";
+const WITHDRAWAL_LABEL = "ถอน/โอนเงิน";
 
 class LineAuthError extends Error {}
 
@@ -63,10 +64,10 @@ async function fetchMessages(session: LineSession): Promise<LineMessage[]> {
   try {
     json = JSON.parse(text);
   } catch {
-    throw new Error(`LINE ตอบกลับไม่ใช่ JSON (HTTP ${response.status})`);
+    throw new Error(`ต้นทางตอบกลับไม่ใช่ JSON (HTTP ${response.status})`);
   }
   if (response.status === 401 || response.status === 403 || (json.code !== undefined && json.code !== 0)) {
-    throw new LineAuthError(`LINE ปฏิเสธ (HTTP ${response.status}, code ${json.code})`);
+    throw new LineAuthError(`ต้นทางปฏิเสธ (HTTP ${response.status}, code ${json.code})`);
   }
   return Array.isArray(json.data) ? (json.data as LineMessage[]) : [];
 }
@@ -94,7 +95,7 @@ function runtimeFor(merchantId: number): MerchantRuntime {
 }
 
 async function report(
-  merchantId: number,
+  receiverId: number,
   runtime: MerchantRuntime,
   state: LineConnectionState,
   message?: string,
@@ -104,7 +105,7 @@ async function report(
   const changed = last?.state !== state || last?.message !== message;
   if (!changed && last && now - last.at < LINE_STATUS_WRITE_MS) return;
   runtime.lastWritten = { state, message, at: now };
-  await saveLineStatus(merchantId, {
+  await saveLineStatus(receiverId, {
     state,
     message,
     lastPollAt: now,
@@ -114,16 +115,17 @@ async function report(
   }).catch(() => {});
 }
 
-async function pollMerchant(merchantId: number, runtime: MerchantRuntime): Promise<number> {
-  const session = await getLineSession(merchantId);
+async function pollConnection(ref: ConnectionRef, runtime: MerchantRuntime): Promise<number> {
+  const { receiverId, merchantId } = ref;
+  const session = await getLineSession(receiverId);
   if (!session) {
-    await report(merchantId, runtime, "auth_error", "ถอดรหัส session ไม่ได้ — วาง cURL ใหม่ในหน้าตั้งค่า");
+    await report(receiverId, runtime, "auth_error", "ถอดรหัส session ไม่ได้ — วาง cURL ใหม่ในหน้าตั้งค่า");
     return LINE_AUTH_ERROR_INTERVAL_MS;
   }
 
   const expiry = tokenExpiry(session.accessToken);
   if (expiry && expiry < Date.now()) {
-    await report(merchantId, runtime, "auth_error", "token หมดอายุแล้ว — วาง cURL ใหม่ในหน้าตั้งค่า");
+    await report(receiverId, runtime, "auth_error", "token หมดอายุแล้ว — วาง cURL ใหม่ในหน้าตั้งค่า");
     return LINE_AUTH_ERROR_INTERVAL_MS;
   }
 
@@ -137,51 +139,61 @@ async function pollMerchant(merchantId: number, runtime: MerchantRuntime): Promi
       import("./line-flex.service"),
     ]);
 
+    const { hasApprovedWithdrawals } = await import("@/features/withdrawals/services/withdrawal-lookup.service");
+    let approvedWaiting: boolean | null = null;
+
     for (const message of messages) {
       if (runtime.seen.has(message.id) || Number(message.createdTime) < Date.now() - LINE_LOOKBACK_MS) continue;
       const event = messageToBankEvent(message);
-      if (!event?.text.includes(DEPOSIT_LABEL)) {
+      const isDeposit = Boolean(event?.text.includes(DEPOSIT_LABEL));
+      const isWithdrawal = Boolean(event?.text.includes(WITHDRAWAL_LABEL));
+      if (!event || (!isDeposit && !isWithdrawal)) {
         runtime.seen.add(message.id);
         continue;
       }
+      if (isWithdrawal) {
+        approvedWaiting ??= await hasApprovedWithdrawals(merchantId);
+        if (!approvedWaiting) continue;
+      }
 
-      const result = await processBankEvent(merchantId, { eventId: `line-${message.id}`, ...event });
+      const result = await processBankEvent(merchantId, receiverId, { eventId: `line-${message.id}`, ...event });
       runtime.seen.add(message.id);
       runtime.lastDepositAt = Date.now();
-      console.log(`[line] merchant=${merchantId} "${event.text}" -> ${JSON.stringify(result)}`);
+      console.log(`[line] merchant=${merchantId} receiver=${receiverId} "${event.text}" -> ${JSON.stringify(result)}`);
     }
-    await report(merchantId, runtime, "ok");
+    await report(receiverId, runtime, "ok");
     return LINE_POLL_INTERVAL_MS;
   } catch (error) {
     if (error instanceof LineAuthError) {
-      await report(merchantId, runtime, "auth_error", `${error.message} — token/x-hmac อาจหมดอายุ ให้วาง cURL ใหม่`);
+      await report(receiverId, runtime, "auth_error", `${error.message} — token/x-hmac อาจหมดอายุ ให้วาง cURL ใหม่`);
       return LINE_AUTH_ERROR_INTERVAL_MS;
     }
-    await report(merchantId, runtime, "error", error instanceof Error ? error.message : String(error));
+    await report(receiverId, runtime, "error", error instanceof Error ? error.message : String(error));
     return LINE_ERROR_INTERVAL_MS;
   }
 }
 
 async function runDue(): Promise<void> {
-  const ids = await listConnectedMerchantIds();
+  const refs = await listConnectedReceivers();
+  const ids = new Set(refs.map((ref) => ref.receiverId));
   const map = runtimes();
-  for (const id of [...map.keys()]) if (!ids.includes(id)) map.delete(id);
+  for (const id of [...map.keys()]) if (!ids.has(id)) map.delete(id);
 
   const now = Date.now();
-  const due = ids.filter((id) => {
-    const runtime = runtimeFor(id);
+  const due = refs.filter((ref) => {
+    const runtime = runtimeFor(ref.receiverId);
     return !runtime.running && runtime.nextAt <= now;
   });
 
   for (let i = 0; i < due.length; i += LINE_MAX_CONCURRENCY) {
     await Promise.all(
-      due.slice(i, i + LINE_MAX_CONCURRENCY).map(async (id) => {
-        const runtime = runtimeFor(id);
+      due.slice(i, i + LINE_MAX_CONCURRENCY).map(async (ref) => {
+        const runtime = runtimeFor(ref.receiverId);
         runtime.running = true;
         try {
-          runtime.nextAt = Date.now() + (await pollMerchant(id, runtime));
+          runtime.nextAt = Date.now() + (await pollConnection(ref, runtime));
         } catch (error) {
-          console.error(`[line] merchant=${id} poller error:`, error);
+          console.error(`[line] receiver=${ref.receiverId} poller error:`, error);
           runtime.nextAt = Date.now() + LINE_ERROR_INTERVAL_MS;
         } finally {
           runtime.running = false;

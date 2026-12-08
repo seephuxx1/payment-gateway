@@ -1,18 +1,43 @@
-import { authenticateApiKey, type MerchantRow } from "@/features/merchants";
+import { authenticateApiKey, type ApiScope } from "@/features/api-keys";
+import type { MerchantRow } from "@/features/merchants";
 import { safeEqual, signBody } from "@/shared/security/signature";
+import { checkRateLimit } from "./rate-limit.service";
 
-export type ApiAuthResult = { ok: true; merchant: MerchantRow } | { ok: false; response: Response };
+interface ApiContext {
+  merchant: MerchantRow;
+  keyId: number;
+  scopes: string[];
+}
 
-export async function authenticateRequest(request: Request): Promise<ApiAuthResult> {
+export type ApiAuthResult = ({ ok: true } & ApiContext) | { ok: false; response: Response };
+
+export async function authenticateRequest(request: Request, scope?: ApiScope): Promise<ApiAuthResult> {
   const header = request.headers.get("authorization") ?? "";
   const token = header.startsWith("Bearer ") ? header.slice(7).trim() : "";
-  const merchant = token ? await authenticateApiKey(token) : null;
+  const auth = token ? await authenticateApiKey(token) : null;
 
-  if (!merchant) return { ok: false, response: Response.json({ error: "unauthorized" }, { status: 401 }) };
-  if (merchant.status !== "active") {
+  if (!auth) return { ok: false, response: Response.json({ error: "unauthorized" }, { status: 401 }) };
+  if (auth.merchant.status === "pending") {
+    return { ok: false, response: Response.json({ error: "merchant_pending" }, { status: 403 }) };
+  }
+  if (auth.merchant.status !== "active") {
     return { ok: false, response: Response.json({ error: "merchant_suspended" }, { status: 403 }) };
   }
-  return { ok: true, merchant };
+  if (scope && !auth.scopes.includes(scope)) {
+    return { ok: false, response: Response.json({ error: "insufficient_scope", scope }, { status: 403 }) };
+  }
+
+  const limit = checkRateLimit(`key:${auth.keyId}`);
+  if (!limit.allowed) {
+    return {
+      ok: false,
+      response: Response.json(
+        { error: "rate_limited" },
+        { status: 429, headers: { "retry-after": String(limit.retryAfterSeconds) } },
+      ),
+    };
+  }
+  return { ok: true, merchant: auth.merchant, keyId: auth.keyId, scopes: auth.scopes };
 }
 
 export function verifyWebhookSignature(rawBody: string, signature: string | null, secret: string): boolean {

@@ -1,4 +1,4 @@
-import type { Receiver } from "@/features/settings/models/receiver.model";
+import type { ReceiverAccount } from "@/features/receivers/models/receiver.model";
 
 export type DepositStatus = "pending" | "paid" | "expired" | "cancelled";
 
@@ -13,6 +13,10 @@ export interface DepositRow {
   expires_at: number;
   paid_at: number | null;
   match_key: string | null;
+  receiver_id: number | null;
+  checkout_token: string | null;
+  return_url: string | null;
+  platform_fee_satang: number;
   external_ref: string | null;
   callback_url: string | null;
   callback_state: "pending" | "sent" | "failed" | null;
@@ -26,7 +30,9 @@ export type CancelDepositError = "not_found" | "already_paid" | "not_cancellable
 
 export type CancelDepositResult = { ok: true; deposit: DepositRow } | { ok: false; error: CancelDepositError };
 
-export type CreateDepositError = "no_free_amount" | "receiver_not_configured" | "external_ref_conflict";
+export type CreateDepositError =
+  "no_free_amount" | "receiver_not_configured" | "external_ref_conflict" | "customer_blocked";
 
 export type CreateDepositResult =
-  { ok: true; deposit: DepositRow; receiver: Receiver; existing: boolean } | { ok: false; error: CreateDepositError };
+  | { ok: true; deposit: DepositRow; receiver: ReceiverAccount; existing: boolean }
+  | { ok: false; error: CreateDepositError };

@@ -1,3 +1,4 @@
+import { emitEvent } from "@/features/webhooks";
 import { isUniqueViolation, query } from "@/shared/db";
 import type { RegisterUserResult, UserRow } from "../models/user.model";
 import type { RegisterUserInput } from "../requests/register-user.request";
@@ -20,7 +21,14 @@ export async function registerUser(merchantId: number, input: RegisterUserInput)
         Date.now(),
       ],
     );
-    return { ok: true, user: rows[0] };
+    const user = rows[0];
+    void emitEvent(
+      merchantId,
+      "customer.created",
+      { userId: user.id, firstName: user.first_name, lastName: user.last_name, bank: user.bank },
+      { refType: "user", refId: user.id },
+    ).catch(() => undefined);
+    return { ok: true, user };
   } catch (error) {
     if (isUniqueViolation(error)) {
       const constraint = (error as { constraint?: string }).constraint;

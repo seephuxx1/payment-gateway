@@ -5,7 +5,11 @@ export type DepositAmountValidation =
   { ok: true; baseSatang: number } | { ok: false; error: "invalid_amount" | "amount_out_of_range" };
 
 export type DepositOptionsValidation =
-  { ok: true; value: CreateDepositOptions } | { ok: false; error: "invalid_external_ref" | "invalid_callback_url" };
+  | { ok: true; value: CreateDepositOptions }
+  | {
+      ok: false;
+      error: "invalid_external_ref" | "invalid_callback_url" | "invalid_return_url" | "invalid_receiver_id";
+    };
 
 export function validateDepositOptions(body: CreateDepositBody | null): DepositOptionsValidation {
   let externalRef: string | null = null;
@@ -30,13 +34,37 @@ export function validateDepositOptions(body: CreateDepositBody | null): DepositO
     }
   }
 
-  return { ok: true, value: { externalRef, callbackUrl } };
+  let returnUrl: string | null = null;
+  if (body?.returnUrl !== undefined && body.returnUrl !== null) {
+    if (typeof body.returnUrl !== "string" || body.returnUrl.length > 500) {
+      return { ok: false, error: "invalid_return_url" };
+    }
+    try {
+      const url = new URL(body.returnUrl);
+      if (url.protocol !== "https:" && url.protocol !== "http:") return { ok: false, error: "invalid_return_url" };
+      returnUrl = url.toString();
+    } catch {
+      return { ok: false, error: "invalid_return_url" };
+    }
+  }
+
+  let receiverId: number | null = null;
+  if (body?.receiverId !== undefined && body.receiverId !== null) {
+    const id = Number(body.receiverId);
+    if (!Number.isInteger(id) || id <= 0) return { ok: false, error: "invalid_receiver_id" };
+    receiverId = id;
+  }
+
+  return { ok: true, value: { externalRef, callbackUrl, returnUrl, receiverId } };
 }
 
-export function validateDepositAmount(amountBaht: number): DepositAmountValidation {
+export function validateDepositAmount(
+  amountBaht: number,
+  limits: { min: number; max: number } = { min: MIN_DEPOSIT_SATANG, max: MAX_DEPOSIT_SATANG },
+): DepositAmountValidation {
   if (!Number.isInteger(amountBaht)) return { ok: false, error: "invalid_amount" };
   const baseSatang = amountBaht * 100;
-  if (baseSatang < MIN_DEPOSIT_SATANG || baseSatang > MAX_DEPOSIT_SATANG) {
+  if (baseSatang < limits.min || baseSatang > limits.max) {
     return { ok: false, error: "amount_out_of_range" };
   }
   return { ok: true, baseSatang };

@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { PlatformView } from "@/features/merchants/components/platform-view";
+import { PlatformView } from "@/features/platform/components/platform-view";
 import { PanelSkeleton } from "@/shared/ui/panel";
 
 export default function PlatformPage() {

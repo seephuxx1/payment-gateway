@@ -6,7 +6,7 @@ CREATE TABLE IF NOT EXISTS merchants (
   email           TEXT   NOT NULL UNIQUE,
   password_hash   TEXT   NOT NULL,
   webhook_secret  TEXT   NOT NULL,
-  status          TEXT   NOT NULL DEFAULT 'active' CHECK (status IN ('active','suspended')),
+  status          TEXT   NOT NULL DEFAULT 'active' CHECK (status IN ('pending','active','suspended','rejected')),
   created_at      BIGINT NOT NULL
 );
 

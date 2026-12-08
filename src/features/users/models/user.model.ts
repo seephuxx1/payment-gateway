@@ -9,6 +9,7 @@ export interface UserRow {
   account_no: string;
   balance_satang: number;
   created_at: number;
+  blocked_at: number | null;
 }
 
 export type RegisterUserError = "duplicate_account" | "duplicate_username";

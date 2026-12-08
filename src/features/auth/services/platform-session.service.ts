@@ -35,7 +35,7 @@ export async function clearAdminSession(): Promise<void> {
   (await cookies()).delete(ADMIN_COOKIE_NAME);
 }
 
-export async function isPlatformAdmin(): Promise<boolean> {
+async function isPlatformAdmin(): Promise<boolean> {
   const value = (await cookies()).get(ADMIN_COOKIE_NAME)?.value;
   await connection();
   return isValidToken(value);

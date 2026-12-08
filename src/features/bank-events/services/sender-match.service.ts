@@ -38,9 +38,23 @@ function namesMatch(identity: SenderIdentity, senderName: string): boolean {
   return shorter.length >= MIN_JOINED_NAME_LENGTH && longer.startsWith(shorter);
 }
 
+const BANK_ALIASES: Record<string, string> = {
+  KBNK: "KBANK",
+  KBANK: "KBANK",
+  KBK: "KBANK",
+  KRUNGTHAI: "KTB",
+  SCBT: "SCB",
+  BAY: "BAY",
+  KRUNGSRI: "BAY",
+  TMB: "TTB",
+  TMBTHANACHART: "TTB",
+  BBL: "BBL",
+  GSB: "GSB",
+};
+
 function resolveBankCode(value: string): string {
   const latin = value.replace(/[^a-z]/gi, "").toUpperCase();
-  if (latin) return latin;
+  if (latin) return BANK_ALIASES[latin] ?? latin;
   const compact = squash(value);
   const hit = BANKS.find((bank) => {
     const name = squash(bank.name);

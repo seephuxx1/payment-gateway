@@ -14,7 +14,7 @@ export function validateShopName(value: string): Validation<string> {
   return { ok: true, value: name };
 }
 
-export function validatePassword(password: string, confirm: string): string | null {
+function validatePassword(password: string, confirm: string): string | null {
   if (password.length < MIN_PASSWORD_LENGTH || password.length > MAX_PASSWORD_LENGTH) {
     return "รหัสผ่านต้องยาวอย่างน้อย 8 ตัวอักษร";
   }

@@ -10,21 +10,14 @@ export const DIRECT_MATCH_KEY = "direct";
 export const MONEY_LOCK_ID = 727002;
 export const SCHEMA_LOCK_ID = 727001;
 
-export const CALLBACK_INTERVAL_MS = 15_000;
-export const CALLBACK_CLAIM_MS = 60_000;
-export const CALLBACK_BATCH_SIZE = 20;
-export const CALLBACK_MAX_ATTEMPTS = 8;
-export const CALLBACK_REQUEST_TIMEOUT_MS = 10_000;
-
 export const BANGKOK_OFFSET_MS = 7 * 3600 * 1000;
 export const DAY_MS = 86400 * 1000;
 
-export const OVERVIEW_ROW_LIMIT = 10;
 export const HISTORY_ROW_LIMIT = 5;
 
 export const ADMIN_COOKIE_NAME = "admin_session";
 export const ADMIN_SESSION_TTL_MS = 7 * 24 * 3600 * 1000;
-export const MERCHANT_COOKIE_NAME = "merchant_session";
+export const MERCHANT_COOKIE_NAME = "member_session";
 export const MERCHANT_SESSION_TTL_MS = 7 * 24 * 3600 * 1000;
 export const CUSTOMER_COOKIE_NAME = "customer_session";
 export const CUSTOMER_SESSION_TTL_MS = 30 * 24 * 3600 * 1000;
@@ -33,7 +26,6 @@ export const LOGIN_MAX_FAILS = 5;
 export const LOGIN_LOCK_MS = 10 * 60 * 1000;
 
 export const LINE_POLL_INTERVAL_MS = 5_000;
-export const LINE_IDLE_INTERVAL_MS = 10_000;
 export const LINE_ERROR_INTERVAL_MS = 15_000;
 export const LINE_AUTH_ERROR_INTERVAL_MS = 30_000;
 export const LINE_LOOKBACK_MS = 30 * 60_000;
@@ -56,6 +48,7 @@ export const LINE_POLLER_SILENT_MS = 120_000;
 export const API_KEY_PREFIX = "pgk_";
 export const API_KEY_LAST_USED_WRITE_MS = 60_000;
 export const MAX_API_KEYS_PER_MERCHANT = 10;
+export const API_RATE_LIMIT_PER_MINUTE = 240;
 export const LEGACY_MERCHANT = { name: "ร้านหลัก", slug: "main", email: "owner@payment-gateway.local" } as const;
 
 export const ROUTES = {
@@ -65,6 +58,16 @@ export const ROUTES = {
   adminRegister: "/admin/register",
   adminSettings: "/admin/settings",
   adminApiKeys: "/admin/api-keys",
+  adminPayments: "/admin/payments",
+  adminAccounts: "/admin/accounts",
+  adminReview: "/admin/review",
+  adminCustomers: "/admin/customers",
+  adminWithdrawals: "/admin/withdrawals",
+  adminWallet: "/admin/wallet",
+  adminTeam: "/admin/team",
+  adminAudit: "/admin/audit",
+  adminWebhooks: "/admin/webhooks",
+  adminBilling: "/admin/billing",
   docs: "/admin/docs",
   platform: "/platform",
   platformLogin: "/platform/login",

@@ -15,8 +15,11 @@ CREATE UNIQUE INDEX IF NOT EXISTS deposits_merchant_external_ref_key
   ON deposits(merchant_id, external_ref) WHERE external_ref IS NOT NULL;
 DROP INDEX IF EXISTS deposits_pending_slot;
 DROP INDEX IF EXISTS deposits_pending_amount;
-CREATE UNIQUE INDEX IF NOT EXISTS deposits_merchant_pending_slot
-  ON deposits(merchant_id, amount_satang, (COALESCE(match_key, ''))) WHERE status = 'pending';
+DROP INDEX IF EXISTS deposits_merchant_pending_slot;
+CREATE UNIQUE INDEX IF NOT EXISTS deposits_receiver_pending_slot
+  ON deposits(merchant_id, (COALESCE(receiver_id, 0)), amount_satang, (COALESCE(match_key, '')))
+  WHERE status = 'pending';
+CREATE UNIQUE INDEX IF NOT EXISTS deposits_checkout_token_key ON deposits(checkout_token) WHERE checkout_token IS NOT NULL;
 CREATE INDEX IF NOT EXISTS deposits_merchant_created ON deposits(merchant_id, id DESC);
 
 ALTER TABLE bank_events DROP CONSTRAINT IF EXISTS bank_events_event_id_key;

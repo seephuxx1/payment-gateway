@@ -1,66 +1,137 @@
-import { BANGKOK_OFFSET_MS, DAY_MS, OVERVIEW_ROW_LIMIT } from "@/config/constants";
+import { BANGKOK_OFFSET_MS, DAY_MS } from "@/config/constants";
 import type { BankEventRow } from "@/features/bank-events/models/bank-event.model";
-import type { DepositWithUser } from "@/features/deposits/models/deposit.model";
 import { query } from "@/shared/db";
-import type { Overview } from "../models/overview.model";
+import type { Overview, VolumePoint, VolumeRange } from "../models/overview.model";
 
-interface OverviewStatsRow {
-  users: number;
+const HOUR_MS = 3_600_000;
+const ATTENTION_ROWS = 5;
+const MATCH_WINDOW_DAYS = 30;
+
+const RANGE_BUCKETS: Record<VolumeRange, { size: number; count: number }> = {
+  "24h": { size: HOUR_MS, count: 24 },
+  "7d": { size: DAY_MS, count: 7 },
+  "30d": { size: DAY_MS, count: 30 },
+};
+
+interface StatsRow {
+  customers: number;
   total_balance: number;
-  paid_today_count: number;
-  paid_today_sum: number;
+  today_sum: number;
+  today_count: number;
+  yesterday_sum: number;
+  month_sum: number;
+  month_count: number;
   pending: number;
   unmatched: number;
+  matched_events: number;
+  unmatched_events: number;
 }
 
-function startOfTodayBangkok(now: number): number {
+function startOfDayBangkok(now: number): number {
   return Math.floor((now + BANGKOK_OFFSET_MS) / DAY_MS) * DAY_MS - BANGKOK_OFFSET_MS;
 }
 
-export async function getOverview(merchantId: number): Promise<Overview> {
-  const now = Date.now();
-  const startOfToday = startOfTodayBangkok(now);
+function startOfMonthBangkok(now: number): number {
+  const local = new Date(now + BANGKOK_OFFSET_MS);
+  return Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), 1) - BANGKOK_OFFSET_MS;
+}
 
-  const [stats, deposits, events] = await Promise.all([
-    query<OverviewStatsRow>(
+function formatBucketLabel(startMs: number, size: number): string {
+  return new Intl.DateTimeFormat("th-TH", {
+    timeZone: "Asia/Bangkok",
+    ...(size === HOUR_MS ? { hour: "2-digit", minute: "2-digit", hour12: false } : { day: "numeric", month: "short" }),
+  }).format(new Date(startMs));
+}
+
+async function getVolumeSeries(merchantId: number, range: VolumeRange, now = Date.now()): Promise<Overview["volume"]> {
+  const { size, count } = RANGE_BUCKETS[range];
+  const lastBucket = Math.floor((now + BANGKOK_OFFSET_MS) / size);
+  const firstBucket = lastBucket - (count - 1);
+  const firstStart = firstBucket * size - BANGKOK_OFFSET_MS;
+
+  const { rows } = await query<{ bucket: number; total: number; n: number }>(
+    `SELECT floor((paid_at + $2) / $3)::bigint AS bucket,
+            COALESCE(sum(amount_satang), 0)::bigint AS total,
+            count(*)::int AS n
+     FROM deposits
+     WHERE merchant_id = $1 AND status = 'paid' AND paid_at >= $4
+     GROUP BY 1`,
+    [merchantId, BANGKOK_OFFSET_MS, size, firstStart],
+  );
+  const byBucket = new Map(rows.map((row) => [row.bucket, row]));
+
+  const points: VolumePoint[] = [];
+  for (let bucket = firstBucket; bucket <= lastBucket; bucket++) {
+    const hit = byBucket.get(bucket);
+    const startMs = bucket * size - BANGKOK_OFFSET_MS;
+    points.push({
+      label: formatBucketLabel(startMs, size),
+      startMs,
+      totalSatang: hit?.total ?? 0,
+      count: hit?.n ?? 0,
+    });
+  }
+  return {
+    range,
+    points,
+    totalSatang: points.reduce((sum, point) => sum + point.totalSatang, 0),
+    count: points.reduce((sum, point) => sum + point.count, 0),
+  };
+}
+
+export async function getOverview(merchantId: number, range: VolumeRange): Promise<Overview> {
+  const now = Date.now();
+  const today = startOfDayBangkok(now);
+  const yesterday = today - DAY_MS;
+  const month = startOfMonthBangkok(now);
+  const matchSince = now - MATCH_WINDOW_DAYS * DAY_MS;
+
+  const [stats, events, volume] = await Promise.all([
+    query<StatsRow>(
       `SELECT
-         (SELECT count(*) FROM users WHERE merchant_id = $3)                       AS users,
-         (SELECT COALESCE(sum(balance_satang), 0)::bigint FROM users
-            WHERE merchant_id = $3)                                                AS total_balance,
+         (SELECT count(*) FROM users WHERE merchant_id = $1)::int AS customers,
+         (SELECT COALESCE(sum(balance_satang), 0) FROM users WHERE merchant_id = $1)::bigint AS total_balance,
+         (SELECT COALESCE(sum(amount_satang), 0) FROM deposits
+            WHERE merchant_id = $1 AND status = 'paid' AND paid_at >= $2)::bigint AS today_sum,
          (SELECT count(*) FROM deposits
-            WHERE merchant_id = $3 AND status = 'paid' AND paid_at >= $1)          AS paid_today_count,
-         (SELECT COALESCE(sum(amount_satang), 0)::bigint FROM deposits
-            WHERE merchant_id = $3 AND status = 'paid' AND paid_at >= $1)          AS paid_today_sum,
+            WHERE merchant_id = $1 AND status = 'paid' AND paid_at >= $2)::int AS today_count,
+         (SELECT COALESCE(sum(amount_satang), 0) FROM deposits
+            WHERE merchant_id = $1 AND status = 'paid' AND paid_at >= $3 AND paid_at < $2)::bigint AS yesterday_sum,
+         (SELECT COALESCE(sum(amount_satang), 0) FROM deposits
+            WHERE merchant_id = $1 AND status = 'paid' AND paid_at >= $4)::bigint AS month_sum,
          (SELECT count(*) FROM deposits
-            WHERE merchant_id = $3 AND status = 'pending' AND expires_at >= $2)    AS pending,
+            WHERE merchant_id = $1 AND status = 'paid' AND paid_at >= $4)::int AS month_count,
+         (SELECT count(*) FROM deposits
+            WHERE merchant_id = $1 AND status = 'pending' AND expires_at >= $5)::int AS pending,
+         (SELECT count(*) FROM bank_events WHERE merchant_id = $1 AND status = 'unmatched')::int AS unmatched,
          (SELECT count(*) FROM bank_events
-            WHERE merchant_id = $3 AND status = 'unmatched')                       AS unmatched`,
-      [startOfToday, now, merchantId],
-    ),
-    query<DepositWithUser>(
-      `SELECT d.*, u.first_name, u.last_name
-       FROM deposits d JOIN users u ON u.id = d.user_id
-       WHERE d.merchant_id = $2
-       ORDER BY d.id DESC LIMIT $1`,
-      [OVERVIEW_ROW_LIMIT, merchantId],
+            WHERE merchant_id = $1 AND kind = 'deposit' AND status = 'matched' AND received_at >= $6)::int AS matched_events,
+         (SELECT count(*) FROM bank_events
+            WHERE merchant_id = $1 AND kind = 'deposit' AND status = 'unmatched' AND received_at >= $6)::int AS unmatched_events`,
+      [merchantId, today, yesterday, month, now, matchSince],
     ),
     query<BankEventRow>(
       `SELECT id, kind, amount_satang, raw_text, received_at, status, note, deposit_id
-       FROM bank_events WHERE merchant_id = $2 ORDER BY id DESC LIMIT $1`,
-      [OVERVIEW_ROW_LIMIT, merchantId],
+       FROM bank_events WHERE merchant_id = $1 AND status = 'unmatched'
+       ORDER BY id DESC LIMIT $2`,
+      [merchantId, ATTENTION_ROWS],
     ),
+    getVolumeSeries(merchantId, range, now),
   ]);
 
   const row = stats.rows[0];
+  const eventTotal = row.matched_events + row.unmatched_events;
   return {
     now,
-    users: row.users,
+    customers: row.customers,
     totalBalanceSatang: row.total_balance,
-    paidTodayCount: row.paid_today_count,
-    paidTodaySatang: row.paid_today_sum,
+    today: { satang: row.today_sum, count: row.today_count },
+    yesterdaySatang: row.yesterday_sum,
+    month: { satang: row.month_sum, count: row.month_count },
     pending: row.pending,
     unmatched: row.unmatched,
-    recentDeposits: deposits.rows,
-    recentEvents: events.rows,
+    autoMatchRate: eventTotal === 0 ? null : Math.round((row.matched_events / eventTotal) * 100),
+    attentionEvents: events.rows,
+    volume,
   };
 }

@@ -4,7 +4,7 @@ export const inputCls =
   "h-11 w-full rounded-xl border border-black/10 bg-white px-3.5 text-sm text-ink outline-none transition placeholder:text-black/30 hover:border-black/20 focus:border-black/50 focus:ring-4 focus:ring-black/5";
 
 export const btnPrimary =
-  "inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-ink px-5 text-sm font-medium text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_1px_2px_rgba(11,11,15,0.2)] transition hover:bg-black/80 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-ink px-5 text-sm font-medium text-white transition hover:bg-black/80 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50";
 
 export const btnGhost =
   "inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-black/10 bg-white px-4 text-sm font-medium text-black/70 transition hover:border-black/20 hover:text-ink disabled:opacity-50";

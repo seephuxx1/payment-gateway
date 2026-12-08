@@ -1,7 +1,8 @@
-import type { DepositStatus } from "@/features/deposits";
-import type { Receiver } from "@/features/settings/models/receiver.model";
+import type { ReactNode } from "react";
 
 export type WalletStep = "amount" | "pay" | "done" | "expired";
+
+export type HistoryTone = "green" | "amber" | "slate" | "rose";
 
 export interface WalletUser {
   name: string;
@@ -9,24 +10,25 @@ export interface WalletUser {
   bank: string;
   accountTail: string;
   balanceSatang: number;
+  blocked: boolean;
 }
 
 export interface WalletHistoryItem {
-  id: number;
+  key: string;
+  title: string;
+  label: string;
+  tone: HistoryTone;
+  sign: "+" | "-";
   amountSatang: number;
-  status: DepositStatus;
   createdAt: number;
 }
 
-export interface WalletFlowProps {
-  shopSlug: string;
-  user: WalletUser;
-  receiver: Receiver | null;
-  initialDeposit: DepositInfo | null;
-  history: WalletHistoryItem[];
-  showSimulate: boolean;
-  directTopup: boolean;
-  lastPaidDepositId: number | null;
+export interface ReceiverInfo {
+  id: number;
+  label: string;
+  bank: string;
+  accountNo: string;
+  accountName: string;
 }
 
 export interface DepositInfo {
@@ -34,4 +36,17 @@ export interface DepositInfo {
   payAmountSatang: number;
   expiresAt: number;
   matchBy: "amount" | "sender";
+  receiver: ReceiverInfo;
+}
+
+export interface WalletFlowProps {
+  shopSlug: string;
+  user: WalletUser;
+  receivers: ReceiverInfo[];
+  initialDeposit: DepositInfo | null;
+  history: WalletHistoryItem[];
+  showSimulate: boolean;
+  lastPaidDepositId: number | null;
+  withdrawEnabled: boolean;
+  modeSwitch?: ReactNode;
 }

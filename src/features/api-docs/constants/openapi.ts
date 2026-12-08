@@ -13,12 +13,34 @@ const depositStatus = {
   },
 };
 
+const withdrawal = {
+  type: "object",
+  properties: {
+    id: { type: "integer", example: 5 },
+    userId: { type: "integer", example: 3 },
+    externalRef: { type: ["string", "null"] },
+    status: { type: "string", enum: ["pending", "approved", "paid", "rejected", "cancelled"] },
+    amount: { type: "string", example: "500.00" },
+    fee: { type: "string", example: "5.00" },
+    net: { type: "string", example: "495.00" },
+    destination: {
+      type: "object",
+      properties: { bank: { type: "string" }, accountNo: { type: "string" }, accountName: { type: "string" } },
+    },
+    rejectReason: { type: ["string", "null"] },
+    requestedAt: { type: "string", format: "date-time" },
+    paidAt: { type: ["string", "null"], format: "date-time" },
+  },
+};
+
 const depositCreated = {
   type: "object",
   properties: {
     id: { type: "integer", example: 12 },
     externalRef: { type: ["string", "null"], example: "ORDER-1001" },
     matchBy: { type: "string", enum: ["amount", "sender"] },
+    receiverId: { type: "integer", example: 1 },
+    payUrl: { type: "string", format: "uri", description: "หน้าชำระเงินสำเร็จรูปของระบบ" },
     status: { type: "string", enum: ["pending", "paid", "expired", "cancelled"] },
     payAmount: { type: "string", example: "100.37" },
     expiresAt: { type: "string", format: "date-time" },
@@ -62,7 +84,22 @@ const userCreated = {
 const depositPaidEvent = {
   type: "object",
   properties: {
-    event: { type: "string", enum: ["deposit.paid"] },
+    id: { type: "string", example: "evt_8f3a" },
+    event: {
+      type: "string",
+      enum: [
+        "deposit.paid",
+        "deposit.cancelled",
+        "withdrawal.requested",
+        "withdrawal.paid",
+        "withdrawal.rejected",
+        "customer.created",
+        "balance.adjusted",
+        "webhook.test",
+      ],
+    },
+    createdAt: { type: "string", format: "date-time" },
+    data: { type: "object" },
     depositId: { type: "integer", example: 12 },
     userId: { type: "integer", example: 3 },
     externalRef: { type: ["string", "null"], example: "ORDER-1001" },
@@ -138,6 +175,8 @@ export function buildOpenApi(serverUrl: string) {
                     amountBaht: { type: "integer", minimum: 10, maximum: 50000 },
                     externalRef: { type: "string", pattern: "^[\\w.:-]{1,64}$", example: "ORDER-1001" },
                     callbackUrl: { type: "string", format: "uri", example: "https://shop.example.com/hooks/pay" },
+                    returnUrl: { type: "string", format: "uri", description: "ปุ่มกลับร้านในหน้าชำระเงิน" },
+                    receiverId: { type: "integer", description: "เลือกบัญชีรับเงิน (ไม่ส่ง = บัญชีหลัก)" },
                   },
                 },
               },
@@ -149,7 +188,9 @@ export function buildOpenApi(serverUrl: string) {
             "200": ok("พบรายการเดิมจาก externalRef", "DepositCreated"),
             "400": errorResponse("invalid_amount, amount_out_of_range, invalid_external_ref, invalid_callback_url"),
             "404": errorResponse("user_not_found"),
+            "403": errorResponse("customer_blocked, insufficient_scope, merchant_pending"),
             "409": errorResponse("receiver_not_configured, external_ref_conflict"),
+            "429": errorResponse("rate_limited"),
             "503": errorResponse("busy_try_again_later"),
           },
         },
@@ -178,6 +219,59 @@ export function buildOpenApi(serverUrl: string) {
           },
         },
       },
+      "/api/withdrawals": {
+        post: {
+          summary: "สร้างคำขอถอนเครดิต (scope withdrawals:write)",
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  required: ["userId", "amountBaht"],
+                  properties: {
+                    userId: { type: "integer" },
+                    amountBaht: { type: "number" },
+                    externalRef: { type: "string", example: "WD-77" },
+                  },
+                },
+              },
+            },
+          },
+          responses: {
+            "201": ok("สร้างคำขอใหม่", "Withdrawal"),
+            "200": ok("พบคำขอเดิมจาก externalRef", "Withdrawal"),
+            "400": errorResponse("invalid_amount, amount_out_of_range"),
+            "401": unauthorized,
+            "404": errorResponse("user_not_found"),
+            "409": errorResponse("disabled, insufficient_balance"),
+          },
+        },
+        get: {
+          summary: "รายการคำขอถอน (scope withdrawals:read)",
+          parameters: [{ name: "status", in: "query", schema: { type: "string" } }],
+          responses: { "200": { description: "สำเร็จ" }, "401": unauthorized },
+        },
+      },
+      "/api/withdrawals/{id}": {
+        get: {
+          summary: "ดูสถานะคำขอถอน",
+          parameters: [idParam],
+          responses: { "200": ok("สำเร็จ", "Withdrawal"), "401": unauthorized, "404": errorResponse("ไม่พบคำขอ") },
+        },
+      },
+      "/api/withdrawals/{id}/cancel": {
+        post: {
+          summary: "ยกเลิกคำขอถอนที่ยัง pending (คืนเครดิต)",
+          parameters: [idParam],
+          responses: {
+            "200": ok("ยกเลิกแล้ว", "Withdrawal"),
+            "401": unauthorized,
+            "404": errorResponse("ไม่พบคำขอ"),
+            "409": errorResponse("invalid_state"),
+          },
+        },
+      },
     },
     webhooks: {
       "deposit.paid": {
@@ -202,6 +296,7 @@ export function buildOpenApi(serverUrl: string) {
         User: user,
         UserCreated: userCreated,
         DepositPaidEvent: depositPaidEvent,
+        Withdrawal: withdrawal,
       },
     },
   };

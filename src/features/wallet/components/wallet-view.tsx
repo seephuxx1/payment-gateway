@@ -7,9 +7,10 @@ import { getMerchantBySlug } from "@/features/merchants";
 import { getUser } from "@/features/users";
 import { loadWallet } from "../services/wallet.service";
 import { DirectTopup } from "./direct-topup";
+import { ModeSwitch } from "./mode-switch";
 import { WalletFlow } from "./wallet-flow";
 
-export async function WalletView({ slug }: { slug: string }) {
+export async function WalletView({ slug, mode: requested }: { slug: string; mode?: string }) {
   const merchant = await getMerchantBySlug(slug);
   if (!merchant || merchant.status !== "active") notFound();
 
@@ -19,6 +20,17 @@ export async function WalletView({ slug }: { slug: string }) {
 
   const owner = await getMerchantSession();
   const showSimulate = !env.isProduction && owner?.id === merchant.id;
-  const wallet = await loadWallet(merchant, user, showSimulate);
-  return wallet.directTopup ? <DirectTopup {...wallet} /> : <WalletFlow {...wallet} />;
+  const data = await loadWallet(merchant, user, showSimulate);
+  const { hasDirect, hasAmount, directReceivers, amountReceivers, ...base } = data;
+
+  const both = hasDirect && hasAmount;
+  const mode: "direct" | "amount" =
+    data.initialDeposit || !hasDirect ? "amount" : requested === "amount" && hasAmount ? "amount" : "direct";
+  const modeSwitch = both && !data.initialDeposit ? <ModeSwitch slug={slug} mode={mode} /> : undefined;
+
+  return mode === "direct" ? (
+    <DirectTopup {...base} receivers={directReceivers} modeSwitch={modeSwitch} />
+  ) : (
+    <WalletFlow {...base} receivers={hasAmount ? amountReceivers : data.receivers} modeSwitch={modeSwitch} />
+  );
 }

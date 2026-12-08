@@ -43,17 +43,12 @@ export function PaymentSuccess({
 
   return (
     <div className="relative overflow-hidden" role="status" aria-live="polite">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -top-24 left-1/2 h-56 w-72 -translate-x-1/2 rounded-full bg-emerald-400/20 blur-3xl"
-      />
-
       <div className="relative px-6 pt-9 pb-6 text-center">
         <div className="relative mx-auto flex h-20 w-20 items-center justify-center">
           <span aria-hidden className="success-ripple absolute inset-0 rounded-full bg-emerald-400/30" />
           <span
             aria-hidden
-            className="success-pop absolute inset-0 rounded-full bg-gradient-to-b from-emerald-50 to-white shadow-[0_8px_24px_-8px_rgba(16,185,129,0.5)] ring-1 ring-emerald-200/70"
+            className="success-pop absolute inset-0 rounded-full bg-emerald-50 ring-1 ring-emerald-200/70"
           />
           <svg viewBox="0 0 56 56" className="relative h-14 w-14 fill-none" aria-hidden>
             <circle

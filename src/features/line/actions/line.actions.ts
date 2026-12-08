@@ -2,8 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 import { ROUTES } from "@/config/constants";
-import { requireMerchant } from "@/features/auth/services/merchant-session.service";
+import { recordAudit } from "@/features/audit";
 import type { ActionState } from "@/features/auth/responses/auth.response";
+import { requireAccess } from "@/features/auth/services/merchant-session.service";
+import { getReceiverById } from "@/features/receivers/services/receiver.service";
 import type { SaveLineCurlRequest } from "../requests/save-line-curl.request";
 import { parseLineCurl, tokenExpiry } from "../services/line-curl-parser.service";
 import { clearLineSession, saveLineSession } from "../services/line-session.service";
@@ -11,26 +13,45 @@ import { clearLineSession, saveLineSession } from "../services/line-session.serv
 const MAX_CURL_LENGTH = 20_000;
 
 export async function saveLineCurl(_previous: ActionState, formData: FormData): Promise<ActionState> {
-  const merchant = await requireMerchant();
+  const access = await requireAccess("settings.manage");
+  const receiverId = Number(formData.get("receiverId"));
+  const receiver = Number.isInteger(receiverId) ? await getReceiverById(access.merchant.id, receiverId) : null;
+  if (!receiver) return { error: "ไม่พบบัญชีรับเงินนี้" };
 
   const request: SaveLineCurlRequest = { curl: String(formData.get("curl") ?? "").trim() };
   const text = request.curl;
-  if (!text) return { error: "กรุณาวาง cURL ที่ก๊อปมาจาก LINE" };
+  if (!text) return { error: "กรุณาวาง cURL ที่ก๊อปมาจากแชตธนาคาร" };
   if (text.length > MAX_CURL_LENGTH) return { error: "ข้อความยาวผิดปกติ — ตรวจสอบว่าก๊อปเฉพาะ request เดียว" };
 
   const parsed = parseLineCurl(text);
   if ("error" in parsed) return { error: parsed.error };
 
   const expiry = tokenExpiry(parsed.session.accessToken);
-  if (expiry && expiry < Date.now()) return { error: "token ใน cURL นี้หมดอายุแล้ว — ก๊อปใหม่จาก LINE" };
+  if (expiry && expiry < Date.now()) return { error: "token ใน cURL นี้หมดอายุแล้ว — ก๊อปใหม่อีกครั้ง" };
 
-  await saveLineSession(merchant.id, parsed.session);
-  revalidatePath(ROUTES.adminSettings);
+  await saveLineSession(access.merchant.id, receiver.id, parsed.session);
+  await recordAudit({
+    merchantId: access.merchant.id,
+    actor: access.actor,
+    action: "line.connected",
+    summary: `เชื่อมต่อ Payment ให้บัญชี ${receiver.label}`,
+    targetType: "receiver",
+    targetId: receiver.id,
+  });
+  revalidatePath(ROUTES.adminAccounts);
   return { ok: true };
 }
 
-export async function disconnectLine(): Promise<void> {
-  const merchant = await requireMerchant();
-  await clearLineSession(merchant.id);
-  revalidatePath(ROUTES.adminSettings);
+export async function disconnectLine(receiverId: number): Promise<void> {
+  const access = await requireAccess("settings.manage");
+  await clearLineSession(access.merchant.id, receiverId);
+  await recordAudit({
+    merchantId: access.merchant.id,
+    actor: access.actor,
+    action: "line.disconnected",
+    summary: `ยกเลิกการเชื่อมต่อของบัญชี #${receiverId}`,
+    targetType: "receiver",
+    targetId: receiverId,
+  });
+  revalidatePath(ROUTES.adminAccounts);
 }

@@ -5,8 +5,9 @@ import {
   MONEY_LOCK_ID,
   SENDER_MATCH_BANKS,
 } from "@/config/constants";
-import { readReceiver } from "@/features/settings/services/receiver.service";
+import { readReceiver, readReceiverAny } from "@/features/receivers/services/receiver.service";
 import { query, transaction } from "@/shared/db";
+import { randomToken } from "@/shared/security/crypto";
 import type { CancelDepositResult, CreateDepositResult, DepositRow } from "../models/deposit.model";
 import type { CreateDepositOptions } from "../requests/create-deposit.request";
 
@@ -21,8 +22,14 @@ export function createDeposit(
   return transaction(async (client): Promise<CreateDepositResult> => {
     await client.query(LOCK_SQL, [MONEY_LOCK_ID, merchantId]);
 
-    const receiver = await readReceiver((text, params) => client.query(text, params), merchantId);
+    const receiver = await readReceiver((text, params) => client.query(text, params), merchantId, options.receiverId);
     if (!receiver) return { ok: false, error: "receiver_not_configured" };
+
+    const blocked = await client.query(
+      "SELECT 1 FROM users WHERE id = $1 AND merchant_id = $2 AND blocked_at IS NOT NULL",
+      [userId, merchantId],
+    );
+    if ((blocked.rowCount ?? 0) > 0) return { ok: false, error: "customer_blocked" };
 
     const now = Date.now();
     await client.query(
@@ -37,26 +44,35 @@ export function createDeposit(
       );
       const existing = found.rows[0];
       if (existing) {
+        const existingReceiver =
+          (existing.receiver_id &&
+            (await readReceiverAny((t, p) => client.query(t, p), merchantId, existing.receiver_id))) ||
+          receiver;
         return existing.user_id === userId && existing.base_satang === baseSatang
-          ? { ok: true, deposit: existing, receiver, existing: true }
+          ? { ok: true, deposit: existing, receiver: existingReceiver, existing: true }
           : { ok: false, error: "external_ref_conflict" };
       }
     }
+
+    const token = randomToken(18);
+    const common = [options.externalRef, options.callbackUrl, options.returnUrl ?? null, token];
 
     if (SENDER_MATCH_BANKS.includes(receiver.bank)) {
       const matchKey = `u${userId}`;
       const same = await client.query<DepositRow>(
         `SELECT * FROM deposits
-         WHERE merchant_id = $1 AND status = 'pending' AND amount_satang = $2 AND match_key = $3 AND expires_at >= $4`,
-        [merchantId, baseSatang, matchKey, now],
+         WHERE merchant_id = $1 AND receiver_id = $2 AND status = 'pending' AND amount_satang = $3
+           AND match_key = $4 AND expires_at >= $5`,
+        [merchantId, receiver.id, baseSatang, matchKey, now],
       );
       if (same.rows[0]) return { ok: true, deposit: same.rows[0], receiver, existing: true };
 
       const created = await client.query<DepositRow>(
         `INSERT INTO deposits
-           (merchant_id, user_id, base_satang, amount_satang, created_at, expires_at, external_ref, callback_url, match_key)
-         VALUES ($1, $2, $3, $3, $4, $5, $6, $7, $8) RETURNING *`,
-        [merchantId, userId, baseSatang, now, now + DEPOSIT_TTL_MS, options.externalRef, options.callbackUrl, matchKey],
+           (merchant_id, receiver_id, user_id, base_satang, amount_satang, created_at, expires_at,
+            external_ref, callback_url, return_url, checkout_token, match_key)
+         VALUES ($1, $2, $3, $4, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING *`,
+        [merchantId, receiver.id, userId, baseSatang, now, now + DEPOSIT_TTL_MS, ...common, matchKey],
       );
       return { ok: true, deposit: created.rows[0], receiver, existing: false };
     }
@@ -65,8 +81,9 @@ export function createDeposit(
       (
         await client.query<{ amount_satang: number }>(
           `SELECT amount_satang FROM deposits
-           WHERE merchant_id = $1 AND status = 'pending' AND amount_satang BETWEEN $2 AND $3`,
-          [merchantId, baseSatang + 1, baseSatang + MAX_DEPOSIT_SLOT_OFFSET],
+           WHERE merchant_id = $1 AND receiver_id = $2 AND status = 'pending' AND match_key IS NULL
+             AND amount_satang BETWEEN $3 AND $4`,
+          [merchantId, receiver.id, baseSatang + 1, baseSatang + MAX_DEPOSIT_SLOT_OFFSET],
         )
       ).rows.map((row) => row.amount_satang),
     );
@@ -80,9 +97,10 @@ export function createDeposit(
     const amount = free[Math.floor(Math.random() * free.length)];
     const { rows } = await client.query<DepositRow>(
       `INSERT INTO deposits
-         (merchant_id, user_id, base_satang, amount_satang, created_at, expires_at, external_ref, callback_url)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *`,
-      [merchantId, userId, baseSatang, amount, now, now + DEPOSIT_TTL_MS, options.externalRef, options.callbackUrl],
+         (merchant_id, receiver_id, user_id, base_satang, amount_satang, created_at, expires_at,
+          external_ref, callback_url, return_url, checkout_token)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING *`,
+      [merchantId, receiver.id, userId, baseSatang, amount, now, now + DEPOSIT_TTL_MS, ...common],
     );
     return { ok: true, deposit: rows[0], receiver, existing: false };
   });

@@ -1,34 +1,4 @@
-export type {
-  ApiKeyRow,
-  ChangePasswordError,
-  CreateMerchantError,
-  CreateMerchantResult,
-  MerchantRow,
-  MerchantStatus,
-  MerchantSummary,
-} from "./models/merchant.model";
-export type {
-  ChangePasswordRequest,
-  RegisterMerchantRequest,
-  UpdateMerchantNameRequest,
-} from "./requests/merchant.request";
-export { authenticateApiKey, createApiKey, listApiKeys, revokeApiKey } from "./services/api-key.service";
-export {
-  changeMerchantPassword,
-  createMerchant,
-  findMerchantByEmail,
-  getMerchant,
-  getMerchantBySlug,
-  listActiveMerchantIds,
-  listMerchantSummaries,
-  rotateWebhookSecret,
-  setMerchantStatus,
-  updateMerchantName,
-} from "./services/merchant.service";
-export {
-  validateChangePassword,
-  validatePassword,
-  validateRegisterMerchant,
-  validateShopName,
-} from "./validators/merchant.validator";
+export type { MerchantRow } from "./models/merchant.model";
+export { createMerchant, getMerchant, getMerchantBySlug } from "./services/merchant.service";
 export { requireActiveShop } from "./services/shop.service";
+export { validateRegisterMerchant } from "./validators/merchant.validator";

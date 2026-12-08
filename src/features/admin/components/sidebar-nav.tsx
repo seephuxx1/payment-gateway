@@ -3,60 +3,109 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ROUTES } from "@/config/constants";
+import type { Permission } from "@/config/permissions";
+import { Icon, type IconName } from "@/shared/ui/icons";
 
-const ITEMS = [
+export interface NavItem {
+  href: string;
+  label: string;
+  icon: IconName;
+  permission?: Permission;
+  badge?: "review" | "withdrawals";
+}
+
+const GROUPS: { title: string; items: NavItem[] }[] = [
   {
-    href: ROUTES.admin,
-    label: "ภาพรวม",
-    icon: <path d="M4 13h6V4H4v9Zm0 7h6v-5H4v5Zm10 0h6V11h-6v9Zm0-16v5h6V4h-6Z" />,
+    title: "ธุรกิจ",
+    items: [
+      { href: ROUTES.admin, label: "ภาพรวม", icon: "overview" },
+      { href: ROUTES.adminPayments, label: "ธุรกรรม", icon: "payments", permission: "payments.read" },
+      { href: ROUTES.adminReview, label: "คิวตรวจสอบ", icon: "review", permission: "review.manage", badge: "review" },
+      { href: ROUTES.adminCustomers, label: "ลูกค้า", icon: "customers", permission: "customers.read" },
+      {
+        href: ROUTES.adminWithdrawals,
+        label: "คำขอถอน",
+        icon: "send",
+        permission: "withdrawals.read",
+        badge: "withdrawals",
+      },
+      { href: ROUTES.adminWallet, label: "สมุดบัญชี", icon: "wallet", permission: "wallet.read" },
+    ],
   },
   {
-    href: ROUTES.adminApiKeys,
-    label: "API Key",
-    icon: (
-      <path d="M12.65 10A5.99 5.99 0 0 0 7 6a6 6 0 0 0 0 12 5.99 5.99 0 0 0 5.65-4H17v4h4v-4h2v-4H12.65ZM7 14a2 2 0 1 1 0-4 2 2 0 0 1 0 4Z" />
-    ),
+    title: "การเงินของร้าน",
+    items: [
+      { href: ROUTES.adminAccounts, label: "บัญชีรับเงิน", icon: "bank", permission: "settings.manage" },
+      { href: ROUTES.adminBilling, label: "ค่าบริการ", icon: "receipt", permission: "wallet.read" },
+    ],
   },
   {
-    href: ROUTES.docs,
-    label: "API Docs",
-    icon: (
-      <path d="M8.6 16.6 4 12l4.6-4.6L10 8.8 6.8 12l3.2 3.2-1.4 1.4Zm6.8 0-1.4-1.4 3.2-3.2L14 8.8l1.4-1.4L20 12l-4.6 4.6ZM13.2 5l1.9.5-4.3 14.5-1.9-.5L13.2 5Z" />
-    ),
+    title: "เชื่อมต่อ",
+    items: [
+      { href: ROUTES.adminApiKeys, label: "API Key", icon: "key", permission: "developers.manage" },
+      { href: ROUTES.adminWebhooks, label: "Webhook", icon: "webhook", permission: "webhooks.manage" },
+      { href: ROUTES.docs, label: "API Docs", icon: "docs" },
+    ],
   },
   {
-    href: ROUTES.adminSettings,
-    label: "ตั้งค่า",
-    icon: (
-      <path d="M19.14 12.94a7.07 7.07 0 0 0 .05-.94 7.07 7.07 0 0 0-.05-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7 7 0 0 0-1.62-.94l-.36-2.54a.5.5 0 0 0-.5-.42h-3.84a.5.5 0 0 0-.5.42l-.36 2.54a7 7 0 0 0-1.62.94l-2.39-.96a.5.5 0 0 0-.6.22L2.7 8.84a.5.5 0 0 0 .12.64l2.03 1.58a7.07 7.07 0 0 0 0 1.88L2.82 14.52a.5.5 0 0 0-.12.64l1.92 3.32c.13.22.39.31.6.22l2.39-.96c.5.38 1.04.7 1.62.94l.36 2.54c.04.24.25.42.5.42h3.84c.25 0 .46-.18.5-.42l.36-2.54a7 7 0 0 0 1.62-.94l2.39.96c.22.09.47 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58ZM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7Z" />
-    ),
+    title: "ระบบ",
+    items: [
+      { href: ROUTES.adminTeam, label: "ทีมและบทบาท", icon: "team" },
+      { href: ROUTES.adminAudit, label: "บันทึกกิจกรรม", icon: "clock", permission: "audit.read" },
+      { href: ROUTES.adminSettings, label: "ตั้งค่า", icon: "settings" },
+    ],
   },
 ];
 
-export function SidebarNav({ horizontal = false }: { horizontal?: boolean }) {
+export function isActive(pathname: string, href: string): boolean {
+  return href === ROUTES.admin ? pathname === ROUTES.admin : pathname.startsWith(href);
+}
+
+export function visibleGroups(permissions: string[]) {
+  return GROUPS.map((group) => ({
+    ...group,
+    items: group.items.filter((item) => !item.permission || permissions.includes(item.permission)),
+  })).filter((group) => group.items.length > 0);
+}
+
+export interface NavProps {
+  permissions: string[];
+  counts: { review: number; withdrawals: number };
+}
+
+export function SidebarNav({ permissions, counts }: NavProps) {
   const pathname = usePathname();
 
   return (
-    <nav className={horizontal ? "flex gap-1" : "flex flex-col gap-1"}>
-      {ITEMS.map((item) => {
-        const active = item.href === ROUTES.admin ? pathname === ROUTES.admin : pathname.startsWith(item.href);
-        return (
-          <Link
-            key={item.href}
-            href={item.href}
-            aria-current={active ? "page" : undefined}
-            className={`relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${
-              active ? "bg-white/[0.09] text-white" : "text-white/55 hover:bg-white/[0.05] hover:text-white"
-            }`}
-          >
-            {active && <span className="absolute top-2.5 bottom-2.5 left-0 w-0.5 rounded-full bg-white" />}
-            <svg viewBox="0 0 24 24" className="h-[18px] w-[18px] fill-current" aria-hidden>
-              {item.icon}
-            </svg>
-            {item.label}
-          </Link>
-        );
-      })}
+    <nav className="space-y-5">
+      {visibleGroups(permissions).map((group) => (
+        <div key={group.title}>
+          <div className="mb-1.5 px-3 text-[11px] font-medium tracking-wide text-black/35">{group.title}</div>
+          <div className="space-y-0.5">
+            {group.items.map((item) => {
+              const active = isActive(pathname, item.href);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-current={active ? "page" : undefined}
+                  className={`flex items-center gap-3 rounded-xl px-3 py-1.5 text-sm transition ${
+                    active ? "bg-ink font-medium text-white" : "text-black/60 hover:bg-black/[0.045] hover:text-ink"
+                  }`}
+                >
+                  <Icon name={item.icon} className="h-[18px] w-[18px]" />
+                  <span className="flex-1">{item.label}</span>
+                  {item.badge && counts[item.badge] > 0 && (
+                    <span className="rounded-full bg-amber-500 px-1.5 py-0.5 text-[10px] font-semibold text-[#1a1203]">
+                      {counts[item.badge]}
+                    </span>
+                  )}
+                </Link>
+              );
+            })}
+          </div>
+        </div>
+      ))}
     </nav>
   );
 }

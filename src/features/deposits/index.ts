@@ -1,17 +1,7 @@
-export type {
-  CancelDepositError,
-  CancelDepositResult,
-  CreateDepositError,
-  CreateDepositResult,
-  DepositRow,
-  DepositStatus,
-  DepositWithUser,
-} from "./models/deposit.model";
-export type { CreateDepositBody, CreateDepositOptions } from "./requests/create-deposit.request";
+export type { DepositRow, DepositStatus } from "./models/deposit.model";
+export type { CreateDepositBody } from "./requests/create-deposit.request";
 export { depositMatchBy, toCreatedDepositResponse, toDepositStatusResponse } from "./responses/deposit.response";
-export type { CreatedDepositResponse, DepositMatchBy, DepositStatusResponse } from "./responses/deposit.response";
 export {
-  cancelDeposit,
   createDeposit,
   getActiveDeposit,
   getDeposit,
@@ -20,3 +10,5 @@ export {
   listUserDeposits,
 } from "./services/deposit.service";
 export { validateDepositAmount, validateDepositOptions } from "./validators/deposit.validator";
+export { cancelDepositAndNotify } from "./services/deposit-actions.service";
+export { confirmDepositManually } from "./services/deposit-manual.service";

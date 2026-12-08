@@ -87,8 +87,8 @@ export const ENDPOINTS: EndpointDoc[] = [
     id: "create-deposit",
     method: "POST",
     path: "/api/deposits",
-    title: "สร้างคำขอฝากเงิน",
-    text: "ขอยอดโอนหนึ่งรายการ ระบบคืนยอดที่ลูกค้าต้องโอน (payAmount) กับบัญชีปลายทาง (payTo) แสดงสองค่านี้ให้ลูกค้า ถ้า matchBy เป็น amount ลูกค้าต้องโอนตรงทุกสตางค์ (ระบบบวกเศษสตางค์ให้ไม่ซ้ำ) ถ้าเป็น sender ยอดเท่าที่ขอ แต่ต้องโอนจากบัญชีที่ลงทะเบียนไว้ตอนสร้างผู้ใช้ ดูหัวข้อแนวคิดสำคัญ",
+    title: "สร้างคำขอฝากเงิน (scope deposits:write)",
+    text: "ขอยอดโอนหนึ่งรายการ ระบบคืนยอดที่ลูกค้าต้องโอน (payAmount) กับบัญชีปลายทาง (payTo) แสดงสองค่านี้ให้ลูกค้า หรือส่งลูกค้าไปที่ payUrl ซึ่งเป็นหน้าชำระเงินสำเร็จรูปของระบบ (มีนับเวลา เลขบัญชี และเปลี่ยนเป็น “ชำระสำเร็จ” เองเมื่อเงินเข้า) ถ้า matchBy เป็น amount ลูกค้าต้องโอนตรงทุกสตางค์ (ระบบบวกเศษสตางค์ให้ไม่ซ้ำ) ถ้าเป็น sender ยอดเท่าที่ขอ แต่ต้องโอนจากบัญชีที่ลงทะเบียนไว้ตอนสร้างผู้ใช้ ดูหัวข้อแนวคิดสำคัญ",
     params: [
       { name: "userId", type: "integer", required: true, text: "id ผู้ใช้จาก POST /api/users" },
       { name: "amountBaht", type: "integer", required: true, text: "ยอดเป็นบาทเต็ม ต่ำสุด 10 สูงสุด 50,000 (ห้ามมีทศนิยม)" },
@@ -100,7 +100,17 @@ export const ENDPOINTS: EndpointDoc[] = [
       {
         name: "callbackUrl",
         type: "string",
-        text: "URL (http หรือ https) ที่ให้ระบบแจ้งเมื่อชำระสำเร็จ ดูหัวข้อ Webhook ถ้าส่ง externalRef ซ้ำ ระบบคืนรายการเดิมและไม่เปลี่ยน callbackUrl ที่เคยบันทึกไว้",
+        text: "URL (http หรือ https) ที่ให้ระบบแจ้งเมื่อชำระสำเร็จ ดูหัวข้อ Webhook ถ้าส่ง externalRef ซ้ำ ระบบคืนรายการเดิมและไม่เปลี่ยน callbackUrl ที่เคยบันทึกไว้ (นอกจากนี้ endpoint ที่ตั้งในหน้า Webhook ของหลังบ้านก็ได้รับ event เดียวกัน)",
+      },
+      {
+        name: "returnUrl",
+        type: "string",
+        text: "URL ที่ให้ปุ่ม “กลับไปยังร้านค้า” ในหน้าชำระเงินสำเร็จพาลูกค้ากลับ (http หรือ https)",
+      },
+      {
+        name: "receiverId",
+        type: "integer",
+        text: "เลือกบัญชีรับเงินของร้านที่ต้องการ (ถ้าร้านมีหลายบัญชี) ไม่ส่งจะใช้บัญชีหลัก",
       },
     ],
     request: `curl -X POST ${BASE}/api/deposits \\
@@ -116,6 +126,8 @@ export const ENDPOINTS: EndpointDoc[] = [
   "id": 12,
   "externalRef": "ORDER-1001",
   "status": "pending",
+  "receiverId": 1,
+  "payUrl": "https://YOUR_GATEWAY_DOMAIN/pay/Xk3...",
   "matchBy": "amount",
   "payAmount": "100.37",
   "expiresAt": "2026-12-04T16:45:00.000Z",
@@ -132,7 +144,8 @@ export const ENDPOINTS: EndpointDoc[] = [
       ["400", "invalid_external_ref / invalid_callback_url", "รูปแบบไม่ถูกต้อง"],
       ["404", "user_not_found", "ไม่พบ userId"],
       ["409", "external_ref_conflict", "externalRef นี้เคยใช้กับผู้ใช้หรือยอดอื่นแล้ว"],
-      ["409", "receiver_not_configured", "ยังไม่ได้ตั้งบัญชีรับเงินที่หน้าตั้งค่า"],
+      ["409", "receiver_not_configured", "ยังไม่ได้ตั้งบัญชีรับเงินที่หน้าบัญชีรับเงิน"],
+      ["403", "customer_blocked", "ลูกค้าคนนี้ถูกระงับโดยร้าน"],
       ["503", "busy_try_again_later", "ยอดว่างหมดชั่วคราว ลองใหม่อีกครั้ง"],
     ],
   },
@@ -204,19 +217,98 @@ export const ENDPOINTS: EndpointDoc[] = [
       ["409", "not_cancellable", "หมดอายุหรือยกเลิกไปแล้ว"],
     ],
   },
+  {
+    id: "create-withdrawal",
+    method: "POST",
+    path: "/api/withdrawals",
+    title: "สร้างคำขอถอนเครดิต (scope withdrawals:write)",
+    text: "ตัดเครดิตของลูกค้าทันทีและสร้างคำขอถอนเป็น pending ร้านตรวจสอบแล้วโอนเงินเข้าบัญชีที่ลูกค้าลงทะเบียนไว้ ถ้าโอนจากบัญชีที่เชื่อมต่อ Payment ระบบยืนยัน paid ให้เองจากข้อความเงินออก ถ้าถูกปฏิเสธหรือยกเลิกเครดิตจะถูกคืน ต้องเปิดการถอนที่หน้าตั้งค่าก่อน",
+    params: [
+      { name: "userId", type: "integer", required: true, text: "id ผู้ใช้" },
+      {
+        name: "amountBaht",
+        type: "number",
+        required: true,
+        text: "ยอดที่ต้องการถอน (ขั้นต่ำและสูงสุดตามที่ร้านตั้ง) หักค่าธรรมเนียมจากยอดนี้",
+      },
+      { name: "externalRef", type: "string", text: "เลขอ้างอิงของคุณ ส่งซ้ำจะได้คำขอเดิม ไม่ตัดเครดิตซ้ำ" },
+    ],
+    request: `curl -X POST ${BASE}/api/withdrawals \\
+  -H "Authorization: Bearer $GATEWAY_API_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{"userId":3,"amountBaht":500,"externalRef":"WD-77"}'`,
+    response: `{
+  "id": 5,
+  "userId": 3,
+  "externalRef": "WD-77",
+  "status": "pending",
+  "amount": "500.00",
+  "fee": "5.00",
+  "net": "495.00",
+  "destination": { "bank": "KTB", "accountNo": "1112223334", "accountName": "สมชาย ใจดี" },
+  "rejectReason": null,
+  "requestedAt": "2026-12-04T16:32:10.000Z",
+  "paidAt": null
+}`,
+    status: "201 Created (หรือ 200 OK ถ้าเป็น externalRef เดิม)",
+    errors: [
+      ["400", "invalid_amount / amount_out_of_range", "ยอดไม่ถูกต้องหรืออยู่นอกช่วงที่ร้านกำหนด"],
+      ["404", "user_not_found", "ไม่พบผู้ใช้"],
+      ["409", "disabled", "ร้านยังไม่เปิดให้ถอน"],
+      ["409", "insufficient_balance", "เครดิตไม่พอ"],
+      ["403", "customer_blocked", "ลูกค้าถูกระงับ"],
+    ],
+  },
+  {
+    id: "get-withdrawal",
+    method: "GET",
+    path: "/api/withdrawals/:id",
+    title: "ดูสถานะคำขอถอน (scope withdrawals:read)",
+    text: "สถานะ: pending (รอตรวจสอบ) → approved (อนุมัติรอโอน) → paid (โอนแล้ว) หรือ rejected / cancelled (คืนเครดิตแล้ว) ดูรายการทั้งหมดได้ที่ GET /api/withdrawals?status=pending",
+    request: `curl ${BASE}/api/withdrawals/5 \\
+  -H "Authorization: Bearer $GATEWAY_API_KEY"`,
+    response: `{ "id": 5, "status": "paid", "amount": "500.00", "net": "495.00", "paidAt": "2026-12-04T17:02:44.000Z" }`,
+    status: "200 OK",
+    errors: [["404", "not_found", "ไม่พบคำขอ"]],
+  },
+  {
+    id: "cancel-withdrawal",
+    method: "POST",
+    path: "/api/withdrawals/:id/cancel",
+    title: "ยกเลิกคำขอถอน (scope withdrawals:write)",
+    text: "ยกเลิกได้เฉพาะสถานะ pending เครดิตจะถูกคืนให้ลูกค้าทันที",
+    request: `curl -X POST ${BASE}/api/withdrawals/5/cancel \\
+  -H "Authorization: Bearer $GATEWAY_API_KEY"`,
+    response: `{ "id": 5, "status": "cancelled", "amount": "500.00" }`,
+    status: "200 OK",
+    errors: [
+      ["404", "not_found", "ไม่พบคำขอ"],
+      ["409", "invalid_state", "คำขอถูกอนุมัติหรือจบไปแล้ว"],
+    ],
+  },
 ];
 
 export const HOOK_BODY = `{
+  "id": "evt_8f3a…",
   "event": "deposit.paid",
+  "createdAt": "2026-12-04T16:32:11.000Z",
   "depositId": 12,
   "userId": 3,
   "externalRef": "ORDER-1001",
   "amount": "100.37",
-  "paidAt": "2026-12-04T16:32:10.000Z"
+  "paidAt": "2026-12-04T16:32:10.000Z",
+  "data": { "depositId": 12, "userId": 3, "externalRef": "ORDER-1001", "amount": "100.37", "paidAt": "2026-12-04T16:32:10.000Z" }
 }`;
 
 export const HOOK_FIELDS: Field[] = [
-  { name: "event", type: "string", text: "ตอนนี้มีค่าเดียวคือ deposit.paid" },
+  { name: "id", type: "string", text: "รหัสเหตุการณ์ ใช้กันประมวลผลซ้ำ" },
+  {
+    name: "event",
+    type: "string",
+    text: "deposit.paid, deposit.cancelled, withdrawal.requested, withdrawal.paid, withdrawal.rejected, customer.created, balance.adjusted (ส่งเฉพาะ event ที่เลือกไว้ในหน้า Webhook) และ webhook.test เมื่อกดทดสอบ",
+  },
+  { name: "createdAt", type: "string", text: "เวลาสร้างเหตุการณ์ ISO 8601" },
+  { name: "data", type: "object", text: "ข้อมูลของเหตุการณ์ (ฟิลด์ระดับบนเดิมของ deposit.paid ยังส่งซ้ำไว้ให้ระบบเก่า)" },
   { name: "depositId", type: "integer", text: "id รายการฝากในระบบนี้" },
   { name: "userId", type: "integer", text: "id ผู้ใช้ที่ได้รับเครดิต" },
   { name: "externalRef", type: "string | null", text: "เลขอ้างอิงที่คุณส่งตอนสร้าง (ถ้าไม่ได้ส่งจะเป็น null)" },
@@ -303,9 +395,13 @@ async function waitForPayment(depositId: number) {
 
 export const ERRORS: [string, string, string][] = [
   ["401", "unauthorized", "ไม่ได้แนบ API key หรือ key ไม่ถูกต้อง"],
+  ["403", "insufficient_scope", "key นี้ไม่มีสิทธิ์ที่ endpoint ต้องการ (มี scope ใน response) สร้าง key ใหม่ที่หน้า API Key"],
+  ["403", "merchant_pending", "ร้านยังรอแอดมินอนุมัติ"],
+  ["429", "rate_limited", "เรียกเกิน 240 ครั้งต่อนาทีต่อ key ดู header retry-after"],
   ["400", "invalid_amount / amount_out_of_range", "ยอดไม่ใช่จำนวนเต็มบาท หรืออยู่นอกช่วง 10 ถึง 50,000"],
   ["400", "invalid_external_ref / invalid_callback_url", "รูปแบบ externalRef หรือ callbackUrl ไม่ถูกต้อง"],
-  ["404", "user_not_found / not_found", "ไม่พบผู้ใช้หรือรายการ"],
+  ["404", "user_not_found / not_found", "ไม่พบผู้ใช้ รายการฝาก หรือคำขอถอน"],
+  ["409", "disabled / insufficient_balance / invalid_state", "ร้านปิดการถอน เครดิตไม่พอ หรือสถานะไม่อนุญาต"],
   ["409", "external_ref_conflict", "externalRef ซ้ำกับรายการที่ข้อมูลต่างกัน"],
   ["409", "receiver_not_configured", "ยังไม่ได้ตั้งบัญชีรับเงินในหลังบ้าน"],
   ["409", "already_paid / not_cancellable", "ยกเลิกไม่ได้เพราะชำระแล้วหรือสิ้นสุดแล้ว"],
@@ -314,6 +410,7 @@ export const ERRORS: [string, string, string][] = [
 ];
 
 export const CHECKLIST: string[] = [
+  "สร้าง API key แยกตามงาน และให้เฉพาะสิทธิ์ที่จำเป็น (เช่น เว็บฝั่งหน้าบ้านไม่ต้องมี withdrawals:write)",
   "เก็บ API key ไว้ใน environment ของเซิร์ฟเวอร์เท่านั้น ห้ามอยู่ในโค้ดหน้าเว็บ แอปมือถือ หรือ git",
   "เรียก API ผ่าน HTTPS เสมอ และให้ callbackUrl เป็น https",
   "ตรวจ x-signature ของทุก webhook ก่อนทำอะไรกับออเดอร์ (ใช้การเทียบแบบ constant-time)",
@@ -321,7 +418,7 @@ export const CHECKLIST: string[] = [
   "ตอบ 2xx ทันทีหลังบันทึกผลสำเร็จ งานหนักให้ทำทีหลัง ระบบรอคำตอบสูงสุด 10 วินาที",
   "ส่ง externalRef เป็นเลขออเดอร์ทุกครั้ง จะได้ไม่เกิดรายการซ้ำเมื่อลูกค้ากดจ่ายสองครั้งหรือเน็ตสะดุด",
   "เก็บ userId ของลูกค้าแต่ละคนไว้ฝั่งคุณ ไม่ต้องสร้างผู้ใช้ซ้ำ",
-  "หมั่นตรวจหน้าตั้งค่าของหลังบ้านว่าการเชื่อมต่อ LINE ยังทำงานปกติ ถ้า token หมดอายุ ระบบจะไม่เห็นเงินเข้า",
+  "หมั่นตรวจหน้าตั้งค่าของหลังบ้านว่าการเชื่อมต่อ Payment ยังทำงานปกติ ถ้า token หมดอายุ ระบบจะไม่เห็นเงินเข้า",
 ];
 
 export const FAQ: [string, string][] = [
@@ -344,7 +441,7 @@ export const FAQ: [string, string][] = [
   ],
   [
     "หลายร้านใช้ระบบเดียวกันได้ไหม",
-    "ได้ ทุกร้านมีบัญชีผู้ใช้ API key บัญชีรับเงิน และการเชื่อมต่อ LINE ของตัวเอง ข้อมูลแยกจากกันทั้งหมด ร้านหนึ่งมองไม่เห็นข้อมูลของร้านอื่น และบัญชีธนาคารรับเงินหนึ่งบัญชีใช้ได้ร้านเดียว",
+    "ได้ ทุกร้านมีบัญชีผู้ใช้ API key บัญชีรับเงิน และการเชื่อมต่อ Payment ของตัวเอง ข้อมูลแยกจากกันทั้งหมด ร้านหนึ่งมองไม่เห็นข้อมูลของร้านอื่น และบัญชีธนาคารรับเงินหนึ่งบัญชีใช้ได้ร้านเดียว",
   ],
   [
     "ทดสอบโดยไม่โอนเงินจริงได้ไหม",

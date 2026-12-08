@@ -43,7 +43,16 @@ export function validateBankWebhook(raw: string): BankWebhookValidation {
   }
 
   const sender = readSender(body.sender);
-  if (sender === "invalid") return { ok: false, error: "invalid_payload" };
+  const recipient = readSender(body.recipient);
+  if (sender === "invalid" || recipient === "invalid") return { ok: false, error: "invalid_payload" };
 
-  return { ok: true, value: { eventId: body.eventId, text: body.text, ...(sender ? { sender } : {}) } };
+  return {
+    ok: true,
+    value: {
+      eventId: body.eventId,
+      text: body.text,
+      ...(sender ? { sender } : {}),
+      ...(recipient ? { recipient } : {}),
+    },
+  };
 }

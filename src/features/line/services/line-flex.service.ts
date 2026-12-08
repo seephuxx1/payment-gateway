@@ -21,7 +21,7 @@ function valueAfter(texts: string[], label: string): string | undefined {
   return index >= 0 ? texts[index + 1] : undefined;
 }
 
-export function flexToBankText(flexJson: string): string | null {
+function flexToBankText(flexJson: string): string | null {
   let texts: string[];
   try {
     texts = collectTexts(JSON.parse(flexJson), []);
@@ -46,9 +46,13 @@ export function flexToBankText(flexJson: string): string | null {
 export interface LineBankEvent {
   text: string;
   sender?: BankSender;
+  recipient?: BankSender;
 }
 
 const DEPOSIT_TITLES = ["เงินเข้า", "รายการเงินเข้า"];
+const WITHDRAWAL_TITLES = ["เงินออก", "รายการเงินออก"];
+const NEGATIVE_AMOUNT_PATTERN = /^-([\d,]+\.\d{2})\s*บาท$/;
+const RECIPIENT_PATTERN = /(?:โอนไป|ถอนไป|โอนเงินไป)\s+(\S+)\s+([Xx*]?\d+)\s+([\s\S]+)$/;
 const SIGNED_AMOUNT_PATTERN = /^\+?([\d,]+\.\d{2})\s*บาท$/;
 const LATIN_SENDER_PATTERN = /^([A-Za-z]+)\s+([Xx*][Xx*\d-]*)$/;
 const NAMED_SENDER_PATTERN = /^([\s\S]*?)\s+([Xx*]-?\d{2,})(?:\s*\n\s*([\s\S]+))?\s*$/;
@@ -79,7 +83,25 @@ function parseFromAccount(value: string | undefined): FromAccount {
   return { name: null, bank: null, accountMask: null };
 }
 
-export function connextFlexToEvent(flexJson: string): LineBankEvent | null {
+function toWithdrawalText(mask: string, amount: string): string {
+  return `บัญชีหลัก(${mask}) ถอน/โอนเงิน ${amount} บาท (โอนเงิน)`;
+}
+
+function parseOutgoing(texts: string[]): LineBankEvent | null {
+  const title = texts.find((text) => WITHDRAWAL_TITLES.includes(text.replace(/[:：\s]+$/, "")));
+  if (!title) return null;
+  const negative = texts.find((text) => NEGATIVE_AMOUNT_PATTERN.test(text));
+  const amount = NEGATIVE_AMOUNT_PATTERN.exec(negative ?? "")?.[1];
+  const mask = labelValue(texts, "จากบัญชี");
+  if (!amount || !mask) return null;
+
+  const text = toWithdrawalText(mask.trim(), amount);
+  const detail = RECIPIENT_PATTERN.exec(labelValue(texts, "รายการ") ?? "");
+  if (!detail) return { text };
+  return { text, recipient: { name: detail[3].trim(), bank: detail[1], accountMask: detail[2] } };
+}
+
+function connextFlexToEvent(flexJson: string): LineBankEvent | null {
   let texts: string[];
   try {
     texts = collectTexts(JSON.parse(flexJson), []);
@@ -87,7 +109,7 @@ export function connextFlexToEvent(flexJson: string): LineBankEvent | null {
     return null;
   }
   const title = texts.find((text) => DEPOSIT_TITLES.includes(text.replace(/[:：\s]+$/, "")));
-  if (!title) return null;
+  if (!title) return parseOutgoing(texts);
 
   const signedAmount = texts.find((text) => text.startsWith("+") && SIGNED_AMOUNT_PATTERN.test(text));
   const amount = SIGNED_AMOUNT_PATTERN.exec(

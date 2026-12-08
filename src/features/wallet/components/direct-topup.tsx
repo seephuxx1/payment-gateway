@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { bankName } from "@/features/banks";
 import { warnCls } from "@/shared/ui/styles";
 import { pollMyTopup } from "../actions/wallet.actions";
-import type { WalletFlowProps } from "../models/wallet.model";
+import type { ReceiverInfo, WalletFlowProps } from "../models/wallet.model";
 import { DepositPopup } from "./deposit-popup";
 import { WalletShell } from "./wallet-shell";
 
@@ -18,12 +18,20 @@ interface Received {
   paidAt: number;
 }
 
-export function DirectTopup({ shopSlug, user, receiver, history, lastPaidDepositId }: WalletFlowProps) {
+export function DirectTopup({
+  shopSlug,
+  user,
+  receivers,
+  history,
+  lastPaidDepositId,
+  withdrawEnabled,
+  modeSwitch,
+}: WalletFlowProps) {
   const router = useRouter();
   const knownId = useRef(lastPaidDepositId ?? 0);
   const [balance, setBalance] = useState<number | null>(null);
   const [received, setReceived] = useState<Received | null>(null);
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<number | null>(null);
 
   useEffect(() => {
     let stopped = false;
@@ -43,11 +51,10 @@ export function DirectTopup({ shopSlug, user, receiver, history, lastPaidDeposit
     };
   }, [router]);
 
-  async function copyAccount() {
-    if (!receiver) return;
+  async function copyAccount(receiver: ReceiverInfo) {
     await navigator.clipboard.writeText(receiver.accountNo);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
+    setCopied(receiver.id);
+    setTimeout(() => setCopied(null), 1500);
   }
 
   function dismiss() {
@@ -57,40 +64,52 @@ export function DirectTopup({ shopSlug, user, receiver, history, lastPaidDeposit
   const displayBalance = balance ?? user.balanceSatang;
 
   return (
-    <WalletShell shopSlug={shopSlug} user={user} balanceSatang={displayBalance} history={history} historyOnMobile>
+    <WalletShell
+      shopSlug={shopSlug}
+      withdrawEnabled={withdrawEnabled}
+      user={user}
+      balanceSatang={displayBalance}
+      history={history}
+      historyOnMobile
+    >
       <div className="rounded-3xl bg-white p-6 shadow-soft ring-1 ring-black/[0.06]">
         <div className="space-y-5">
+          {modeSwitch}
           <h1 className="text-lg font-semibold tracking-tight">ฝากเงิน</h1>
-          {!receiver ? (
+          {receivers.length === 0 ? (
             <p className={warnCls}>ระบบยังไม่พร้อมรับฝากเงิน กรุณาติดต่อผู้ดูแล</p>
           ) : (
             <>
-              <div className="rounded-2xl bg-black/[0.03] p-5 ring-1 ring-black/[0.05]">
-                <div className="text-center text-xs text-black/50">โอนเข้าบัญชีนี้</div>
-                <div className="num mt-2 text-center font-mono text-[28px] leading-none font-semibold tracking-wide text-ink">
-                  {receiver.accountNo}
-                </div>
-                <div className="mt-3 flex justify-center">
-                  <button
-                    type="button"
-                    onClick={copyAccount}
-                    className="inline-flex h-8 items-center rounded-full bg-white px-3.5 text-xs font-medium text-black/60 shadow-soft ring-1 ring-black/[0.06] transition hover:text-ink"
-                  >
-                    {copied ? "คัดลอกแล้ว ✓" : "คัดลอกเลขบัญชี"}
-                  </button>
-                </div>
-                <div aria-hidden className="mt-5 border-t border-dashed border-black/15" />
-                <dl className="mt-4 space-y-2.5 text-sm">
-                  <div className="flex justify-between gap-4">
-                    <dt className="text-black/45">ธนาคาร</dt>
-                    <dd className="text-right font-medium text-ink">{bankName(receiver.bank)}</dd>
+              {receivers.map((receiver) => (
+                <div key={receiver.id} className="rounded-2xl bg-black/[0.03] p-5 ring-1 ring-black/[0.05]">
+                  <div className="text-center text-xs text-black/50">
+                    โอนเข้าบัญชีนี้{receivers.length > 1 ? ` · ${receiver.label}` : ""}
                   </div>
-                  <div className="flex justify-between gap-4">
-                    <dt className="text-black/45">ชื่อบัญชี</dt>
-                    <dd className="text-right font-medium text-ink">{receiver.accountName}</dd>
+                  <div className="num mt-2 text-center font-mono text-[28px] leading-none font-semibold tracking-wide text-ink">
+                    {receiver.accountNo}
                   </div>
-                </dl>
-              </div>
+                  <div className="mt-3 flex justify-center">
+                    <button
+                      type="button"
+                      onClick={() => copyAccount(receiver)}
+                      className="inline-flex h-8 items-center rounded-full bg-white px-3.5 text-xs font-medium text-black/60 shadow-soft ring-1 ring-black/[0.06] transition hover:text-ink"
+                    >
+                      {copied === receiver.id ? "คัดลอกแล้ว ✓" : "คัดลอกเลขบัญชี"}
+                    </button>
+                  </div>
+                  <div aria-hidden className="mt-5 border-t border-dashed border-black/15" />
+                  <dl className="mt-4 space-y-2.5 text-sm">
+                    <div className="flex justify-between gap-4">
+                      <dt className="text-black/45">ธนาคาร</dt>
+                      <dd className="text-right font-medium text-ink">{bankName(receiver.bank)}</dd>
+                    </div>
+                    <div className="flex justify-between gap-4">
+                      <dt className="text-black/45">ชื่อบัญชี</dt>
+                      <dd className="text-right font-medium text-ink">{receiver.accountName}</dd>
+                    </div>
+                  </dl>
+                </div>
+              ))}
 
               <p className="rounded-xl bg-sky-50 px-3.5 py-2.5 text-center text-xs leading-relaxed text-sky-800 ring-1 ring-inset ring-sky-100">
                 กรุณาโอนมาจากบัญชีที่ลงทะเบียนเท่านั้น
