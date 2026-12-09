@@ -14,8 +14,7 @@ export interface WithdrawalRow {
   external_ref: string | null;
   note: string | null;
   reject_reason: string | null;
-  paid_via: "auto" | "manual" | "pooled" | null;
-  pooled_at: number | null;
+  paid_via: "auto" | "manual" | null;
   decided_by: string | null;
   bank_event_id: number | null;
   requested_at: number;
@@ -38,11 +37,7 @@ export type WithdrawalError =
   | "fee_exceeds_amount"
   | "not_found"
   | "external_ref_conflict"
-  | "invalid_state"
-  | "pooled_disabled"
-  | "pooled_pending"
-  | "pooled_active"
-  | "over_filled";
+  | "invalid_state";
 
 export type WithdrawalResult =
   { ok: true; withdrawal: WithdrawalRow; replay?: boolean } | { ok: false; error: WithdrawalError };

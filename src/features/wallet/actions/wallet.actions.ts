@@ -14,13 +14,7 @@ import {
 } from "@/features/deposits";
 import { getReceiverById } from "@/features/receivers/services/receiver.service";
 import { getUser } from "@/features/users";
-import {
-  allocatePooledDeposit,
-  cancelWithdrawal,
-  confirmContribution,
-  requestWithdrawal,
-  WITHDRAWAL_ERROR_MESSAGE,
-} from "@/features/withdrawals";
+import { cancelWithdrawal, requestWithdrawal, WITHDRAWAL_ERROR_MESSAGE } from "@/features/withdrawals";
 import { formatSatang } from "@/shared/utils/money";
 import { toReceiverInfo } from "../services/wallet.service";
 import type {
@@ -47,28 +41,6 @@ export async function createMyDeposit(amountBaht: number, receiverId?: number): 
         validation.error === "invalid_amount"
           ? "กรุณากรอกจำนวนเงินเป็นบาทเต็ม"
           : `ฝากได้ ${formatSatang(merchant.min_deposit_satang)} – ${formatSatang(merchant.max_deposit_satang)} บาท`,
-    };
-  }
-
-  // With pooled payouts on, a deposit that fits an open withdrawal is paid straight to that customer's account.
-  const pooled = await allocatePooledDeposit(merchant, user.id, validation.baseSatang);
-  if (pooled) {
-    return {
-      ok: true,
-      deposit: {
-        id: pooled.depositId,
-        payAmountSatang: pooled.amountSatang,
-        expiresAt: pooled.expiresAt,
-        matchBy: "amount",
-        pooled: true,
-        receiver: {
-          id: 0,
-          label: "บัญชีผู้รับ",
-          bank: pooled.bank,
-          accountNo: pooled.accountNo,
-          accountName: pooled.accountName,
-        },
-      },
     };
   }
 
@@ -185,22 +157,4 @@ export async function cancelMyWithdrawal(withdrawalId: number): Promise<Withdraw
   );
   if (result.ok) return { ok: true };
   return { ok: false, error: WITHDRAWAL_ERROR_MESSAGE[result.error] ?? "ยกเลิกไม่สำเร็จ" };
-}
-
-export async function confirmIncomingTransfer(depositId: number): Promise<WithdrawActionResult> {
-  const { user, merchant } = await requireCustomer();
-  const result = await confirmContribution(
-    merchant.id,
-    depositId,
-    { type: "customer", id: user.id, name: `${user.first_name} ${user.last_name}` },
-    user.id,
-  );
-  if (result.ok) return { ok: true };
-  const messages = {
-    not_found: "ไม่พบรายการนี้",
-    invalid_state: "รายการนี้ยืนยันหรือสิ้นสุดไปแล้ว",
-    customer_blocked: "บัญชีผู้โอนถูกระงับ กรุณาติดต่อร้าน",
-    over_filled: "ยอดเกินที่ต้องรับแล้ว กรุณาติดต่อร้าน",
-  } as const;
-  return { ok: false, error: messages[result.error] };
 }

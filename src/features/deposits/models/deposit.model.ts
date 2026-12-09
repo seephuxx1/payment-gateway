@@ -17,7 +17,6 @@ export interface DepositRow {
   checkout_token: string | null;
   return_url: string | null;
   platform_fee_satang: number;
-  payout_id: number | null;
   external_ref: string | null;
   callback_url: string | null;
   callback_state: "pending" | "sent" | "failed" | null;

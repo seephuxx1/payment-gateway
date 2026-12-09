@@ -91,11 +91,11 @@ export async function listMerchantSummaries(): Promise<MerchantSummary[]> {
 
 export async function updateMerchantWithdrawSettings(
   id: number,
-  s: { enabled: boolean; pooled: boolean; feeBps: number; feeFixedSatang: number; min: number; max: number },
+  s: { enabled: boolean; feeBps: number; feeFixedSatang: number; min: number; max: number },
 ): Promise<void> {
   await query(
     `UPDATE merchants SET withdraw_enabled = $1, withdraw_fee_bps = $2, withdraw_fee_fixed_satang = $3,
-            min_withdraw_satang = $4, max_withdraw_satang = $5, pooled_payout_enabled = $7 WHERE id = $6`,
-    [s.enabled, s.feeBps, s.feeFixedSatang, s.min, s.max, id, s.pooled && s.enabled],
+            min_withdraw_satang = $4, max_withdraw_satang = $5 WHERE id = $6`,
+    [s.enabled, s.feeBps, s.feeFixedSatang, s.min, s.max, id],
   );
 }

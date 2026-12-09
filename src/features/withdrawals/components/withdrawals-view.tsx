@@ -6,12 +6,7 @@ import { BANGKOK_OFFSET_MS, DAY_MS } from "@/config/constants";
 import { nowMs } from "@/shared/utils/clock";
 import { Badge, Card, PageTitle } from "@/shared/ui/panel";
 import { formatBaht, formatDateTime } from "@/shared/utils/money";
-import {
-  PAID_VIA_SHORT,
-  WITHDRAWAL_STATUS_LABEL,
-  WITHDRAWAL_STATUS_TONE,
-  withdrawalRef,
-} from "../constants/withdrawal-display";
+import { WITHDRAWAL_STATUS_LABEL, WITHDRAWAL_STATUS_TONE, withdrawalRef } from "../constants/withdrawal-display";
 import type { WithdrawalStatus } from "../models/withdrawal.model";
 import { countPendingWithdrawals, listWithdrawals } from "../services/withdrawal.service";
 import { assessWithdrawal, getWithdrawalSummary } from "../services/withdrawal-risk.service";
@@ -190,7 +185,9 @@ export async function WithdrawalsView({ searchParams }: { searchParams: SearchPa
                     <td className="px-3 py-3">
                       <Badge tone={WITHDRAWAL_STATUS_TONE[row.status]}>{WITHDRAWAL_STATUS_LABEL[row.status]}</Badge>
                       {row.paid_via && (
-                        <div className="mt-1 text-[11px] text-black/35">{PAID_VIA_SHORT[row.paid_via]}</div>
+                        <div className="mt-1 text-[11px] text-black/35">
+                          {row.paid_via === "auto" ? "ยืนยันอัตโนมัติ" : "ยืนยันโดยทีมงาน"}
+                        </div>
                       )}
                       {row.reject_reason && <div className="mt-1 text-[11px] text-black/35">{row.reject_reason}</div>}
                     </td>

@@ -8,7 +8,6 @@ import {
 } from "@/features/deposits";
 import type { MerchantRow } from "@/features/merchants";
 import { listReceivers } from "@/features/receivers/services/receiver.service";
-import { query } from "@/shared/db";
 import type { UserRow } from "@/features/users";
 import { listUserWithdrawals, WITHDRAWAL_STATUS_LABEL, type WithdrawalRow } from "@/features/withdrawals";
 import type { DepositStatus } from "@/features/deposits";
@@ -76,23 +75,6 @@ function buildHistory(deposits: DepositRow[], withdrawals: WithdrawalRow[], now:
   return items.sort((a, b) => b.createdAt - a.createdAt).slice(0, HISTORY_ROW_LIMIT * 2);
 }
 
-async function pooledReceiver(withdrawalId: number): Promise<ReceiverInfo | undefined> {
-  const { rows } = await query<{ dest_bank: string; dest_account_no: string; dest_account_name: string }>(
-    "SELECT dest_bank, dest_account_no, dest_account_name FROM withdrawals WHERE id = $1 AND status = 'approved'",
-    [withdrawalId],
-  );
-  const row = rows[0];
-  return row
-    ? {
-        id: 0,
-        label: "บัญชีผู้รับ",
-        bank: row.dest_bank,
-        accountNo: row.dest_account_no,
-        accountName: row.dest_account_name,
-      }
-    : undefined;
-}
-
 export interface WalletData extends Omit<WalletFlowProps, "modeSwitch"> {
   hasDirect: boolean;
   hasAmount: boolean;
@@ -113,7 +95,6 @@ export async function loadWallet(merchant: MerchantRow, user: UserRow, showSimul
   const directReceivers = all.filter((receiver) => isDirectReceiver(receiver.bank));
   const amountReceivers = all.filter((receiver) => !isDirectReceiver(receiver.bank));
   const activeReceiver = active?.receiver_id ? all.find((receiver) => receiver.id === active.receiver_id) : undefined;
-  const activePooled = active?.payout_id ? await pooledReceiver(active.payout_id) : undefined;
 
   return {
     shopSlug: merchant.slug,
@@ -127,14 +108,13 @@ export async function loadWallet(merchant: MerchantRow, user: UserRow, showSimul
     },
     receivers: all,
     initialDeposit:
-      active && (activeReceiver || activePooled)
+      active && activeReceiver
         ? {
             id: active.id,
             payAmountSatang: active.amount_satang,
             expiresAt: active.expires_at,
             matchBy: depositMatchBy(active),
-            pooled: Boolean(activePooled),
-            receiver: (activePooled ?? activeReceiver)!,
+            receiver: activeReceiver,
           }
         : null,
     history: buildHistory(deposits, withdrawals, Date.now()),

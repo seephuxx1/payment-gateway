@@ -15,7 +15,6 @@ export interface MerchantRow {
   min_deposit_satang: number;
   max_deposit_satang: number;
   withdraw_enabled: boolean;
-  pooled_payout_enabled: boolean;
   withdraw_fee_bps: number;
   withdraw_fee_fixed_satang: number;
   min_withdraw_satang: number;

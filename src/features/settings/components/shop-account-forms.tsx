@@ -98,7 +98,6 @@ export function PasswordForm() {
 
 export function WithdrawSettingsForm(props: {
   enabled: boolean;
-  pooled: boolean;
   feeBps: number;
   feeFixedSatang: number;
   min: number;
@@ -115,21 +114,6 @@ export function WithdrawSettingsForm(props: {
           className="h-4 w-4 shrink-0 accent-sky-500"
         />
         เปิดให้ลูกค้าถอนเครดิตเป็นเงินเข้าบัญชีที่ลงทะเบียน
-      </label>
-      <label className="flex items-start gap-3 text-sm">
-        <input
-          type="checkbox"
-          name="pooled"
-          defaultChecked={props.pooled}
-          className="mt-0.5 h-4 w-4 shrink-0 accent-sky-500"
-        />
-        <span>
-          อนุญาตให้ระดมยอดจากผู้ฝาก (ผู้ฝากโอนเข้าบัญชีผู้ถอนโดยตรง)
-          <span className="mt-0.5 block text-xs text-black/45">
-            ทีมงานต้องกด “เปิดรับยอดจากผู้ฝาก” ในแต่ละคำขอถอนเอง และเงินจะเข้าบัญชีบุคคลอื่น
-            ควรตรวจสอบข้อกฎหมายและเงื่อนไขของธนาคารก่อนใช้งานจริง
-          </span>
-        </span>
       </label>
       <div className="grid gap-3 sm:grid-cols-2">
         <div>

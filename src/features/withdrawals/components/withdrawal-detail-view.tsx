@@ -7,23 +7,15 @@ import { Icon } from "@/shared/ui/icons";
 import { Badge, Card, PageTitle } from "@/shared/ui/panel";
 import { CopyButton } from "@/shared/ui/copy-button";
 import { formatBaht, formatDateTime } from "@/shared/utils/money";
-import {
-  PAID_VIA_LONG,
-  WITHDRAWAL_STATUS_LABEL,
-  WITHDRAWAL_STATUS_TONE,
-  withdrawalRef,
-} from "../constants/withdrawal-display";
+import { WITHDRAWAL_STATUS_LABEL, WITHDRAWAL_STATUS_TONE, withdrawalRef } from "../constants/withdrawal-display";
 import { assessWithdrawal } from "../services/withdrawal-risk.service";
 import { getWithdrawal } from "../services/withdrawal.service";
 import { PaymentSlip } from "@/features/slips/components/payment-slip";
 import { SaveSlipButton } from "@/features/slips/components/save-slip-button";
 import { getWithdrawalSlip } from "@/features/slips/services/slip.service";
-import { listContributions } from "../services/pooled-payout.service";
-import { PooledPayoutPanel } from "./pooled-payout-panel";
 import { RiskChecks, RiskMeter } from "./risk-ui";
 import { WithdrawalRowActions } from "./withdrawal-row-actions";
 import { query } from "@/shared/db";
-import { nowMs } from "@/shared/utils/clock";
 
 interface LedgerLine {
   id: number;
@@ -63,14 +55,13 @@ export async function WithdrawalDetailView({ id }: { id: number }) {
   const access = await requireAccess("withdrawals.read");
   const withdrawal = await getWithdrawal(access.merchant.id, id);
   if (!withdrawal) notFound();
-  const [risk, ledger, slip, contributions] = await Promise.all([
+  const [risk, ledger, slip] = await Promise.all([
     assessWithdrawal(access.merchant.id, withdrawal),
     query<LedgerLine>(
       "SELECT id, created_at, delta_satang, reason FROM ledger WHERE user_id = $1 ORDER BY id DESC LIMIT 8",
       [withdrawal.user_id],
     ),
     withdrawal.status === "paid" ? getWithdrawalSlip(access.merchant.id, withdrawal.id) : Promise.resolve(null),
-    listContributions(access.merchant.id, withdrawal.id),
   ]);
   const open = withdrawal.status === "pending" || withdrawal.status === "approved";
   const decided = withdrawal.decided_at !== null;
@@ -144,28 +135,6 @@ export async function WithdrawalDetailView({ id }: { id: number }) {
             </div>
           </Card>
 
-          {(contributions.length > 0 ||
-            (withdrawal.status === "approved" && access.merchant.pooled_payout_enabled)) && (
-            <Card title="ระดมยอดจากผู้ฝาก">
-              <PooledPayoutPanel
-                withdrawalId={withdrawal.id}
-                netSatang={Number(withdrawal.net_satang)}
-                open={withdrawal.pooled_at !== null && withdrawal.status === "approved"}
-                canManage={canManage && withdrawal.status === "approved"}
-                enabled={access.merchant.pooled_payout_enabled}
-                now={nowMs()}
-                lines={contributions.map((c) => ({
-                  id: c.id,
-                  payer: `${c.first_name} ${c.last_name}`,
-                  amountSatang: Number(c.amount_satang),
-                  status: c.status,
-                  createdAt: Number(c.created_at),
-                  expiresAt: Number(c.expires_at),
-                }))}
-              />
-            </Card>
-          )}
-
           {risk && (
             <Card title="ผลตรวจสอบอัตโนมัติ">
               <div className="border-b border-black/[0.06] px-5 py-4">
@@ -209,7 +178,7 @@ export async function WithdrawalDetailView({ id }: { id: number }) {
                   title="โอนเงินให้ลูกค้า"
                   detail={
                     withdrawal.paid_at
-                      ? `${formatDateTime(withdrawal.paid_at)} · ${PAID_VIA_LONG[withdrawal.paid_via ?? "manual"]}`
+                      ? `${formatDateTime(withdrawal.paid_at)} · ${withdrawal.paid_via === "auto" ? "ยืนยันอัตโนมัติจากข้อความเงินออก" : "ยืนยันโดยทีมงาน"}`
                       : "โอนแล้วระบบจะยืนยันให้เอง หรือกด “โอนแล้ว”"
                   }
                 />

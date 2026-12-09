@@ -26,23 +26,7 @@ export const WITHDRAWAL_ERROR_MESSAGE: Record<string, string> = {
   not_found: "ไม่พบรายการ",
   external_ref_conflict: "เลขอ้างอิงนี้เคยใช้กับคำขออื่นแล้ว",
   invalid_state: "สถานะรายการไม่รองรับการทำรายการนี้",
-  pooled_disabled: "ร้านนี้ยังไม่เปิดระบบรับยอดจากผู้ฝาก",
-  pooled_pending: "มีผู้ฝากกำลังโอนเข้าบัญชีนี้อยู่ รอยืนยันหรือรอให้หมดเวลาก่อน",
-  pooled_active: "มีผู้ฝากโอนให้รายการนี้แล้ว ไม่สามารถปฏิเสธได้",
-  over_filled: "ยอดเกินที่ต้องโอนแล้ว ยืนยันรายการนี้ไม่ได้",
 };
-
-export const PAID_VIA_SHORT = {
-  auto: "ยืนยันอัตโนมัติ",
-  manual: "ยืนยันโดยทีมงาน",
-  pooled: "รับจากผู้ฝาก",
-} as const;
-
-export const PAID_VIA_LONG = {
-  auto: "ยืนยันอัตโนมัติจากข้อความเงินออก",
-  manual: "ยืนยันโดยทีมงาน",
-  pooled: "ผู้ฝากโอนเข้าบัญชีโดยตรงครบยอด",
-} as const;
 
 export function withdrawalRef(id: number): string {
   return `WD-${String(id).padStart(6, "0")}`;

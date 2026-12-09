@@ -49,21 +49,6 @@ function audit(merchantId: number, actor: AuditActor, action: string, withdrawal
   });
 }
 
-type Tx = Parameters<Parameters<typeof transaction>[0]>[0];
-
-/** Contributions that are paid, or still waiting inside their time window. */
-const ACTIVE_CONTRIBUTION = "(p.status = 'paid' OR (p.status = 'pending' AND p.expires_at >= $2))";
-
-async function pooledActivity(client: Tx, withdrawalId: number): Promise<{ paid: number; waiting: number }> {
-  const { rows } = await client.query<{ paid: string; waiting: string }>(
-    `SELECT COALESCE(sum(p.amount_satang) FILTER (WHERE p.status = 'paid'), 0) AS paid,
-            count(*) FILTER (WHERE p.status = 'pending' AND p.expires_at >= $2) AS waiting
-     FROM deposits p WHERE p.payout_id = $1 AND ${ACTIVE_CONTRIBUTION}`,
-    [withdrawalId, Date.now()],
-  );
-  return { paid: Number(rows[0].paid), waiting: Number(rows[0].waiting) };
-}
-
 function withdrawalFee(merchant: MerchantRow, amountSatang: number): number {
   return computeFee(amountSatang, merchant.withdraw_fee_bps, merchant.withdraw_fee_fixed_satang);
 }
@@ -200,8 +185,6 @@ export function rejectWithdrawal(
     const current = await lockWithdrawal(client, merchantId, id);
     if (!current) return { ok: false, error: "not_found" };
     if (current.status !== "pending" && current.status !== "approved") return { ok: false, error: "invalid_state" };
-    const pooled = await pooledActivity(client, id);
-    if (pooled.paid > 0 || pooled.waiting > 0) return { ok: false, error: "pooled_active" };
     const now = Date.now();
     const { rows } = await client.query<WithdrawalRow>(
       `UPDATE withdrawals SET status = 'rejected', reject_reason = $2, decided_at = $3, decided_by = $4
@@ -225,18 +208,12 @@ export function markWithdrawalPaid(
     const current = await lockWithdrawal(client, merchantId, id);
     if (!current) return { ok: false, error: "not_found" };
     if (current.status !== "approved" && current.status !== "pending") return { ok: false, error: "invalid_state" };
-    // Part of it may already have been paid by depositors; staff then settles only the rest. Money still on its way
-    // must land (or time out) first, otherwise it could be counted twice.
-    const pooled = await pooledActivity(client, id);
-    if (pooled.waiting > 0) return { ok: false, error: "pooled_pending" };
-    const pooledNote = pooled.paid > 0 ? `ผู้ฝากโอนให้แล้ว ฿${formatSatang(pooled.paid)}` : null;
-    const fullNote = [note, pooledNote].filter(Boolean).join(" · ") || null;
     const now = Date.now();
     const { rows } = await client.query<WithdrawalRow>(
       `UPDATE withdrawals SET status = 'paid', paid_via = 'manual', paid_at = $2,
          decided_at = COALESCE(decided_at, $2), decided_by = COALESCE(decided_by, $3), note = COALESCE($4, note)
        WHERE id = $1 RETURNING *`,
-      [id, now, actor.name, fullNote],
+      [id, now, actor.name, note],
     );
     notify(merchantId, "withdrawal.paid", rows[0], { via: "manual" });
     audit(merchantId, actor, "withdrawal.paid", rows[0], "ยืนยันการโอนถอนเอง");
@@ -320,5 +297,3 @@ export async function countPendingWithdrawals(merchantId: number): Promise<{ pen
   );
   return rows[0];
 }
-
-export { audit as auditWithdrawal, notify as notifyWithdrawal };

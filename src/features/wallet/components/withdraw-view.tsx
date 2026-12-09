@@ -3,7 +3,7 @@ import { shopRoutes } from "@/config/constants";
 import { getCustomerId } from "@/features/auth/services/customer-session.service";
 import { getMerchantBySlug } from "@/features/merchants";
 import { getUser } from "@/features/users";
-import { listIncomingForReceiver, listUserWithdrawals, pooledProgress } from "@/features/withdrawals";
+import { listUserWithdrawals } from "@/features/withdrawals";
 import { WithdrawForm, type WithdrawRow } from "./withdraw-form";
 
 export async function WithdrawView({ slug }: { slug: string }) {
@@ -15,19 +15,8 @@ export async function WithdrawView({ slug }: { slug: string }) {
   if (!user) redirect(shopRoutes(slug).login);
   if (!merchant.withdraw_enabled) redirect(shopRoutes(slug).wallet);
 
-  const [withdrawals, incoming] = await Promise.all([
-    listUserWithdrawals(merchant.id, user.id, 10),
-    listIncomingForReceiver(merchant.id, user.id),
-  ]);
-  const progress = new Map(
-    await Promise.all(
-      withdrawals
-        .filter((w) => w.pooled_at !== null && w.status === "approved")
-        .map(async (w) => [w.id, await pooledProgress(w.id)] as const),
-    ),
-  );
+  const withdrawals = await listUserWithdrawals(merchant.id, user.id, 10);
   const rows: WithdrawRow[] = withdrawals.map((w) => ({
-    receivedSatang: progress.get(w.id)?.receivedSatang ?? null,
     id: w.id,
     amountSatang: w.amount_satang,
     netSatang: w.net_satang,
@@ -49,12 +38,6 @@ export async function WithdrawView({ slug }: { slug: string }) {
       limits={{ minSatang: merchant.min_withdraw_satang, maxSatang: merchant.max_withdraw_satang }}
       feeRule={{ bps: merchant.withdraw_fee_bps, fixedSatang: merchant.withdraw_fee_fixed_satang }}
       rows={rows}
-      incoming={incoming.map((c) => ({
-        id: c.id,
-        payer: `${c.first_name} ${c.last_name}`,
-        amountSatang: c.amount_satang,
-        createdAt: c.created_at,
-      }))}
     />
   );
 }

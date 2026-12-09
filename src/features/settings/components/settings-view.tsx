@@ -50,7 +50,6 @@ export async function SettingsView() {
           <Card title="การถอนเครดิตของลูกค้า" className="lg:col-span-2">
             <WithdrawSettingsForm
               enabled={merchant.withdraw_enabled}
-              pooled={merchant.pooled_payout_enabled}
               feeBps={merchant.withdraw_fee_bps}
               feeFixedSatang={merchant.withdraw_fee_fixed_satang}
               min={merchant.min_withdraw_satang}

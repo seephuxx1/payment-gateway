@@ -213,7 +213,7 @@ function recordBankEvent(merchantId: number, receiverId: number, input: BankEven
     if (parsed.kind !== "deposit") {
       const { rows: approved } = await client.query<WithdrawalRow>(
         `SELECT id, user_id, net_satang, dest_bank, dest_account_no, dest_account_name FROM withdrawals
-         WHERE merchant_id = $1 AND status = 'approved' AND net_satang = $2 AND pooled_at IS NULL
+         WHERE merchant_id = $1 AND status = 'approved' AND net_satang = $2
            AND COALESCE(decided_at, requested_at) <= $3::bigint
          ORDER BY id FOR UPDATE`,
         [merchantId, parsed.amountSatang, at + CLOCK_SLACK_MS],
