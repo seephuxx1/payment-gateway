@@ -12,7 +12,7 @@ export async function TeamView() {
   return (
     <>
       <PageTitle title="ทีมและบทบาท" subtitle="เพิ่มสมาชิก กำหนดสิทธิ์ตามบทบาท สิทธิ์ถูกบังคับใช้จริงทั้งหน้าเว็บและการทำรายการ" />
-      <div className="max-w-5xl">
+      <div className="w-full">
         <TeamManager
           canManage={access.can("team.manage")}
           members={members.map((member) => ({

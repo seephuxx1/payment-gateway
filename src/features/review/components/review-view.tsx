@@ -26,7 +26,7 @@ export async function ReviewView() {
           <p className="mt-1 text-sm text-black/45">เงินเข้าทุกรายการถูกจับคู่เรียบร้อยแล้ว</p>
         </div>
       ) : (
-        <div className="grid max-w-5xl gap-4 lg:grid-cols-2">
+        <div className="grid gap-4 lg:grid-cols-2">
           {items.map((item) => (
             <ReviewCard
               key={item.id}

@@ -87,7 +87,7 @@ export function PanelShell({ shop, user, permissions, counts, notifications, mon
           </div>
         </header>
         <main className="min-w-0 flex-1 px-5 pt-8 pb-28 sm:px-7 lg:px-10 lg:py-9">
-          <div className="mx-auto max-w-6xl">{children}</div>
+          <div className="w-full">{children}</div>
         </main>
       </div>
       <MobileNav permissions={permissions} counts={counts} shopSlug={shop.slug} />

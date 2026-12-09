@@ -122,7 +122,7 @@ export async function ApiDocsView() {
   return (
     <>
       <PageTitle title="API Docs" subtitle="ให้เว็บร้านค้าของคุณเชื่อมต่อเพื่อรับเงินเข้าบัญชีที่ตั้งไว้ในหน้าตั้งค่า" />
-      <div className="grid max-w-6xl items-start gap-6 xl:grid-cols-[minmax(0,1fr)_200px]">
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_200px]">
         <article className="min-w-0 space-y-12 rounded-2xl bg-white p-6 shadow-soft ring-1 ring-black/[0.06] sm:p-8">
           <Section id="overview" title="ภาพรวม">
             <P>

@@ -10,7 +10,7 @@ export async function SettingsView() {
     <>
       <PageTitle title="ตั้งค่า" subtitle="ข้อมูลร้านและบัญชีผู้ใช้ของคุณ" />
 
-      <div className="grid max-w-5xl gap-6 lg:grid-cols-2">
+      <div className="grid gap-6 lg:grid-cols-2">
         <Card title="ข้อมูลร้านค้า">
           {access.can("settings.manage") ? (
             <ShopNameForm name={merchant.name} slug={merchant.slug} email={merchant.email} />

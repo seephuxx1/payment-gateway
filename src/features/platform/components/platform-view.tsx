@@ -65,7 +65,7 @@ export async function PlatformView() {
   const pending = merchants.filter((m) => m.status === "pending");
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-6 px-5 py-10">
+    <div className="w-full space-y-6 px-5 py-10 sm:px-7 lg:px-10">
       <PageTitle
         title="แพลตฟอร์ม"
         actions={

@@ -11,7 +11,7 @@ export async function ApiKeysView() {
   return (
     <>
       <PageTitle title="API Key" subtitle="ใช้ key นี้เรียก API จากเซิร์ฟเวอร์ของคุณ ไม่มี key ที่ระบบออกให้จะเรียกไม่ได้" />
-      <div className="grid max-w-5xl gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
         <Card title="API key ของร้าน">
           <ApiKeyManager
             keys={keys.map((key) => ({

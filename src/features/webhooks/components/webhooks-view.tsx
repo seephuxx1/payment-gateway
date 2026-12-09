@@ -30,7 +30,7 @@ export async function WebhooksView() {
         title="Webhook"
         subtitle="ให้ระบบแจ้งเว็บของคุณเมื่อมีเหตุการณ์ เช่น ได้รับเงินฝาก หรือโอนถอนสำเร็จ แต่ละ endpoint มี secret ของตัวเองไว้ตรวจลายเซ็น"
       />
-      <div className="max-w-5xl">
+      <div className="w-full">
         <WebhookManager
           options={WEBHOOK_EVENTS.map((event) => ({
             key: event.key,
