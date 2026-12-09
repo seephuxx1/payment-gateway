@@ -5,6 +5,7 @@ import {
   LINE_DEFAULT_ORIGIN,
   LINE_DEFAULT_USER_AGENT,
   LINE_ERROR_INTERVAL_MS,
+  LINE_CATCH_UP_MAX_MS,
   LINE_LOOKBACK_MS,
   LINE_MAX_CONCURRENCY,
   LINE_SCHEDULER_TICK_MS,
@@ -17,7 +18,14 @@ import {
 import { env } from "@/config/env";
 import type { LineConnectionState, LineMessage, LineSession } from "../models/line.model";
 import { tokenExpiry } from "./line-curl-parser.service";
-import { getLineSession, listConnectedReceivers, saveLineStatus, type ConnectionRef } from "./line-session.service";
+import {
+  advanceProcessedUntil,
+  getLineSession,
+  getProcessedUntil,
+  listConnectedReceivers,
+  saveLineStatus,
+  type ConnectionRef,
+} from "./line-session.service";
 
 const DEPOSIT_LABEL = "ฝาก/รับเงิน";
 const WITHDRAWAL_LABEL = "ถอน/โอนเงิน";
@@ -31,6 +39,7 @@ interface MerchantRuntime {
   lastDepositAt?: number;
   lastWritten: { state: string; message?: string; at: number } | null;
   running: boolean;
+  caughtUp?: boolean;
 }
 
 export interface PollerInfo {
@@ -134,8 +143,92 @@ async function report(
   }).catch(() => {});
 }
 
+async function fetchChatMessages(session: LineSession): Promise<LineMessage[]> {
+  return (await fetchMessages(session))
+    .filter((message) => message.from === session.chatId)
+    .sort((a, b) => Number(a.createdTime) - Number(b.createdTime));
+}
+
+export interface IngestSummary {
+  scanned: number;
+  /** Messages that moved money or settled a withdrawal just now. */
+  handled: number;
+  credited: number;
+  alreadyRecorded: number;
+  needsReview: number;
+}
+
+/**
+ * Feeds bank messages through the same matching as live events. Safe to run any number of times over the same
+ * messages: each one has a stable event id, so nothing is credited twice.
+ */
+async function ingestMessages(
+  ref: ConnectionRef,
+  messages: LineMessage[],
+  options: { sinceMs: number; seen?: Set<string> },
+): Promise<IngestSummary> {
+  const [{ processBankEvent }, { messageToBankEvent }, { hasApprovedWithdrawals }] = await Promise.all([
+    import("@/features/bank-events/services/bank-event.service"),
+    import("./line-flex.service"),
+    import("@/features/withdrawals/services/withdrawal-lookup.service"),
+  ]);
+  const summary: IngestSummary = { scanned: 0, handled: 0, credited: 0, alreadyRecorded: 0, needsReview: 0 };
+  let approvedWaiting: boolean | null = null;
+
+  for (const message of messages) {
+    const createdAt = Number(message.createdTime);
+    if (options.seen?.has(message.id) || !(createdAt >= options.sinceMs)) continue;
+    const event = messageToBankEvent(message);
+    const isDeposit = Boolean(event?.text.includes(DEPOSIT_LABEL));
+    const isWithdrawal = Boolean(event?.text.includes(WITHDRAWAL_LABEL));
+    if (!event || (!isDeposit && !isWithdrawal)) {
+      options.seen?.add(message.id);
+      continue;
+    }
+    if (isWithdrawal) {
+      approvedWaiting ??= await hasApprovedWithdrawals(ref.merchantId);
+      if (!approvedWaiting) continue;
+    }
+
+    summary.scanned += 1;
+    const result = await processBankEvent(ref.merchantId, ref.receiverId, {
+      eventId: `line-${message.id}`,
+      occurredAt: createdAt,
+      ...event,
+    });
+    options.seen?.add(message.id);
+    if (result.result === "matched" || result.result === "withdrawal_paid") {
+      summary.handled += 1;
+      if (result.result === "matched") summary.credited += 1;
+    } else if (result.result === "duplicate") summary.alreadyRecorded += 1;
+    else if (result.result === "unmatched") summary.needsReview += 1;
+    console.log(
+      `[line] merchant=${ref.merchantId} receiver=${ref.receiverId} "${event.text}" -> ${JSON.stringify(result)}`,
+    );
+  }
+  return summary;
+}
+
+/** Re-reads the last few hours of the bank chat. Used by the "check again" button after an outage. */
+export async function rescanReceiver(
+  ref: ConnectionRef,
+  hours: number,
+): Promise<{ ok: true; summary: IngestSummary } | { ok: false; error: string }> {
+  const session = await getLineSession(ref.receiverId);
+  if (!session) return { ok: false, error: "ยังไม่ได้เชื่อมต่อ หรือถอดรหัส session ไม่ได้ — วาง cURL ใหม่" };
+  const expiry = tokenExpiry(session.accessToken);
+  if (expiry && expiry < Date.now()) return { ok: false, error: "token หมดอายุแล้ว — วาง cURL ใหม่" };
+  try {
+    const messages = await fetchChatMessages(session);
+    const summary = await ingestMessages(ref, messages, { sinceMs: Date.now() - hours * 3_600_000 });
+    return { ok: true, summary };
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : String(error) };
+  }
+}
+
 async function pollConnection(ref: ConnectionRef, runtime: MerchantRuntime): Promise<number> {
-  const { receiverId, merchantId } = ref;
+  const { receiverId } = ref;
   const session = await getLineSession(receiverId);
   if (!session) {
     await report(receiverId, runtime, "auth_error", "ถอดรหัส session ไม่ได้ — วาง cURL ใหม่ในหน้าตั้งค่า");
@@ -149,37 +242,18 @@ async function pollConnection(ref: ConnectionRef, runtime: MerchantRuntime): Pro
   }
 
   try {
-    const messages = (await fetchMessages(session))
-      .filter((message) => message.from === session.chatId)
-      .sort((a, b) => Number(a.createdTime) - Number(b.createdTime));
-
-    const [{ processBankEvent }, { messageToBankEvent }] = await Promise.all([
-      import("@/features/bank-events/services/bank-event.service"),
-      import("./line-flex.service"),
-    ]);
-
-    const { hasApprovedWithdrawals } = await import("@/features/withdrawals/services/withdrawal-lookup.service");
-    let approvedWaiting: boolean | null = null;
-
-    for (const message of messages) {
-      if (runtime.seen.has(message.id) || Number(message.createdTime) < Date.now() - LINE_LOOKBACK_MS) continue;
-      const event = messageToBankEvent(message);
-      const isDeposit = Boolean(event?.text.includes(DEPOSIT_LABEL));
-      const isWithdrawal = Boolean(event?.text.includes(WITHDRAWAL_LABEL));
-      if (!event || (!isDeposit && !isWithdrawal)) {
-        runtime.seen.add(message.id);
-        continue;
-      }
-      if (isWithdrawal) {
-        approvedWaiting ??= await hasApprovedWithdrawals(merchantId);
-        if (!approvedWaiting) continue;
-      }
-
-      const result = await processBankEvent(merchantId, receiverId, { eventId: `line-${message.id}`, ...event });
-      runtime.seen.add(message.id);
-      runtime.lastDepositAt = Date.now();
-      console.log(`[line] merchant=${merchantId} receiver=${receiverId} "${event.text}" -> ${JSON.stringify(result)}`);
-    }
+    const messages = await fetchChatMessages(session);
+    // After a restart the first pass resumes from the newest message handled before (not a fixed window), so a
+    // server outage is caught up exactly, and messages from before this connection began are never touched.
+    const now = Date.now();
+    const sinceMs = runtime.caughtUp
+      ? now - LINE_LOOKBACK_MS
+      : Math.max((await getProcessedUntil(receiverId)) + 1, now - LINE_CATCH_UP_MAX_MS);
+    const summary = await ingestMessages(ref, messages, { sinceMs, seen: runtime.seen });
+    const newest = messages.reduce((max, message) => Math.max(max, Number(message.createdTime) || 0), 0);
+    if (newest > 0 && newest <= now + 120_000) await advanceProcessedUntil(receiverId, newest);
+    if (summary.handled + summary.needsReview > 0) runtime.lastDepositAt = Date.now();
+    runtime.caughtUp = true;
     await report(receiverId, runtime, "ok");
     return LINE_POLL_INTERVAL_MS;
   } catch (error) {

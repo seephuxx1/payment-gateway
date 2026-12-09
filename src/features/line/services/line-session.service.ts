@@ -56,12 +56,36 @@ export async function getLineSession(receiverId: number): Promise<LineSession | 
 
 export async function saveLineSession(merchantId: number, receiverId: number, session: LineSession): Promise<void> {
   await query(
-    `INSERT INTO receiver_connections (receiver_id, merchant_id, session_enc, state, message, last_poll_at, updated_at)
-     VALUES ($1, $2, $3, 'ok', 'รอการตรวจสอบครั้งแรก', 0, $4)
+    `INSERT INTO receiver_connections
+       (receiver_id, merchant_id, session_enc, state, message, last_poll_at, updated_at, processed_until)
+     VALUES ($1, $2, $3, 'ok', 'รอการตรวจสอบครั้งแรก', 0, $4, $4)
      ON CONFLICT (receiver_id) DO UPDATE
        SET session_enc = EXCLUDED.session_enc, state = 'ok', message = EXCLUDED.message,
+           processed_until = COALESCE(
+             receiver_connections.processed_until,
+             NULLIF(receiver_connections.last_poll_at, 0),
+             receiver_connections.updated_at
+           ),
            last_poll_at = 0, updated_at = EXCLUDED.updated_at`,
     [receiverId, merchantId, encryptText(JSON.stringify(session)), Date.now()],
+  );
+}
+
+/** Where catch-up should resume: the newest bank message already handled (or when the connection began). */
+export async function getProcessedUntil(receiverId: number): Promise<number> {
+  const { rows } = await query<{ processed_until: number | null; last_poll_at: number; updated_at: number }>(
+    "SELECT processed_until, last_poll_at, updated_at FROM receiver_connections WHERE receiver_id = $1",
+    [receiverId],
+  );
+  const row = rows[0];
+  if (!row) return Date.now();
+  return Number(row.processed_until ?? (row.last_poll_at || row.updated_at));
+}
+
+export async function advanceProcessedUntil(receiverId: number, at: number): Promise<void> {
+  await query(
+    "UPDATE receiver_connections SET processed_until = GREATEST(COALESCE(processed_until, 0), $2) WHERE receiver_id = $1",
+    [receiverId, at],
   );
 }
 

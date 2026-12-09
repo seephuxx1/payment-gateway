@@ -181,5 +181,8 @@ ALTER TABLE merchant_api_keys ADD COLUMN IF NOT EXISTS scopes TEXT[] NOT NULL DE
 ];
 
 ALTER TABLE users ADD COLUMN IF NOT EXISTS sender_alias TEXT;
+-- Newest bank message already handled for this connection. Catch-up after downtime resumes from here, so wiping
+-- deposit history can never make old messages be credited again.
+ALTER TABLE receiver_connections ADD COLUMN IF NOT EXISTS processed_until BIGINT;
 ALTER TABLE bank_events ADD COLUMN IF NOT EXISTS sender_name TEXT;
 `;

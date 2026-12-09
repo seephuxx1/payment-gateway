@@ -29,6 +29,8 @@ export const LINE_POLL_INTERVAL_MS = 5_000;
 export const LINE_ERROR_INTERVAL_MS = 15_000;
 export const LINE_AUTH_ERROR_INTERVAL_MS = 30_000;
 export const LINE_LOOKBACK_MS = 30 * 60_000;
+/** After a restart, resume from the last handled message, but never look back further than this. */
+export const LINE_CATCH_UP_MAX_MS = 3 * 86_400_000;
 export const LINE_STATUS_WRITE_MS = 30_000;
 export const LINE_SCHEDULER_TICK_MS = 2_000;
 export const LINE_MAX_CONCURRENCY = 5;

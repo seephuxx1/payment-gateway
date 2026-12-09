@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { ROUTES } from "@/config/constants";
+import { query } from "@/shared/db";
 import { requireAccess } from "@/features/auth/services/merchant-session.service";
 import { WITHDRAWAL_ERROR_MESSAGE } from "../constants/withdrawal-display";
 import { approveWithdrawal, markWithdrawalPaid, rejectWithdrawal } from "../services/withdrawal.service";
@@ -28,4 +29,14 @@ export async function rejectWithdrawalAction(id: number, reason: string): Promis
 export async function markWithdrawalPaidAction(id: number, note: string): Promise<WithdrawalActionResult> {
   const access = await requireAccess("withdrawals.manage");
   return toResult(await markWithdrawalPaid(access.merchant.id, id, access.actor, note.trim().slice(0, 120) || null));
+}
+
+/** Cheap check used by the live list: how many requests are newer than the one the page last saw. */
+export async function fetchWithdrawalPulse(afterId: number): Promise<{ newCount: number; newestId: number }> {
+  const access = await requireAccess("withdrawals.read");
+  const { rows } = await query<{ n: number; newest: number | null }>(
+    "SELECT count(*)::int AS n, max(id) AS newest FROM withdrawals WHERE merchant_id = $1 AND id > $2",
+    [access.merchant.id, afterId],
+  );
+  return { newCount: rows[0].n, newestId: Number(rows[0].newest ?? afterId) };
 }

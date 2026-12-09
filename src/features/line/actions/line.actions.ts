@@ -8,6 +8,7 @@ import { requireAccess } from "@/features/auth/services/merchant-session.service
 import { getReceiverById } from "@/features/receivers/services/receiver.service";
 import type { SaveLineCurlRequest } from "../requests/save-line-curl.request";
 import { parseLineCurl, tokenExpiry } from "../services/line-curl-parser.service";
+import { rescanReceiver } from "../services/line-poller.service";
 import { clearLineSession, saveLineSession } from "../services/line-session.service";
 
 const MAX_CURL_LENGTH = 20_000;
@@ -54,4 +55,37 @@ export async function disconnectLine(receiverId: number): Promise<void> {
     targetId: receiverId,
   });
   revalidatePath(ROUTES.adminAccounts);
+}
+
+export interface RescanResult {
+  ok: boolean;
+  message: string;
+}
+
+const RESCAN_HOURS = [1, 6, 24, 72];
+
+/** Re-reads recent bank messages and credits anything that was missed. Already-credited messages are skipped. */
+export async function rescanReceiverAction(receiverId: number, hours: number): Promise<RescanResult> {
+  const access = await requireAccess("settings.manage");
+  const receiver = await getReceiverById(access.merchant.id, receiverId);
+  if (!receiver) return { ok: false, message: "ไม่พบบัญชีรับเงินนี้" };
+  const range = RESCAN_HOURS.includes(hours) ? hours : 1;
+
+  const result = await rescanReceiver({ merchantId: access.merchant.id, receiverId }, range);
+  if (!result.ok) return { ok: false, message: result.error };
+
+  const { scanned, credited, alreadyRecorded, needsReview } = result.summary;
+  await recordAudit({
+    merchantId: access.merchant.id,
+    actor: access.actor,
+    action: "line.rescan",
+    summary: `ตรวจย้อนหลัง ${range} ชม. บัญชี ${receiver.label}: พบ ${scanned} รายการ เติมให้ใหม่ ${credited} รอตรวจสอบ ${needsReview}`,
+  });
+  revalidatePath(ROUTES.adminAccounts);
+  revalidatePath(ROUTES.admin);
+  if (scanned === 0) return { ok: true, message: `ไม่พบรายการเงินเข้าใน ${range} ชั่วโมงล่าสุดของแชต` };
+  return {
+    ok: true,
+    message: `ตรวจ ${scanned} รายการ: เติมเครดิตให้เพิ่ม ${credited} · เคยบันทึกแล้ว ${alreadyRecorded} · รอตรวจสอบ ${needsReview}`,
+  };
 }

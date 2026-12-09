@@ -363,3 +363,21 @@ input[type="date"]::-webkit-calendar-picker-indicator {
     translate: none;
   }
 }
+.radar-step {
+  background: rgba(251, 191, 36, 0.15);
+  animation: step-pulse 1.8s ease-in-out infinite;
+}
+@keyframes step-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .radar-step {
+    animation: none;
+  }
+}

@@ -2,12 +2,17 @@ import Link from "next/link";
 import { ROUTES } from "@/config/constants";
 import { requireAccess } from "@/features/auth/services/merchant-session.service";
 import { bankName } from "@/features/banks";
+import { BANGKOK_OFFSET_MS, DAY_MS } from "@/config/constants";
+import { nowMs } from "@/shared/utils/clock";
 import { Badge, Card, PageTitle } from "@/shared/ui/panel";
 import { formatBaht, formatDateTime } from "@/shared/utils/money";
 import { WITHDRAWAL_STATUS_LABEL, WITHDRAWAL_STATUS_TONE, withdrawalRef } from "../constants/withdrawal-display";
 import type { WithdrawalStatus } from "../models/withdrawal.model";
 import { countPendingWithdrawals, listWithdrawals } from "../services/withdrawal.service";
+import { assessWithdrawal, getWithdrawalSummary } from "../services/withdrawal-risk.service";
+import { RiskBadge } from "./risk-ui";
 import { WithdrawalRowActions } from "./withdrawal-row-actions";
+import { WithdrawalWatcher } from "./withdrawal-watcher";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -25,10 +30,21 @@ export async function WithdrawalsView({ searchParams }: { searchParams: SearchPa
   const requested = (Array.isArray(raw.status) ? raw.status[0] : raw.status) as string | undefined;
   const status = TABS.some((tab) => tab.value === requested) ? (requested as WithdrawalStatus | "all") : "pending";
   const q = ((Array.isArray(raw.q) ? raw.q[0] : raw.q) ?? "").slice(0, 60);
-  const [rows, counts] = await Promise.all([
+  const now = nowMs();
+  const startOfToday = Math.floor((now + BANGKOK_OFFSET_MS) / DAY_MS) * DAY_MS - BANGKOK_OFFSET_MS;
+  const [rows, counts, summary] = await Promise.all([
     listWithdrawals(access.merchant.id, { status, q }),
     countPendingWithdrawals(access.merchant.id),
+    getWithdrawalSummary(access.merchant.id, startOfToday),
   ]);
+  const open = rows.filter((row) => row.status === "pending" || row.status === "approved").slice(0, 40);
+  const risks = new Map(
+    (
+      await Promise.all(
+        open.map(async (row) => [row.id, await assessWithdrawal(access.merchant.id, row, now)] as const),
+      )
+    ).filter(([, risk]) => risk !== null),
+  );
   const canManage = access.can("withdrawals.manage");
 
   return (
@@ -41,6 +57,39 @@ export async function WithdrawalsView({ searchParams }: { searchParams: SearchPa
             : "ร้านนี้ยังไม่เปิดให้ถอนเครดิต เปิดได้ที่หน้าตั้งค่า"
         }
       />
+
+      <WithdrawalWatcher newestId={summary.newestId} />
+
+      <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {[
+          {
+            label: "รอดำเนินการ",
+            value: `${summary.waiting} รายการ`,
+            hint: `รอตรวจ ฿${formatBaht(summary.waitingNetSatang)}`,
+          },
+          { label: "อนุมัติแล้วรอโอน", value: `฿${formatBaht(summary.approvedNetSatang)}`, hint: "ยอดที่ต้องโอนออก" },
+          {
+            label: "โอนแล้ววันนี้",
+            value: `฿${formatBaht(summary.paidTodaySatang)}`,
+            hint: `${summary.paidTodayCount} รายการ`,
+          },
+          {
+            label: "ตอบรับเฉลี่ย 7 วัน",
+            value: summary.avgMinutesToDecide === null ? "—" : `${summary.avgMinutesToDecide} นาที`,
+            hint: "จากขอถอนถึงอนุมัติ/ปฏิเสธ",
+          },
+        ].map((item, index) => (
+          <div
+            key={item.label}
+            className="rise lift rounded-2xl bg-white p-4 shadow-soft ring-1 ring-black/[0.06]"
+            style={{ animationDelay: `${index * 60}ms` }}
+          >
+            <div className="text-xs text-black/45">{item.label}</div>
+            <div className="num mt-1.5 text-xl font-semibold">{item.value}</div>
+            <div className="mt-0.5 text-[11px] text-black/35">{item.hint}</div>
+          </div>
+        ))}
+      </div>
 
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div className="flex max-w-full gap-1 overflow-x-auto rounded-full bg-black/[0.05] p-0.5 text-xs font-medium">
@@ -87,6 +136,7 @@ export async function WithdrawalsView({ searchParams }: { searchParams: SearchPa
                   <th className="px-3 py-3 text-right font-medium">ยอดถอน</th>
                   <th className="max-sm:hidden px-3 py-3 text-right font-medium">ต้องโอน</th>
                   <th className="max-sm:hidden px-3 py-3 font-medium">โอนเข้าบัญชี</th>
+                  <th className="max-sm:hidden px-3 py-3 font-medium">ความเสี่ยง</th>
                   <th className="px-3 py-3 font-medium">สถานะ</th>
                   <th className="px-5 py-3" />
                 </tr>
@@ -95,7 +145,12 @@ export async function WithdrawalsView({ searchParams }: { searchParams: SearchPa
                 {rows.map((row) => (
                   <tr key={row.id} className="align-top transition-colors hover:bg-black/[0.02]">
                     <td className="max-sm:hidden px-5 py-3">
-                      <div className="font-mono text-xs font-medium">{withdrawalRef(row.id)}</div>
+                      <Link
+                        href={`${ROUTES.adminWithdrawals}/${row.id}`}
+                        className="font-mono text-xs font-medium hover:underline"
+                      >
+                        {withdrawalRef(row.id)}
+                      </Link>
                       <div className="text-[11px] text-black/35">{formatDateTime(row.requested_at)}</div>
                     </td>
                     <td className="px-3 py-3">
@@ -117,6 +172,15 @@ export async function WithdrawalsView({ searchParams }: { searchParams: SearchPa
                       <div className="text-[11px] text-black/40">
                         {bankName(row.dest_bank)} · {row.dest_account_name}
                       </div>
+                    </td>
+                    <td className="max-sm:hidden px-3 py-3">
+                      {risks.get(row.id) ? (
+                        <Link href={`${ROUTES.adminWithdrawals}/${row.id}`}>
+                          <RiskBadge level={risks.get(row.id)!.level} />
+                        </Link>
+                      ) : (
+                        <span className="text-black/25">—</span>
+                      )}
                     </td>
                     <td className="px-3 py-3">
                       <Badge tone={WITHDRAWAL_STATUS_TONE[row.status]}>{WITHDRAWAL_STATUS_LABEL[row.status]}</Badge>

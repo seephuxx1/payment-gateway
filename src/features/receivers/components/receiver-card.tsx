@@ -1,5 +1,6 @@
 "use client";
 
+import { RescanControl } from "./rescan-control";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { bankChatName, bankMatchInfo, bankName } from "@/features/banks";
@@ -68,6 +69,8 @@ export function ReceiverCard({
           {check.tokenExpiresAt ? ` · token หมดอายุ ${formatDateTime(check.tokenExpiresAt)}` : ""}
         </p>
       )}
+
+      {connected && canEdit && mode === "view" && <RescanControl receiverId={receiver.id} />}
 
       {error && (
         <p className="mt-3 rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-700 ring-1 ring-rose-100 ring-inset">

@@ -57,6 +57,7 @@ export const ACTION_LABEL: Record<string, string> = {
   "receiver.deleted": "ลบบัญชีรับเงิน",
   "line.connected": "เชื่อมต่อ Payment",
   "line.disconnected": "ยกเลิกการเชื่อมต่อ",
+  "line.rescan": "ตรวจเงินเข้าย้อนหลัง",
   "api_key.created": "สร้าง API key",
   "api_key.revoked": "ยกเลิก API key",
   "webhook.secret_rotated": "สร้าง secret ใหม่",

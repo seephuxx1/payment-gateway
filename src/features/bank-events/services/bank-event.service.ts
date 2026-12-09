@@ -30,6 +30,10 @@ interface WithdrawalRow {
   dest_account_name: string;
 }
 
+/** Bank and server clocks may disagree a little. */
+const CLOCK_SLACK_MS = 2 * 60_000;
+/** A bank message can show up slightly after the deposit it pays has expired. */
+const LATE_NOTICE_MS = 30_000;
 const DUPLICATE: BankEventResult = { result: "duplicate" };
 
 export async function processBankEvent(
@@ -153,6 +157,9 @@ function recordBankEvent(merchantId: number, receiverId: number, input: BankEven
   return transaction(async (client: PoolClient): Promise<BankEventResult> => {
     await client.query("SELECT pg_advisory_xact_lock($1::int, $2::int)", [MONEY_LOCK_ID, merchantId]);
     const now = Date.now();
+    // A message read late is judged by when it was written, never by when it was read.
+    const at =
+      input.occurredAt && input.occurredAt > 0 && input.occurredAt <= now + CLOCK_SLACK_MS ? input.occurredAt : now;
 
     const receiver = await readReceiverAny((text, params) => client.query(text, params), merchantId, receiverId);
     if (!receiver) return { result: "ignored", reason: "receiver_not_found" };
@@ -181,7 +188,7 @@ function recordBankEvent(merchantId: number, receiverId: number, input: BankEven
           kind,
           amount,
           rawText,
-          now,
+          at,
           status,
           note,
           depositId,
@@ -205,8 +212,9 @@ function recordBankEvent(merchantId: number, receiverId: number, input: BankEven
       const { rows: approved } = await client.query<WithdrawalRow>(
         `SELECT id, user_id, net_satang, dest_bank, dest_account_no, dest_account_name FROM withdrawals
          WHERE merchant_id = $1 AND status = 'approved' AND net_satang = $2
+           AND COALESCE(decided_at, requested_at) <= $3::bigint
          ORDER BY id FOR UPDATE`,
-        [merchantId, parsed.amountSatang],
+        [merchantId, parsed.amountSatang, at + CLOCK_SLACK_MS],
       );
       const candidates = input.recipient
         ? approved.filter((row) =>
@@ -247,11 +255,12 @@ function recordBankEvent(merchantId: number, receiverId: number, input: BankEven
     const { rows } = await client.query<DepositRow & SenderIdentityRow>(
       `SELECT d.*, u.first_name, u.last_name, u.bank AS user_bank, u.account_no, u.sender_alias
        FROM deposits d JOIN users u ON u.id = d.user_id
-       WHERE d.merchant_id = $1 AND d.receiver_id = $2 AND d.status = 'pending'
-         AND d.amount_satang = $3 AND d.expires_at >= $4
-       ORDER BY d.id
+       WHERE d.merchant_id = $1 AND d.receiver_id = $2 AND d.status IN ('pending', 'expired')
+         AND d.amount_satang = $3
+         AND d.created_at <= $4::bigint + $5::bigint AND d.expires_at + $6::bigint >= $4::bigint
+       ORDER BY (d.expires_at >= $4::bigint) DESC, d.id
        FOR UPDATE OF d`,
-      [merchantId, receiverId, parsed.amountSatang, now],
+      [merchantId, receiverId, parsed.amountSatang, at, CLOCK_SLACK_MS, LATE_NOTICE_MS],
     );
 
     const bySender = input.sender
