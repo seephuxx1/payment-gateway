@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { PaymentSlip } from "@/features/slips/components/payment-slip";
-import { PrintButton } from "@/features/slips/components/print-button";
+import { SaveSlipButton } from "@/features/slips/components/save-slip-button";
 import { getSlipByToken } from "@/features/slips/services/slip.service";
 import { ThemeToggle } from "@/shared/ui/theme-toggle";
 
@@ -24,13 +24,13 @@ async function Content({ params }: SlipParams) {
   if (!slip) notFound();
   return (
     <main className="relative flex min-h-screen flex-1 items-start justify-center px-4 pt-16 pb-10 sm:py-16">
-      <div className="absolute top-4 right-4 z-10 print:hidden">
+      <div className="absolute top-4 right-4 z-10">
         <ThemeToggle />
       </div>
       <div className="w-full max-w-[420px]">
         <PaymentSlip id="slip-print" data={slip} />
-        <div className="mt-5 flex justify-center print:hidden">
-          <PrintButton />
+        <div className="mt-5 flex justify-center">
+          <SaveSlipButton data={slip} />
         </div>
       </div>
     </main>

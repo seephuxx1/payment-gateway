@@ -1,4 +1,6 @@
 import { HISTORY_ROW_LIMIT, SENDER_MATCH_BANKS } from "@/config/constants";
+import { slipVisible } from "@/features/slips/services/slip.service";
+import type { SlipMode } from "@/features/merchants/models/merchant.model";
 import {
   depositMatchBy,
   getActiveDeposit,
@@ -48,7 +50,12 @@ export function toReceiverInfo(receiver: {
   };
 }
 
-function buildHistory(deposits: DepositRow[], withdrawals: WithdrawalRow[], now: number): WalletHistoryItem[] {
+function buildHistory(
+  deposits: DepositRow[],
+  withdrawals: WithdrawalRow[],
+  now: number,
+  slip: { mode: SlipMode; shopSlug: string },
+): WalletHistoryItem[] {
   const items: WalletHistoryItem[] = [
     ...deposits.map((deposit): WalletHistoryItem => {
       const status = deposit.status === "pending" && deposit.expires_at < now ? "expired" : deposit.status;
@@ -60,6 +67,10 @@ function buildHistory(deposits: DepositRow[], withdrawals: WithdrawalRow[], now:
         sign: "+",
         amountSatang: deposit.amount_satang,
         createdAt: deposit.created_at,
+        slipHref:
+          deposit.status === "paid" && slipVisible(slip.mode, deposit.slip_issued_at)
+            ? `/s/${slip.shopSlug}/slip/${deposit.id}`
+            : null,
       };
     }),
     ...withdrawals.map((withdrawal): WalletHistoryItem => ({
@@ -117,7 +128,8 @@ export async function loadWallet(merchant: MerchantRow, user: UserRow, showSimul
             receiver: activeReceiver,
           }
         : null,
-    history: buildHistory(deposits, withdrawals, Date.now()),
+    history: buildHistory(deposits, withdrawals, Date.now(), { mode: merchant.slip_mode, shopSlug: merchant.slug }),
+    slipEnabled: merchant.slip_mode !== "off",
     showSimulate,
     lastPaidDepositId: latestPaid?.id ?? null,
     withdrawEnabled: merchant.withdraw_enabled,

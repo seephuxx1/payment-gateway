@@ -12,6 +12,8 @@ import {
   getLatestPaidDeposit,
   validateDepositAmount,
 } from "@/features/deposits";
+import { getSlipForCustomer } from "@/features/slips/services/slip.service";
+import { MAX_MEMO_LENGTH, readMemo } from "@/features/deposits/validators/deposit.validator";
 import { getReceiverById } from "@/features/receivers/services/receiver.service";
 import { getUser } from "@/features/users";
 import { cancelWithdrawal, requestWithdrawal, WITHDRAWAL_ERROR_MESSAGE } from "@/features/withdrawals";
@@ -26,7 +28,11 @@ import type {
   WithdrawActionResult,
 } from "../responses/wallet.response";
 
-export async function createMyDeposit(amountBaht: number, receiverId?: number): Promise<CreateDepositActionResult> {
+export async function createMyDeposit(
+  amountBaht: number,
+  receiverId?: number,
+  memo?: string,
+): Promise<CreateDepositActionResult> {
   const { user, merchant } = await requireCustomer();
   if (user.blocked_at) return { ok: false, error: "บัญชีนี้ถูกระงับการทำรายการ กรุณาติดต่อร้าน" };
 
@@ -44,10 +50,14 @@ export async function createMyDeposit(amountBaht: number, receiverId?: number): 
     };
   }
 
+  const note = readMemo(memo);
+  if (note === "invalid") return { ok: false, error: `บันทึกช่วยจำต้องไม่เกิน ${MAX_MEMO_LENGTH} ตัวอักษร` };
+
   const result = await createDeposit(merchant.id, user.id, validation.baseSatang, {
     externalRef: null,
     callbackUrl: null,
     receiverId: receiverId ?? null,
+    memo: note,
   });
   if (!result.ok) {
     return {
@@ -77,7 +87,8 @@ export async function pollMyDeposit(depositId: number): Promise<PollDepositActio
   const deposit = await getDeposit(merchant.id, depositId);
   if (!deposit || deposit.user_id !== customer.id) return { ok: false };
   const user = await getUser(merchant.id, customer.id);
-  return { ok: true, status: deposit.status, balanceSatang: user?.balance_satang ?? 0 };
+  const slip = deposit.status === "paid" ? await getSlipForCustomer(merchant.id, customer.id, deposit.id) : null;
+  return { ok: true, status: deposit.status, balanceSatang: user?.balance_satang ?? 0, slip };
 }
 
 export async function cancelMyDeposit(depositId: number): Promise<CancelDepositActionResult> {
@@ -127,10 +138,13 @@ export async function pollMyTopup(): Promise<PollTopupActionResult> {
     getLatestPaidDeposit(merchant.id, customer.id),
   ]);
   if (!user) return { ok: false };
+  const slip = latest ? await getSlipForCustomer(merchant.id, customer.id, latest.id) : null;
   return {
     ok: true,
     balanceSatang: user.balance_satang,
-    latest: latest ? { id: latest.id, amountSatang: latest.amount_satang, paidAt: latest.paid_at ?? Date.now() } : null,
+    latest: latest
+      ? { id: latest.id, amountSatang: latest.amount_satang, paidAt: latest.paid_at ?? Date.now(), slip }
+      : null,
   };
 }
 

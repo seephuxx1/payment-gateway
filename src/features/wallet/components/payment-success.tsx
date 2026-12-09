@@ -1,6 +1,10 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { PaymentSlip } from "@/features/slips/components/payment-slip";
+import { SaveSlipButton } from "@/features/slips/components/save-slip-button";
+import type { SlipData } from "@/features/slips/models/slip.model";
+import { copyText } from "@/shared/utils/clipboard";
 import { formatBaht, formatDateTime } from "@/shared/utils/money";
 
 interface PaymentSuccessProps {
@@ -13,6 +17,8 @@ interface PaymentSuccessProps {
   title?: string;
   autoCloseText?: string;
   doneLabel?: string;
+  /** When the shop issues slips, the receipt for this payment replaces the plain summary. */
+  slip?: SlipData | null;
 }
 
 function formatReference(depositId: number): string {
@@ -29,17 +35,53 @@ export function PaymentSuccess({
   title = "ชำระเงินสำเร็จ",
   autoCloseText = "กลับสู่หน้าฝากเงินอัตโนมัติ",
   doneLabel = "กลับทันที",
+  slip = null,
 }: PaymentSuccessProps) {
   const onDoneRef = useRef(onDone);
+  const [linkCopied, setLinkCopied] = useState(false);
 
   useEffect(() => {
     onDoneRef.current = onDone;
   }, [onDone]);
 
+  // With a slip on screen the customer needs time to look at it and save it, so it stays until they close it.
+  const hasSlip = slip !== null;
   useEffect(() => {
+    if (hasSlip) return;
     const timer = setTimeout(() => onDoneRef.current(), autoCloseSeconds * 1000);
     return () => clearTimeout(timer);
-  }, [autoCloseSeconds]);
+  }, [autoCloseSeconds, hasSlip]);
+
+  if (slip) {
+    return (
+      <div role="status" aria-live="polite" className="space-y-4 p-4">
+        <PaymentSlip id="slip-print" data={slip} />
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          <SaveSlipButton data={slip} primary />
+          {slip.token && (
+            <button
+              type="button"
+              onClick={async () => {
+                if (!(await copyText(`${window.location.origin}/slip/${slip.token}`))) return;
+                setLinkCopied(true);
+                setTimeout(() => setLinkCopied(false), 1500);
+              }}
+              className="inline-flex h-9 items-center rounded-xl border border-black/10 px-3 text-xs font-medium text-black/65 transition hover:border-black/25 hover:text-ink"
+            >
+              {linkCopied ? "คัดลอกลิงก์แล้ว ✓" : "คัดลอกลิงก์สลิป"}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onDone}
+            className="inline-flex h-9 items-center rounded-xl bg-ink px-4 text-xs font-medium text-white transition hover:opacity-90"
+          >
+            {doneLabel}
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="relative overflow-hidden" role="status" aria-live="polite">

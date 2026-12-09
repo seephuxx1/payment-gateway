@@ -24,6 +24,10 @@ ALTER TABLE merchants ADD COLUMN IF NOT EXISTS withdraw_fee_bps INT NOT NULL DEF
 ALTER TABLE merchants ADD COLUMN IF NOT EXISTS withdraw_fee_fixed_satang INT NOT NULL DEFAULT 0;
 ALTER TABLE merchants ADD COLUMN IF NOT EXISTS min_withdraw_satang BIGINT NOT NULL DEFAULT 10000;
 ALTER TABLE merchants ADD COLUMN IF NOT EXISTS max_withdraw_satang BIGINT NOT NULL DEFAULT 5000000;
+-- Payment slips: 'auto' (made when money is received), 'manual' (staff issue them), 'off' (none).
+ALTER TABLE merchants ADD COLUMN IF NOT EXISTS slip_mode TEXT NOT NULL DEFAULT 'auto';
+ALTER TABLE deposits ADD COLUMN IF NOT EXISTS memo TEXT;
+ALTER TABLE deposits ADD COLUMN IF NOT EXISTS slip_issued_at BIGINT;
 
 DO $$
 BEGIN

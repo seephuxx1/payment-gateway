@@ -19,8 +19,13 @@ export async function SlipsView() {
     <>
       <PageTitle
         title="สลิปการชำระเงิน"
-        subtitle="ออกแบบและดูตัวอย่างสลิปของร้าน กรอกข้อมูลการโอนแล้วดูผลทันที พิมพ์หรือบันทึกเป็น PDF ได้"
+        subtitle="ดูตัวอย่างหน้าตาสลิปของร้าน ใช้ได้ทั้งโหมดอัตโนมัติและสร้างเอง สลิปจริงของแต่ละรายการอยู่ที่หน้ารายละเอียดธุรกรรม"
       />
+      {access.merchant.slip_mode === "off" && (
+        <p className="mb-6 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800 ring-1 ring-amber-600/20 ring-inset">
+          ตอนนี้ร้านตั้งเป็น “ไม่ต้องสร้างสลิป” ลูกค้าจะไม่เห็นสลิป เปลี่ยนได้ที่หน้าตั้งค่า
+        </p>
+      )}
       <SlipStudio
         shopName={access.merchant.name}
         banks={BANKS.filter((bank) => bank.code !== "OTHER").map((bank) => ({ code: bank.code, name: bank.name }))}

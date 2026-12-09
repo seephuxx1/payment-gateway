@@ -7,6 +7,7 @@ import { DEPOSIT_TTL_MS } from "@/config/constants";
 import { bankName } from "@/features/banks";
 import { btnGhost, btnPrimary, errorCls, inputCls, labelCls, noticeCls, warnCls } from "@/shared/ui/styles";
 import { formatBaht } from "@/shared/utils/money";
+import type { SlipData } from "@/features/slips/models/slip.model";
 import { PaymentSuccess } from "./payment-success";
 import { WalletShell } from "./wallet-shell";
 import { cancelMyDeposit, createMyDeposit, pollMyDeposit, simulateMyTransfer } from "../actions/wallet.actions";
@@ -25,6 +26,7 @@ export function WalletFlow({
   history,
   showSimulate,
   withdrawEnabled,
+  slipEnabled,
   modeSwitch,
 }: WalletFlowProps) {
   const router = useRouter();
@@ -42,6 +44,8 @@ export function WalletFlow({
   const [copied, setCopied] = useState(false);
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [paidAt, setPaidAt] = useState(0);
+  const [memo, setMemo] = useState("");
+  const [slip, setSlip] = useState<SlipData | null>(null);
 
   useEffect(() => {
     if (step !== "pay" || !deposit) return;
@@ -51,6 +55,7 @@ export function WalletFlow({
       if (stopped || !r.ok) return;
       setLiveBalance(r.balanceSatang);
       if (r.status === "paid") {
+        setSlip(r.slip);
         setPaidAt(Date.now());
         setStep("done");
       } else if (r.status === "expired") setStep("expired");
@@ -86,7 +91,7 @@ export function WalletFlow({
     setError(null);
     setNotice(null);
     startTransition(async () => {
-      const r = await createMyDeposit(Number(amount), receiverId);
+      const r = await createMyDeposit(Number(amount), receiverId, memo);
       if (!r.ok) return setError(r.error);
       setDeposit(r.deposit);
       setNow(0);
@@ -128,6 +133,8 @@ export function WalletFlow({
     setError(null);
     setNotice(null);
     setDeposit(null);
+    setMemo("");
+    setSlip(null);
     setStep("amount");
   }
 
@@ -210,6 +217,21 @@ export function WalletFlow({
               </div>
               <p className="mt-2.5 text-xs text-black/40">ขั้นต่ำ ฿10 · สูงสุด ฿50,000</p>
             </div>
+            {slipEnabled && (
+              <div>
+                <label htmlFor="memo" className={labelCls}>
+                  บันทึกช่วยจำบนสลิป <span className="font-normal text-black/35">(ไม่บังคับ)</span>
+                </label>
+                <input
+                  id="memo"
+                  value={memo}
+                  maxLength={60}
+                  onChange={(e) => setMemo(e.target.value)}
+                  placeholder="เช่น ค่าสินค้า"
+                  className={inputCls}
+                />
+              </div>
+            )}
             <button type="submit" disabled={pending || receivers.length === 0} className={btnPrimary}>
               {pending ? "กำลังสร้างรายการ…" : "ไปหน้าโอนเงิน"}
             </button>
@@ -332,6 +354,7 @@ export function WalletFlow({
             balanceSatang={balance}
             depositId={deposit.id}
             paidAt={paidAt}
+            slip={slip}
             autoCloseSeconds={SUCCESS_AUTO_CLOSE_SECONDS}
             onDone={again}
           />

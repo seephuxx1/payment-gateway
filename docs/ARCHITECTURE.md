@@ -31,7 +31,7 @@ Inside `src/features/<name>/`:
 
 Features: `auth`, `merchants`, `api-keys`, `platform`, `team`, `audit`, `receivers`, `settings`, `users`, `customers`,
 `deposits`, `withdrawals`, `bank-events`, `review`, `line` (bank-chat reader), `webhooks`, `accounting`, `payments`,
-`checkout`, `wallet`, `api-docs`, `banks`, `admin` (shell and dashboard).
+`checkout`, `wallet`, `slips`, `api-docs`, `banks`, `admin` (shell and dashboard).
 
 Rules of thumb: a route handler or action never contains SQL; a service never reads cookies or headers; UI never imports a
 service from another feature's `services/` when a public `index.ts` export exists.
@@ -55,6 +55,15 @@ service from another feature's `services/` when a public `index.ts` export exist
 - Withdrawals hold the balance at request time and refund on reject/cancel; parallel requests never overdraw.
 - Catch-up after downtime resumes from the newest handled message (`receiver_connections.processed_until`), so wiping history
   can never make old messages credit again.
+
+## Payment slips
+
+Every paid deposit can have a slip (our own design, never imitating a bank's). Each shop picks a mode in settings
+(`merchants.slip_mode`): `auto` (default: shown to the customer the moment money lands and in their history), `manual` (staff
+press "issue slip" on the transaction; `deposits.slip_issued_at`), or `off`. The rules live in
+`features/slips/services/slip.service.ts` (`slipVisible`); customers' pages, the public `/slip/<token>` link and the staff view
+all go through it. A customer may add an optional note when starting a deposit (`deposits.memo`, also accepted by the API as
+`memo`). Slips typed into the design studio are always watermarked as samples.
 
 ## Multi-tenancy
 

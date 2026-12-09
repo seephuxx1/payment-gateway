@@ -5,6 +5,7 @@ export interface CreateDepositBody {
   callbackUrl?: unknown;
   returnUrl?: unknown;
   receiverId?: unknown;
+  memo?: unknown;
 }
 
 export interface CreateDepositOptions {
@@ -12,4 +13,5 @@ export interface CreateDepositOptions {
   callbackUrl: string | null;
   returnUrl?: string | null;
   receiverId?: number | null;
+  memo?: string | null;
 }

@@ -139,6 +139,11 @@ export const ENDPOINTS: EndpointDoc[] = [
         text: "URL (http หรือ https) ที่ให้ระบบแจ้งเมื่อชำระสำเร็จ ต้องเป็นที่อยู่สาธารณะ ระบบไม่เรียก localhost หรือเครือข่ายภายใน และไม่รับ URL ที่ฝัง user:password ดูหัวข้อ Webhook ถ้าส่ง externalRef ซ้ำ ระบบคืนรายการเดิมและไม่เปลี่ยน callbackUrl ที่เคยบันทึกไว้ (นอกจากนี้ endpoint ที่ตั้งในหน้า Webhook ของหลังบ้านก็ได้รับ event เดียวกัน)",
       },
       {
+        name: "memo",
+        type: "string",
+        text: "บันทึกช่วยจำที่พิมพ์บนสลิป ไม่เกิน 60 ตัวอักษร ไม่ส่งก็ได้ (ถ้าไม่ส่งแต่มี externalRef สลิปจะแสดง “อ้างอิง <externalRef>”) ใช้เมื่อร้านเปิดสลิปไว้",
+      },
+      {
         name: "returnUrl",
         type: "string",
         text: "URL ที่ให้ปุ่ม “กลับไปยังร้านค้า” ในหน้าชำระเงินสำเร็จพาลูกค้ากลับ (http หรือ https)",
@@ -440,7 +445,7 @@ export const ERRORS: [string, string, string][] = [
   ["400", "invalid_amount / amount_out_of_range", "ยอดไม่ใช่จำนวนเต็มบาท หรืออยู่นอกช่วง 10 ถึง 50,000"],
   [
     "400",
-    "invalid_external_ref / invalid_callback_url / invalid_return_url / invalid_receiver_id",
+    "invalid_external_ref / invalid_callback_url / invalid_return_url / invalid_receiver_id / invalid_memo",
     "รูปแบบ externalRef, callbackUrl (ต้องเป็นที่อยู่สาธารณะ), returnUrl หรือ receiverId ไม่ถูกต้อง",
   ],
   ["404", "user_not_found / not_found", "ไม่พบผู้ใช้ รายการฝาก หรือคำขอถอน"],

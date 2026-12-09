@@ -104,12 +104,22 @@ export function WalletShell({
                     {h.title} · {formatDateTime(h.createdAt)}
                   </div>
                 </div>
-                <span
-                  className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ${CHIP[h.tone].chip}`}
-                >
-                  <span className={`h-1.5 w-1.5 rounded-full ${CHIP[h.tone].dot}`} />
-                  {h.label}
-                </span>
+                <div className="flex items-center gap-2.5">
+                  {h.slipHref && (
+                    <Link
+                      href={h.slipHref}
+                      className="text-xs text-black/50 underline underline-offset-4 hover:text-ink"
+                    >
+                      สลิป
+                    </Link>
+                  )}
+                  <span
+                    className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ring-inset ${CHIP[h.tone].chip}`}
+                  >
+                    <span className={`h-1.5 w-1.5 rounded-full ${CHIP[h.tone].dot}`} />
+                    {h.label}
+                  </span>
+                </div>
               </li>
             ))}
           </ul>

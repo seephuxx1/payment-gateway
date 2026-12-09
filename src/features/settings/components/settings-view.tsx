@@ -1,5 +1,10 @@
 import { requireAccess } from "@/features/auth/services/merchant-session.service";
-import { PasswordForm, ShopNameForm, WithdrawSettingsForm } from "@/features/settings/components/shop-account-forms";
+import {
+  PasswordForm,
+  ShopNameForm,
+  SlipModeForm,
+  WithdrawSettingsForm,
+} from "@/features/settings/components/shop-account-forms";
 import { Card, PageTitle } from "@/shared/ui/panel";
 
 export async function SettingsView() {
@@ -45,6 +50,12 @@ export async function SettingsView() {
           </dl>
           <PasswordForm />
         </Card>
+
+        {access.can("settings.manage") && (
+          <Card title="สลิปการชำระเงิน" className="lg:col-span-2">
+            <SlipModeForm mode={merchant.slip_mode} />
+          </Card>
+        )}
 
         {access.can("settings.manage") && (
           <Card title="การถอนเครดิตของลูกค้า" className="lg:col-span-2">

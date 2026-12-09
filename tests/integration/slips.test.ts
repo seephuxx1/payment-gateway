@@ -70,6 +70,54 @@ test("another shop cannot fetch a slip by deposit id", async () => {
   assert.equal(await slips.getSlipForDeposit(other.id, id), null);
 });
 
+test("slip modes: auto shows every paid slip, manual only issued ones, off none", async () => {
+  const id = await deposit("paid", "modetoken0123456789");
+  const setMode = (mode: string) => query("UPDATE merchants SET slip_mode = $2 WHERE id = $1", [shop.id, mode]);
+  const asCustomer = () => slips.getSlipForCustomer(shop.id, userId, id);
+  const byLink = () => slips.getSlipByToken("modetoken0123456789");
+
+  await setMode("auto");
+  assert.ok(await asCustomer());
+  assert.ok(await byLink());
+
+  await setMode("manual");
+  assert.equal(await asCustomer(), null, "not issued yet");
+  assert.equal(await byLink(), null);
+  assert.deepEqual(await slips.issueSlip(shop.id, id, "ค่าสินค้า"), { ok: true });
+  const issued = await asCustomer();
+  assert.ok(issued);
+  assert.equal(issued.memo, "ค่าสินค้า");
+  assert.ok(await byLink());
+  await slips.revokeSlip(shop.id, id);
+  assert.equal(await asCustomer(), null, "withdrawn again");
+
+  await setMode("off");
+  assert.equal(await asCustomer(), null);
+  assert.equal(await byLink(), null);
+  assert.deepEqual(await slips.issueSlip(shop.id, id, null), { ok: false, error: "wrong_mode" });
+  assert.equal((await slips.getStaffSlip(shop.id, id))?.visibleToCustomer, false);
+  await setMode("auto");
+});
+
+test("a customer only gets their own slip, and every paid deposit gets a link token on demand", async () => {
+  const { registerUser } = await import("@/features/users");
+  const stranger = await registerUser(shop.id, {
+    firstName: "คนอื่น",
+    lastName: "ทดสอบ",
+    bank: "KTB",
+    accountNo: "9998887776",
+  });
+  assert.ok(stranger.ok);
+  const id = await deposit("paid", "owntoken0123456789");
+  assert.equal(await slips.getSlipForCustomer(shop.id, stranger.user.id, id), null);
+
+  // A deposit made without a checkout token (e.g. a direct transfer) still gets one when its slip is first built.
+  await query("UPDATE deposits SET checkout_token = NULL WHERE id = $1", [id]);
+  const slip = await slips.getSlipForCustomer(shop.id, userId, id);
+  assert.ok(slip && slip.token.length >= 10);
+  assert.ok(await slips.getSlipByToken(slip.token));
+});
+
 test("the verification code is bound to the amount and time", async () => {
   const base = { merchantId: 1, depositId: 5, amountSatang: 100_000, paidAt: 1_700_000_000_000 };
   const code = slips.verifyCodeFor(base);

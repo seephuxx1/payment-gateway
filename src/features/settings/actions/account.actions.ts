@@ -5,7 +5,11 @@ import { ROUTES } from "@/config/constants";
 import { recordAudit } from "@/features/audit";
 import type { ActionState } from "@/features/auth/responses/auth.response";
 import { requireAccess } from "@/features/auth/services/merchant-session.service";
-import { updateMerchantName, updateMerchantWithdrawSettings } from "@/features/merchants/services/merchant.service";
+import {
+  updateMerchantName,
+  updateMerchantSlipMode,
+  updateMerchantWithdrawSettings,
+} from "@/features/merchants/services/merchant.service";
 import { validateChangePassword, validateShopName } from "@/features/merchants/validators/merchant.validator";
 import { changeOwnPassword } from "@/features/team/services/member.service";
 
@@ -48,6 +52,24 @@ export async function changePassword(_previous: ActionState, formData: FormData)
 }
 
 const bahtToSatang = (value: FormDataEntryValue | null) => Math.max(0, Math.round((Number(value ?? 0) || 0) * 100));
+
+const SLIP_MODES_ALLOWED = ["auto", "manual", "off"] as const;
+
+export async function updateSlipMode(_previous: ActionState, formData: FormData): Promise<ActionState> {
+  const access = await requireAccess("settings.manage");
+  const mode = String(formData.get("mode") ?? "");
+  if (!(SLIP_MODES_ALLOWED as readonly string[]).includes(mode)) return { error: "เลือกรูปแบบการออกสลิป" };
+  await updateMerchantSlipMode(access.merchant.id, mode as (typeof SLIP_MODES_ALLOWED)[number]);
+  await recordAudit({
+    merchantId: access.merchant.id,
+    actor: access.actor,
+    action: "settings.slip",
+    summary: `ตั้งค่าการออกสลิปเป็น “${mode === "auto" ? "สร้างอัตโนมัติ" : mode === "manual" ? "สร้างเอง" : "ไม่ต้องสร้าง"}”`,
+  });
+  revalidatePath(ROUTES.adminSettings);
+  revalidatePath(ROUTES.adminSlips);
+  return { ok: true };
+}
 
 export async function updateWithdrawSettings(_previous: ActionState, formData: FormData): Promise<ActionState> {
   const access = await requireAccess("settings.manage");

@@ -21,6 +21,8 @@ export interface WalletHistoryItem {
   sign: "+" | "-";
   amountSatang: number;
   createdAt: number;
+  /** Link to the payment slip, when the shop shows one for this payment. */
+  slipHref?: string | null;
 }
 
 export interface ReceiverInfo {
@@ -48,5 +50,7 @@ export interface WalletFlowProps {
   showSimulate: boolean;
   lastPaidDepositId: number | null;
   withdrawEnabled: boolean;
+  /** The shop issues payment slips, so the memo field is offered. */
+  slipEnabled: boolean;
   modeSwitch?: ReactNode;
 }

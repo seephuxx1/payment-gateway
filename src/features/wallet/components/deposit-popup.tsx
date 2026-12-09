@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
+import type { SlipData } from "@/features/slips/models/slip.model";
 import { PaymentSuccess } from "./payment-success";
 
 interface DepositPopupProps {
@@ -10,6 +11,7 @@ interface DepositPopupProps {
   depositId: number;
   paidAt: number;
   autoCloseSeconds: number;
+  slip?: SlipData | null;
   onClose: () => void;
 }
 
@@ -19,6 +21,7 @@ export function DepositPopup({
   depositId,
   paidAt,
   autoCloseSeconds,
+  slip = null,
   onClose,
 }: DepositPopupProps) {
   useEffect(() => {
@@ -45,7 +48,11 @@ export function DepositPopup({
         onClick={onClose}
         className="absolute inset-0 cursor-default bg-black/40 backdrop-blur-sm"
       />
-      <div className="rise relative w-full max-w-sm overflow-hidden rounded-3xl bg-white shadow-lift ring-1 ring-black/[0.06]">
+      <div
+        className={`rise relative max-h-full w-full max-w-sm overflow-y-auto ${
+          slip ? "" : "overflow-hidden rounded-3xl bg-white shadow-lift ring-1 ring-black/[0.06]"
+        }`}
+      >
         <PaymentSuccess
           title="ได้รับเงินแล้ว"
           autoCloseText="ปิดอัตโนมัติ"
@@ -55,6 +62,7 @@ export function DepositPopup({
           depositId={depositId}
           paidAt={paidAt}
           autoCloseSeconds={autoCloseSeconds}
+          slip={slip}
           onDone={onClose}
         />
       </div>

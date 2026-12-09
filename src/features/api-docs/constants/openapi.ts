@@ -210,6 +210,7 @@ export function buildOpenApi(serverUrl: string) {
                     callbackUrl: { type: "string", format: "uri", example: "https://shop.example.com/hooks/pay" },
                     returnUrl: { type: "string", format: "uri", description: "ปุ่มกลับร้านในหน้าชำระเงิน" },
                     receiverId: { type: "integer", description: "เลือกบัญชีรับเงิน (ไม่ส่ง = บัญชีหลัก)" },
+                    memo: { type: "string", maxLength: 60, description: "บันทึกช่วยจำที่พิมพ์บนสลิป (ไม่บังคับ)" },
                   },
                 },
               },
@@ -219,7 +220,9 @@ export function buildOpenApi(serverUrl: string) {
             "201": ok("สร้างรายการใหม่", "DepositCreated"),
             "401": unauthorized,
             "200": ok("พบรายการเดิมจาก externalRef", "DepositCreated"),
-            "400": errorResponse("invalid_amount, amount_out_of_range, invalid_external_ref, invalid_callback_url"),
+            "400": errorResponse(
+              "invalid_amount, amount_out_of_range, invalid_external_ref, invalid_callback_url, invalid_memo",
+            ),
             "404": errorResponse("user_not_found"),
             "403": errorResponse("customer_blocked, insufficient_scope, merchant_pending"),
             "409": errorResponse("receiver_not_configured, external_ref_conflict"),

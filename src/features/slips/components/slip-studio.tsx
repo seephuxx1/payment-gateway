@@ -1,9 +1,10 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { btnGhost, inputCls, labelCls } from "@/shared/ui/styles";
+import { inputCls, labelCls } from "@/shared/ui/styles";
 import { SLIP_ACCENTS, type SlipAccent, type SlipData } from "../models/slip.model";
 import { PaymentSlip } from "./payment-slip";
+import { SaveSlipButton } from "./save-slip-button";
 
 export interface BankOption {
   code: string;
@@ -75,6 +76,7 @@ export function SlipStudio({
       from: { name: fromName, bank: fromBank, accountNo: fromAccount },
       to: { name: toName, bank: toBank, accountNo: toAccount },
       verifyCode: sampleCode(amountSatang, paidAt, reference, fromAccount, toAccount),
+      token: "",
     }),
     [
       shopName,
@@ -113,7 +115,7 @@ export function SlipStudio({
 
   return (
     <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_420px]">
-      <div className="space-y-6 print:hidden">
+      <div className="space-y-6">
         {recents.length > 0 && (
           <div>
             <label htmlFor="recent" className={labelCls}>
@@ -313,18 +315,16 @@ export function SlipStudio({
       </div>
 
       <div className="lg:sticky lg:top-24 lg:self-start">
-        <div className="mb-3 flex items-center justify-between gap-3 print:hidden">
+        <div className="mb-3 flex items-center justify-between gap-3 ">
           <h2 className="text-sm font-semibold">ตัวอย่างสลิป</h2>
-          <button type="button" onClick={() => window.print()} className={`${btnGhost} h-9 px-3 text-xs`}>
-            พิมพ์ / บันทึกเป็น PDF
-          </button>
+          <SaveSlipButton data={data} accent={accent} sample />
         </div>
-        <div className="rounded-3xl bg-black/[0.04] p-4 sm:p-6 print:bg-transparent print:p-0">
+        <div className="rounded-3xl bg-black/[0.04] p-4 sm:p-6">
           <PaymentSlip id="slip-print" data={data} accent={accent} sample />
         </div>
-        <p className="mt-3 text-xs leading-relaxed text-black/40 print:hidden">
+        <p className="mt-3 text-xs leading-relaxed text-black/40 ">
           สลิปที่สร้างจากข้อมูลที่กรอกเองจะมีลายน้ำ &ldquo;ตัวอย่าง&rdquo; เสมอ ใช้ดูรูปแบบเท่านั้น ส่วนสลิปของรายการที่ชำระจริง
-          ดูได้ที่หน้ารายละเอียดธุรกรรม
+          ดูและบันทึกรูปได้ที่หน้ารายละเอียดธุรกรรม
         </p>
       </div>
     </div>
