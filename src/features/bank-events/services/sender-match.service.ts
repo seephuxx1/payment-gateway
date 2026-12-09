@@ -1,4 +1,5 @@
 import { BANKS } from "@/features/banks/constants/banks.constants";
+import { hasThai, soundsLike } from "./name-sound";
 import type { BankSender } from "../requests/bank-webhook.request";
 
 const TITLE_PATTERN = /^(นางสาว|น\.ส\.|นส\.|นาย|นาง|ด\.ช\.|ด\.ญ\.|mr\.?|mrs\.?|miss|ms\.?)/i;
@@ -9,6 +10,8 @@ export interface SenderIdentity {
   lastName: string;
   bank: string;
   accountNo: string;
+  /** Latin spelling of the name as the bank prints it, learned from an earlier confirmed transfer. */
+  senderAlias?: string | null;
 }
 
 function squash(value: string): string {
@@ -63,13 +66,26 @@ function resolveBankCode(value: string): string {
   return hit?.code ?? compact;
 }
 
-const THAI_CHARACTER = /[\u0E00-\u0E7F]/;
+function splitFull(full: string): { firstName: string; lastName: string } {
+  const [firstName = "", ...rest] = stripTitle(full).split(/\s+/);
+  return { firstName, lastName: rest.join(" ") };
+}
 
-function nameVerdict(identity: SenderIdentity, senderName: string): "match" | "mismatch" | "unknown" {
-  const identityIsThai = THAI_CHARACTER.test(`${identity.firstName}${identity.lastName}`);
-  const senderIsThai = THAI_CHARACTER.test(senderName);
-  if (identityIsThai !== senderIsThai) return "unknown";
-  return namesMatch(identity, senderName) ? "match" : "mismatch";
+type NameVerdict = "match" | "mismatch" | "unknown" | "sounds_alike";
+
+function nameVerdict(identity: SenderIdentity, senderName: string): NameVerdict {
+  const identityIsThai = hasThai(`${identity.firstName}${identity.lastName}`);
+  if (identityIsThai === hasThai(senderName)) return namesMatch(identity, senderName) ? "match" : "mismatch";
+
+  if (identity.senderAlias) {
+    const alias = splitFull(identity.senderAlias);
+    if (hasThai(identity.senderAlias) === hasThai(senderName)) {
+      return namesMatch({ ...identity, ...alias }, senderName) ? "match" : "mismatch";
+    }
+  }
+  if (identityIsThai && soundsLike(identity.firstName, identity.lastName, stripTitle(senderName)))
+    return "sounds_alike";
+  return "unknown";
 }
 
 export function senderMatches(identity: SenderIdentity, sender: BankSender): boolean {
@@ -83,6 +99,15 @@ export function senderMatches(identity: SenderIdentity, sender: BankSender): boo
   const hasBank = Boolean(sender.bank) && identity.bank !== "OTHER";
   if (hasBank && resolveBankCode(identity.bank) !== resolveBankCode(sender.bank!)) return false;
 
+  // Different scripts and no learned alias: lean on the account tail, with the sound of the name as a tie-breaker.
   if (verdict === "unknown") return tail.length >= 4 && hasBank;
   return hasTail || hasBank;
+}
+
+/** The Latin spelling worth remembering after a confirmed transfer, or null when there is nothing new to learn. */
+export function aliasToLearn(identity: SenderIdentity, senderName: string): string | null {
+  if (identity.senderAlias) return null;
+  const name = stripTitle(senderName);
+  if (!name || hasThai(name) || !hasThai(`${identity.firstName}${identity.lastName}`)) return null;
+  return name.slice(0, 80);
 }

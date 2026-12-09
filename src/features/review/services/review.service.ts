@@ -1,3 +1,4 @@
+import { aliasToLearn } from "@/features/bank-events/services/sender-match.service";
 import { MONEY_LOCK_ID } from "@/config/constants";
 import { recordAudit, type AuditActor } from "@/features/audit";
 import type { BankEventRow } from "@/features/bank-events/models/bank-event.model";
@@ -102,6 +103,23 @@ export function creditEventToCustomer(
       ],
     );
     const depositId = created.rows[0].id;
+    // The admin confirmed who this transfer belongs to, so remember how the bank spells that customer's name.
+    const learned = aliasToLearn(
+      {
+        firstName: user.first_name,
+        lastName: user.last_name,
+        bank: user.bank,
+        accountNo: user.account_no,
+        senderAlias: user.sender_alias,
+      },
+      event.sender_name ?? "",
+    );
+    if (learned) {
+      await client.query("UPDATE users SET sender_alias = $1 WHERE id = $2 AND sender_alias IS NULL", [
+        learned,
+        userId,
+      ]);
+    }
     await client.query("UPDATE bank_events SET status = 'matched', note = 'manual', deposit_id = $2 WHERE id = $1", [
       eventId,
       depositId,

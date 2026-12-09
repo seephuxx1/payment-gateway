@@ -11,13 +11,14 @@ import type { BankEventStatus } from "../models/bank-event.model";
 import type { BankEventInput, BankSender } from "../requests/bank-webhook.request";
 import type { BankEventResult } from "../responses/bank-event.response";
 import { maskMatchesAccount, parseBankMessage } from "./bank-message-parser.service";
-import { senderMatches } from "./sender-match.service";
+import { aliasToLearn, senderMatches } from "./sender-match.service";
 
 interface SenderIdentityRow {
   first_name: string;
   last_name: string;
   user_bank: string;
   account_no: string;
+  sender_alias: string | null;
 }
 
 interface WithdrawalRow {
@@ -85,19 +86,55 @@ async function findDirectCreditUser(
     last_name: string;
     bank: string;
     account_no: string;
+    sender_alias: string | null;
   }>(
-    `SELECT id, first_name, last_name, bank, account_no FROM users
+    `SELECT id, first_name, last_name, bank, account_no, sender_alias FROM users
      WHERE merchant_id = $1 AND blocked_at IS NULL AND right(account_no, $2) = $3`,
     [merchantId, tail.length, tail],
   );
   const matches = rows.filter((row) =>
     senderMatches(
-      { firstName: row.first_name, lastName: row.last_name, bank: row.bank, accountNo: row.account_no },
+      {
+        firstName: row.first_name,
+        lastName: row.last_name,
+        bank: row.bank,
+        accountNo: row.account_no,
+        senderAlias: row.sender_alias,
+      },
       sender,
     ),
   );
   if (matches.length > 1) return "ambiguous";
-  return matches[0]?.id ?? null;
+  const match = matches[0];
+  if (match) await learnAlias(client, match, sender.name);
+  return match?.id ?? null;
+}
+
+/** Remembers how the bank spells a customer's name so later transfers can be checked by name too. */
+async function learnAlias(
+  client: PoolClient,
+  user: {
+    id: number;
+    first_name: string;
+    last_name: string;
+    bank: string;
+    account_no: string;
+    sender_alias: string | null;
+  },
+  senderName: string,
+): Promise<void> {
+  const alias = aliasToLearn(
+    {
+      firstName: user.first_name,
+      lastName: user.last_name,
+      bank: user.bank,
+      accountNo: user.account_no,
+      senderAlias: user.sender_alias,
+    },
+    senderName,
+  );
+  if (alias)
+    await client.query("UPDATE users SET sender_alias = $1 WHERE id = $2 AND sender_alias IS NULL", [alias, user.id]);
 }
 
 function describePerson(label: string, person?: BankSender): string {
@@ -129,14 +166,27 @@ function recordBankEvent(merchantId: number, receiverId: number, input: BankEven
     ): Promise<boolean> => {
       const inserted = await client.query(
         `INSERT INTO bank_events
-           (merchant_id, receiver_id, event_id, kind, amount_satang, raw_text, received_at, status, note, deposit_id)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+           (merchant_id, receiver_id, event_id, kind, amount_satang, raw_text, received_at, status, note, deposit_id,
+            sender_name)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
          ON CONFLICT (merchant_id, event_id) DO UPDATE
            SET kind = EXCLUDED.kind, amount_satang = EXCLUDED.amount_satang, raw_text = EXCLUDED.raw_text,
                status = EXCLUDED.status, note = EXCLUDED.note, deposit_id = EXCLUDED.deposit_id,
                receiver_id = EXCLUDED.receiver_id
            WHERE bank_events.status = 'unmatched'`,
-        [merchantId, receiverId, input.eventId, kind, amount, rawText, now, status, note, depositId],
+        [
+          merchantId,
+          receiverId,
+          input.eventId,
+          kind,
+          amount,
+          rawText,
+          now,
+          status,
+          note,
+          depositId,
+          input.sender?.name ?? null,
+        ],
       );
       return (inserted.rowCount ?? 0) > 0;
     };
@@ -195,7 +245,7 @@ function recordBankEvent(merchantId: number, receiverId: number, input: BankEven
     }
 
     const { rows } = await client.query<DepositRow & SenderIdentityRow>(
-      `SELECT d.*, u.first_name, u.last_name, u.bank AS user_bank, u.account_no
+      `SELECT d.*, u.first_name, u.last_name, u.bank AS user_bank, u.account_no, u.sender_alias
        FROM deposits d JOIN users u ON u.id = d.user_id
        WHERE d.merchant_id = $1 AND d.receiver_id = $2 AND d.status = 'pending'
          AND d.amount_satang = $3 AND d.expires_at >= $4
@@ -209,12 +259,32 @@ function recordBankEvent(merchantId: number, receiverId: number, input: BankEven
           (row) =>
             row.match_key !== null &&
             senderMatches(
-              { firstName: row.first_name, lastName: row.last_name, bank: row.user_bank, accountNo: row.account_no },
+              {
+                firstName: row.first_name,
+                lastName: row.last_name,
+                bank: row.user_bank,
+                accountNo: row.account_no,
+                senderAlias: row.sender_alias,
+              },
               input.sender!,
             ),
         )
       : undefined;
     const deposit = bySender ?? rows.find((row) => row.match_key === null);
+    if (bySender && input.sender) {
+      await learnAlias(
+        client,
+        {
+          id: bySender.user_id,
+          first_name: bySender.first_name,
+          last_name: bySender.last_name,
+          bank: bySender.user_bank,
+          account_no: bySender.account_no,
+          sender_alias: bySender.sender_alias,
+        },
+        input.sender.name,
+      );
+    }
 
     const fee = await client.query<{ fee_bps: number; fee_fixed_satang: number }>(
       "SELECT fee_bps, fee_fixed_satang FROM merchants WHERE id = $1",

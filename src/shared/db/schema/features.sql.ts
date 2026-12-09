@@ -179,4 +179,7 @@ CREATE INDEX IF NOT EXISTS webhook_deliveries_ref ON webhook_deliveries(ref_type
 ALTER TABLE merchant_api_keys ADD COLUMN IF NOT EXISTS scopes TEXT[] NOT NULL DEFAULT ARRAY[
   'users:read','users:write','deposits:read','deposits:write','withdrawals:read','withdrawals:write','bank:ingest'
 ];
+
+ALTER TABLE users ADD COLUMN IF NOT EXISTS sender_alias TEXT;
+ALTER TABLE bank_events ADD COLUMN IF NOT EXISTS sender_name TEXT;
 `;

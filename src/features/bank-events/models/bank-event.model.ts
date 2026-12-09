@@ -18,4 +18,5 @@ export interface BankEventRow {
   status: BankEventStatus;
   note: string | null;
   deposit_id: number | null;
+  sender_name?: string | null;
 }
