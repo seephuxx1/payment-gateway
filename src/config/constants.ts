@@ -82,4 +82,4 @@ export const shopRoutes = (slug: string) => ({
 });
 
 /** Public shop sign-up. Flip to true to reopen /admin/register and show the link on the login page. */
-export const MERCHANT_SIGNUP_OPEN = false;
+export const MERCHANT_SIGNUP_OPEN = true;
