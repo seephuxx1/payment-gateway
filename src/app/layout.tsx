@@ -22,9 +22,19 @@ export const metadata: Metadata = {
   description: "ระบบรับเงินอัตโนมัติ",
 };
 
+// Runs before first paint so the saved theme is applied without a flash. Dark is the default.
+const THEME_SCRIPT = `try{document.documentElement.dataset.theme=localStorage.getItem("theme")==="light"?"light":"dark"}catch(e){document.documentElement.dataset.theme="dark"}`;
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="th" className={`${geist.variable} ${notoSansThai.variable} ${geistMono.variable} h-full antialiased`}>
+    <html
+      lang="th"
+      suppressHydrationWarning
+      className={`${geist.variable} ${notoSansThai.variable} ${geistMono.variable} h-full antialiased`}
+    >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body className="min-h-full flex flex-col">{children}</body>
     </html>
   );

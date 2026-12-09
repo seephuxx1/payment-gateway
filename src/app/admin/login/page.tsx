@@ -1,9 +1,13 @@
 import { MerchantLoginForm } from "@/features/auth/components/merchant-login-form";
+import { ThemeToggle } from "@/shared/ui/theme-toggle";
 import { BrandMark } from "@/shared/ui/brand";
 
 export default function LoginPage() {
   return (
     <main className="relative flex flex-1 items-center justify-center overflow-hidden px-4 py-10">
+      <div className="absolute top-4 right-4 z-10">
+        <ThemeToggle />
+      </div>
       <div aria-hidden className="backdrop-grid pointer-events-none absolute inset-0" />
       <div className="rise relative w-full max-w-sm">
         <div className="rounded-3xl bg-white p-8 shadow-lift ring-1 ring-black/[0.06]">

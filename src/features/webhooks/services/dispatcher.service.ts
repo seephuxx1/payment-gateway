@@ -9,6 +9,7 @@ import {
   DELIVERY_TIMEOUT_MS,
 } from "../constants/events";
 import type { DeliveryRow } from "../models/webhook.model";
+import { postJson } from "./http-post";
 
 interface DispatcherGlobals {
   __webhookWorker?: boolean;
@@ -29,24 +30,22 @@ interface Outcome {
 
 async function send(delivery: DeliveryRow): Promise<Outcome> {
   try {
-    const response = await fetch(delivery.url, {
-      method: "POST",
-      headers: {
+    const response = await postJson(
+      delivery.url,
+      {
         "content-type": "application/json",
         "user-agent": "PaymentGateway-Webhook/1.0",
         "x-signature": signBody(delivery.payload, delivery.secret),
         "x-event": delivery.event,
         "x-delivery-id": String(delivery.id),
       },
-      body: delivery.payload,
-      redirect: "manual",
-      signal: AbortSignal.timeout(DELIVERY_TIMEOUT_MS),
-    });
-    const text = (await response.text().catch(() => "")).slice(0, DELIVERY_RESPONSE_LIMIT);
+      delivery.payload,
+      { timeoutMs: DELIVERY_TIMEOUT_MS, maxResponseBytes: DELIVERY_RESPONSE_LIMIT * 4 },
+    );
     return {
       ok: response.status >= 200 && response.status < 300,
       status: response.status,
-      response: text,
+      response: response.body.slice(0, DELIVERY_RESPONSE_LIMIT),
       error: null,
     };
   } catch (error) {

@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { shopRoutes } from "@/config/constants";
 import { AdminBackLink } from "@/features/auth/components/admin-back-link";
 import { BrandMark } from "./brand";
+import { ThemeToggle } from "./theme-toggle";
 
 interface CustomerShellProps {
   shop: { id: number; slug: string; name: string };
@@ -24,6 +25,7 @@ export function CustomerShell({ shop, children, headerRight }: CustomerShellProp
         </Link>
         <div className="flex items-center gap-3">
           <AdminBackLink merchantId={shop.id} />
+          <ThemeToggle />
           {headerRight}
         </div>
       </header>

@@ -13,7 +13,7 @@ export type ApiAuthResult = ({ ok: true } & ApiContext) | { ok: false; response:
 
 export async function authenticateRequest(request: Request, scope?: ApiScope): Promise<ApiAuthResult> {
   const header = request.headers.get("authorization") ?? "";
-  const token = header.startsWith("Bearer ") ? header.slice(7).trim() : "";
+  const token = /^Bearer\s+(\S+)\s*$/i.exec(header)?.[1] ?? "";
   const auth = token ? await authenticateApiKey(token) : null;
 
   if (!auth) return { ok: false, response: Response.json({ error: "unauthorized" }, { status: 401 }) };

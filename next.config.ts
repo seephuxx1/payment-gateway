@@ -11,6 +11,18 @@ const nextConfig: NextConfig = {
   experimental: {
     serverActions: { allowedOrigins: publicHosts },
   },
+  // API answers carry balances and payment state: never let a proxy or browser keep a copy.
+  async headers() {
+    return [
+      {
+        source: "/api/:path*",
+        headers: [
+          { key: "Cache-Control", value: "no-store" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+        ],
+      },
+    ];
+  },
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

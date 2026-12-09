@@ -1,4 +1,5 @@
 "use client";
+import { ThemeToggle } from "@/shared/ui/theme-toggle";
 
 import { copyText } from "@/shared/utils/clipboard";
 import { useEffect, useRef, useState } from "react";
@@ -75,6 +76,9 @@ export function CheckoutView({ data }: { data: CheckoutData }) {
 
   return (
     <main className="relative flex min-h-screen flex-1 items-start justify-center overflow-hidden px-4 py-10 sm:py-16">
+      <div className="absolute top-4 right-4 z-10">
+        <ThemeToggle />
+      </div>
       <div aria-hidden className="backdrop-grid pointer-events-none absolute inset-0" />
       <div className="rise relative w-full max-w-md space-y-4">
         <div className="flex items-center justify-center gap-2.5">

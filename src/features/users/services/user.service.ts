@@ -46,6 +46,18 @@ export async function findUserByUsername(merchantId: number, username: string): 
   return rows[0];
 }
 
+export async function findUserByAccount(
+  merchantId: number,
+  bank: string,
+  accountNo: string,
+): Promise<UserRow | undefined> {
+  const { rows } = await query<UserRow>(
+    "SELECT * FROM users WHERE merchant_id = $1 AND bank = $2 AND account_no = $3",
+    [merchantId, bank, accountNo],
+  );
+  return rows[0];
+}
+
 export async function getUser(merchantId: number, id: number): Promise<UserRow | undefined> {
   const { rows } = await query<UserRow>("SELECT * FROM users WHERE merchant_id = $1 AND id = $2", [merchantId, id]);
   return rows[0];

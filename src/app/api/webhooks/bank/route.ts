@@ -2,11 +2,18 @@ import { authenticateRequest, verifyWebhookSignature } from "@/features/auth/ser
 import { parseBankMessage, processBankEvent, validateBankWebhook } from "@/features/bank-events";
 import { getReceiverById, resolveReceiverForMask } from "@/features/receivers/services/receiver.service";
 
+const MAX_BODY_BYTES = 64 * 1024;
+
 export async function POST(request: Request) {
   const auth = await authenticateRequest(request, "bank:ingest");
   if (!auth.ok) return auth.response;
 
+  const declared = Number(request.headers.get("content-length"));
+  if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) {
+    return Response.json({ error: "payload_too_large" }, { status: 413 });
+  }
   const raw = await request.text();
+  if (raw.length > MAX_BODY_BYTES) return Response.json({ error: "payload_too_large" }, { status: 413 });
   if (!verifyWebhookSignature(raw, request.headers.get("x-signature"), auth.merchant.webhook_secret)) {
     return Response.json({ error: "bad_signature" }, { status: 401 });
   }

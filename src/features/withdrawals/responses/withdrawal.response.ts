@@ -19,6 +19,7 @@ export function toWithdrawalResponse(w: WithdrawalRow) {
 
 const STATUS_BY_ERROR: Record<string, number> = {
   not_found: 404,
+  external_ref_conflict: 409,
   customer_blocked: 403,
   disabled: 409,
   invalid_state: 409,

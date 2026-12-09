@@ -10,6 +10,7 @@ export interface BankWebhookBody {
   sender?: unknown;
   recipient?: unknown;
   receiverId?: unknown;
+  occurredAt?: unknown;
 }
 
 export interface BankEventInput {

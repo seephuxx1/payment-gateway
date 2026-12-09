@@ -24,6 +24,7 @@ export const WITHDRAWAL_ERROR_MESSAGE: Record<string, string> = {
   customer_blocked: "บัญชีนี้ถูกระงับการทำรายการ",
   fee_exceeds_amount: "ยอดถอนน้อยกว่าค่าธรรมเนียม",
   not_found: "ไม่พบรายการ",
+  external_ref_conflict: "เลขอ้างอิงนี้เคยใช้กับคำขออื่นแล้ว",
   invalid_state: "สถานะรายการไม่รองรับการทำรายการนี้",
 };
 

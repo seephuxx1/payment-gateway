@@ -1,4 +1,6 @@
 import { MAX_DEPOSIT_SATANG, MIN_DEPOSIT_SATANG } from "@/config/constants";
+import { checkWebhookUrl } from "@/shared/security/safe-url";
+import { parseId } from "@/shared/utils/request";
 import type { CreateDepositBody, CreateDepositOptions } from "../requests/create-deposit.request";
 
 export type DepositAmountValidation =
@@ -25,13 +27,9 @@ export function validateDepositOptions(body: CreateDepositBody | null): DepositO
     if (typeof body.callbackUrl !== "string" || body.callbackUrl.length > 500) {
       return { ok: false, error: "invalid_callback_url" };
     }
-    try {
-      const url = new URL(body.callbackUrl);
-      if (url.protocol !== "https:" && url.protocol !== "http:") return { ok: false, error: "invalid_callback_url" };
-      callbackUrl = url.toString();
-    } catch {
-      return { ok: false, error: "invalid_callback_url" };
-    }
+    const checked = checkWebhookUrl(body.callbackUrl);
+    if (!checked.ok) return { ok: false, error: "invalid_callback_url" };
+    callbackUrl = checked.url;
   }
 
   let returnUrl: string | null = null;
@@ -50,8 +48,8 @@ export function validateDepositOptions(body: CreateDepositBody | null): DepositO
 
   let receiverId: number | null = null;
   if (body?.receiverId !== undefined && body.receiverId !== null) {
-    const id = Number(body.receiverId);
-    if (!Number.isInteger(id) || id <= 0) return { ok: false, error: "invalid_receiver_id" };
+    const id = parseId(body.receiverId);
+    if (id === null) return { ok: false, error: "invalid_receiver_id" };
     receiverId = id;
   }
 
@@ -59,10 +57,11 @@ export function validateDepositOptions(body: CreateDepositBody | null): DepositO
 }
 
 export function validateDepositAmount(
-  amountBaht: number,
+  amountBaht: unknown,
   limits: { min: number; max: number } = { min: MIN_DEPOSIT_SATANG, max: MAX_DEPOSIT_SATANG },
 ): DepositAmountValidation {
-  if (!Number.isInteger(amountBaht)) return { ok: false, error: "invalid_amount" };
+  if (typeof amountBaht !== "number" || !Number.isSafeInteger(amountBaht))
+    return { ok: false, error: "invalid_amount" };
   const baseSatang = amountBaht * 100;
   if (baseSatang < limits.min || baseSatang > limits.max) {
     return { ok: false, error: "amount_out_of_range" };

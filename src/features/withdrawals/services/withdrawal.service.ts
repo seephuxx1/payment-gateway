@@ -61,6 +61,21 @@ export function requestWithdrawal(
 ): Promise<WithdrawalResult> {
   return transaction(async (client): Promise<WithdrawalResult> => {
     await client.query(LOCK_SQL, [MONEY_LOCK_ID, merchant.id]);
+
+    // Same reference again: hand back the original request (the lock above makes this safe under concurrency).
+    if (options.externalRef) {
+      const { rows: existing } = await client.query<WithdrawalRow>(
+        "SELECT * FROM withdrawals WHERE merchant_id = $1 AND external_ref = $2",
+        [merchant.id, options.externalRef],
+      );
+      if (existing[0]) {
+        const same = existing[0].user_id === userId && Number(existing[0].amount_satang) === amountSatang;
+        return same
+          ? { ok: true, withdrawal: existing[0], replay: true }
+          : { ok: false, error: "external_ref_conflict" };
+      }
+    }
+
     if (!merchant.withdraw_enabled) return { ok: false, error: "disabled" };
     if (amountSatang < merchant.min_withdraw_satang) return { ok: false, error: "below_min" };
     if (amountSatang > merchant.max_withdraw_satang) return { ok: false, error: "above_max" };

@@ -6,6 +6,7 @@ import type { MerchantMoneyCheck } from "@/features/line";
 import { BrandMark, Wordmark } from "@/shared/ui/brand";
 import { Icon } from "@/shared/ui/icons";
 import type { NotificationItem } from "../services/shell.service";
+import { ThemeToggle } from "@/shared/ui/theme-toggle";
 import { CommandSearch } from "./command-search";
 import { NotificationBell } from "./notification-bell";
 import { MobileNav } from "./mobile-nav";
@@ -80,6 +81,7 @@ export function PanelShell({ shop, user, permissions, counts, notifications, mon
           <div className="hidden text-sm text-black/40 lg:block">{shop.name}</div>
           <div className="flex items-center gap-2.5">
             <CommandSearch />
+            <ThemeToggle />
             <NotificationBell initial={notifications} />
             <MoneyCheckPill initial={moneyCheck} />
           </div>

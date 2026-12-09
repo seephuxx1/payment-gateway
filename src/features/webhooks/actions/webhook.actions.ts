@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { ROUTES } from "@/config/constants";
 import { recordAudit } from "@/features/audit";
+import { checkWebhookUrl } from "@/shared/security/safe-url";
 import { requireAccess } from "@/features/auth/services/merchant-session.service";
 import { query } from "@/shared/db";
 import { randomToken } from "@/shared/security/crypto";
@@ -22,13 +23,8 @@ import {
 export type WebhookActionResult = { ok: true; message?: string } | { ok: false; error: string };
 
 function validateUrl(value: string): string | null {
-  if (value.length > 500) return null;
-  try {
-    const url = new URL(value);
-    return url.protocol === "https:" || url.protocol === "http:" ? url.toString() : null;
-  } catch {
-    return null;
-  }
+  const checked = checkWebhookUrl(value);
+  return checked.ok ? checked.url : null;
 }
 
 export async function saveEndpointAction(
@@ -39,7 +35,11 @@ export async function saveEndpointAction(
 ): Promise<WebhookActionResult> {
   const access = await requireAccess("webhooks.manage");
   const url = validateUrl(urlText.trim());
-  if (!url) return { ok: false, error: "URL ต้องขึ้นต้นด้วย http:// หรือ https://" };
+  if (!url)
+    return {
+      ok: false,
+      error: "URL ต้องขึ้นต้นด้วย http:// หรือ https:// เป็นที่อยู่สาธารณะ (ไม่ใช่ localhost/เครือข่ายภายใน) และไม่ฝังรหัสผ่านใน URL",
+    };
   const chosen = events.filter((event) => ALL_WEBHOOK_EVENTS.includes(event));
   if (chosen.length === 0) return { ok: false, error: "เลือกเหตุการณ์อย่างน้อย 1 รายการ" };
   const input = { url, description: description.trim().slice(0, 80) || null, events: chosen };

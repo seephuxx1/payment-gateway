@@ -25,7 +25,7 @@ const withBase = (text: string, base: string) => text.replaceAll(BASE, base);
 
 function Code({ children, label }: { children: string; label?: string }) {
   return (
-    <div className="overflow-hidden rounded-2xl bg-[#0a0b10] ring-1 ring-black/[0.07]">
+    <div className="overflow-hidden rounded-2xl bg-(--code-bg) ring-1 ring-black/[0.07]">
       {label && (
         <div className="border-b border-black/10 px-4 py-2 text-[11px] tracking-wide text-black/45">{label}</div>
       )}

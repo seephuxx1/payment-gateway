@@ -36,6 +36,8 @@ export type WithdrawalError =
   | "customer_blocked"
   | "fee_exceeds_amount"
   | "not_found"
+  | "external_ref_conflict"
   | "invalid_state";
 
-export type WithdrawalResult = { ok: true; withdrawal: WithdrawalRow } | { ok: false; error: WithdrawalError };
+export type WithdrawalResult =
+  { ok: true; withdrawal: WithdrawalRow; replay?: boolean } | { ok: false; error: WithdrawalError };

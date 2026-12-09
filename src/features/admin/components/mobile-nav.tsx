@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { shopRoutes } from "@/config/constants";
 import { merchantLogout } from "@/features/auth/actions/merchant-auth.actions";
+import { ThemeToggle } from "@/shared/ui/theme-toggle";
 import { Icon } from "@/shared/ui/icons";
 import { isActive, visibleGroups, type NavItem, type NavProps } from "./sidebar-nav";
 
@@ -119,7 +120,8 @@ export function MobileNav({ permissions, counts, shopSlug }: NavProps & { shopSl
                 </section>
               ))}
             </div>
-            <div className="mt-5 flex items-center justify-between border-t border-black/[0.08] pt-4 text-sm">
+            <div className="mt-5 flex items-center justify-between gap-3 border-t border-black/[0.08] pt-4 text-sm">
+              <ThemeToggle />
               <a
                 href={shopRoutes(shopSlug).wallet}
                 target="_blank"

@@ -9,6 +9,7 @@ import {
   type CreateDepositBody,
 } from "@/features/deposits";
 import { getUser } from "@/features/users";
+import { jsonError, parseId, readJsonBody } from "@/shared/utils/request";
 import { requestOrigin } from "@/shared/utils/origin";
 import { formatSatang } from "@/shared/utils/money";
 
@@ -17,10 +18,12 @@ export async function POST(request: Request) {
   if (!auth.ok) return auth.response;
   const { merchant } = auth;
 
-  const body = (await request.json().catch(() => null)) as CreateDepositBody | null;
-  const userId = Number(body?.userId);
+  const parsed = await readJsonBody<CreateDepositBody>(request);
+  if (!parsed.ok) return jsonError({ error: parsed.error }, parsed.status);
+  const body = parsed.value;
+  const userId = parseId(body.userId);
 
-  const amount = validateDepositAmount(Number(body?.amountBaht), {
+  const amount = validateDepositAmount(body.amountBaht, {
     min: merchant.min_deposit_satang,
     max: merchant.max_deposit_satang,
   });
@@ -36,7 +39,7 @@ export async function POST(request: Request) {
           { status: 400 },
         );
   }
-  if (!Number.isInteger(userId) || !(await getUser(merchant.id, userId))) {
+  if (userId === null || !(await getUser(merchant.id, userId))) {
     return Response.json({ error: "user_not_found" }, { status: 404 });
   }
 

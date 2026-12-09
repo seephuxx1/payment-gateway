@@ -146,8 +146,36 @@ export function buildOpenApi(serverUrl: string) {
           responses: {
             "201": ok("สร้างสำเร็จ", "UserCreated"),
             "401": unauthorized,
-            "400": errorResponse("ข้อมูลไม่ถูกต้อง"),
-            "409": errorResponse("account_already_registered"),
+            "400": errorResponse(
+              "invalid_first_name, invalid_last_name, invalid_bank, invalid_account_no, invalid_json",
+            ),
+            "403": errorResponse("insufficient_scope (ต้องมี users:write), merchant_pending, merchant_suspended"),
+            "409": {
+              description: "account_already_registered: บัญชีนี้ถูกสมัครแล้ว คืน id ของผู้ใช้เดิมใน body",
+              content: {
+                "application/json": {
+                  schema: {
+                    type: "object",
+                    properties: { error: { type: "string" }, id: { type: ["integer", "null"], example: 3 } },
+                  },
+                },
+              },
+            },
+            "413": errorResponse("payload_too_large (เกิน 16 KB)"),
+            "429": errorResponse("rate_limited"),
+          },
+        },
+        get: {
+          summary: "ค้นหาผู้ใช้จากบัญชีธนาคารที่ลงทะเบียน (scope users:read)",
+          parameters: [
+            { name: "bank", in: "query", required: true, schema: { type: "string", example: "KTB" } },
+            { name: "accountNo", in: "query", required: true, schema: { type: "string", example: "1234567890" } },
+          ],
+          responses: {
+            "200": ok("สำเร็จ", "User"),
+            "400": errorResponse("invalid_query"),
+            "401": unauthorized,
+            "404": errorResponse("not_found"),
           },
         },
       },
@@ -172,7 +200,12 @@ export function buildOpenApi(serverUrl: string) {
                   required: ["userId", "amountBaht"],
                   properties: {
                     userId: { type: "integer" },
-                    amountBaht: { type: "integer", minimum: 10, maximum: 50000 },
+                    amountBaht: {
+                      type: "integer",
+                      minimum: 10,
+                      maximum: 50000,
+                      description: "ต้องเป็นตัวเลข (ไม่ใช่ string) ช่วงจริงตามที่ร้านตั้ง ดู min/max ใน error amount_out_of_range",
+                    },
                     externalRef: { type: "string", pattern: "^[\\w.:-]{1,64}$", example: "ORDER-1001" },
                     callbackUrl: { type: "string", format: "uri", example: "https://shop.example.com/hooks/pay" },
                     returnUrl: { type: "string", format: "uri", description: "ปุ่มกลับร้านในหน้าชำระเงิน" },
@@ -269,6 +302,56 @@ export function buildOpenApi(serverUrl: string) {
             "401": unauthorized,
             "404": errorResponse("ไม่พบคำขอ"),
             "409": errorResponse("invalid_state"),
+          },
+        },
+      },
+      "/api/webhooks/bank": {
+        post: {
+          summary: "ส่งข้อความธนาคารเข้าระบบ (scope bank:ingest) — วิธีสำรอง/ส่งต่อจากเครื่องอื่น",
+          description:
+            "แนบ header x-signature = HMAC-SHA256 (hex) ของ body ดิบด้วย Webhook secret ของร้าน ส่ง eventId เดิมซ้ำได้ ระบบตอบ result: duplicate ไม่เติมซ้ำ ถ้ามีเวลาที่ข้อความเกิดจริงให้ส่ง occurredAt เพื่อให้จับคู่กับรายการที่เปิดอยู่ ณ เวลานั้น",
+          parameters: [{ name: "x-signature", in: "header", required: true, schema: { type: "string" } }],
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  required: ["eventId", "text"],
+                  properties: {
+                    eventId: { type: "string", maxLength: 200, description: "รหัสไม่ซ้ำของข้อความ ใช้กันเติมซ้ำ" },
+                    text: {
+                      type: "string",
+                      maxLength: 1000,
+                      example: "บัญชีหลัก(xxx-x-x1233-x) ฝาก/รับเงิน 100.37 บาท (รับโอนเงิน)",
+                    },
+                    occurredAt: { type: "string", format: "date-time", description: "หรือ epoch ms ภายใน 7 วัน" },
+                    receiverId: { type: "integer", description: "ไม่ส่ง = หาบัญชีจากเลขท้ายในข้อความ" },
+                    sender: {
+                      type: "object",
+                      properties: {
+                        name: { type: "string" },
+                        bank: { type: "string" },
+                        accountMask: { type: "string" },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+          responses: {
+            "200": {
+              description: "result: matched, duplicate, unmatched, ignored, unparsed, withdrawal_paid",
+              content: {
+                "application/json": { schema: { type: "object", properties: { result: { type: "string" } } } },
+              },
+            },
+            "400": errorResponse("invalid_json, invalid_payload"),
+            "401": errorResponse("unauthorized, bad_signature"),
+            "404": errorResponse("receiver_not_found"),
+            "409": errorResponse("receiver_ambiguous"),
+            "413": errorResponse("payload_too_large (เกิน 64 KB)"),
           },
         },
       },

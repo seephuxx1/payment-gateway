@@ -62,7 +62,38 @@ export const ENDPOINTS: EndpointDoc[] = [
     status: "201 Created",
     errors: [
       ["400", "invalid_first_name / invalid_last_name / invalid_bank / invalid_account_no", "ข้อมูลไม่ถูกต้อง"],
-      ["409", "account_already_registered", "ธนาคารและเลขบัญชีนี้ถูกสมัครแล้ว ให้ใช้ id ที่เคยได้รับ"],
+      ["400", "invalid_json", "body ไม่ใช่ JSON object"],
+      [
+        "409",
+        "account_already_registered",
+        'ธนาคารและเลขบัญชีนี้ถูกสมัครแล้ว ใน body จะมี id ของผู้ใช้เดิมให้ ({"error":"account_already_registered","id":3})',
+      ],
+      ["413", "payload_too_large", "body เกิน 16 KB"],
+    ],
+  },
+  {
+    id: "find-user",
+    method: "GET",
+    path: "/api/users?bank=&accountNo=",
+    title: "ค้นหาผู้ใช้จากบัญชีธนาคาร (scope users:read)",
+    text: "ใช้เมื่อคุณทำ id หายหรือยังไม่เคยเก็บ id ค้นจากธนาคารและเลขบัญชีที่ลูกค้าลงทะเบียนไว้ ผลลัพธ์รูปแบบเดียวกับดูเครดิตคงเหลือ",
+    params: [
+      { name: "bank", type: "string", required: true, text: "รหัสธนาคาร" },
+      { name: "accountNo", type: "string", required: true, text: "เลขบัญชี 10 ถึง 15 หลัก" },
+    ],
+    request: `curl "${BASE}/api/users?bank=KTB&accountNo=1112223334" \\
+  -H "Authorization: Bearer $GATEWAY_API_KEY"`,
+    response: `{
+  "id": 3,
+  "firstName": "สมชาย",
+  "lastName": "ใจดี",
+  "bank": "KTB",
+  "balance": "100.86"
+}`,
+    status: "200 OK",
+    errors: [
+      ["400", "invalid_query", "bank หรือ accountNo ไม่ถูกต้อง"],
+      ["404", "not_found", "ไม่พบผู้ใช้ที่ใช้บัญชีนี้"],
     ],
   },
   {
@@ -91,7 +122,12 @@ export const ENDPOINTS: EndpointDoc[] = [
     text: "ขอยอดโอนหนึ่งรายการ ระบบคืนยอดที่ลูกค้าต้องโอน (payAmount) กับบัญชีปลายทาง (payTo) แสดงสองค่านี้ให้ลูกค้า หรือส่งลูกค้าไปที่ payUrl ซึ่งเป็นหน้าชำระเงินสำเร็จรูปของระบบ (มีนับเวลา เลขบัญชี และเปลี่ยนเป็น “ชำระสำเร็จ” เองเมื่อเงินเข้า) ถ้า matchBy เป็น amount ลูกค้าต้องโอนตรงทุกสตางค์ (ระบบบวกเศษสตางค์ให้ไม่ซ้ำ) ถ้าเป็น sender ยอดเท่าที่ขอ แต่ต้องโอนจากบัญชีที่ลงทะเบียนไว้ตอนสร้างผู้ใช้ ดูหัวข้อแนวคิดสำคัญ",
     params: [
       { name: "userId", type: "integer", required: true, text: "id ผู้ใช้จาก POST /api/users" },
-      { name: "amountBaht", type: "integer", required: true, text: "ยอดเป็นบาทเต็ม ต่ำสุด 10 สูงสุด 50,000 (ห้ามมีทศนิยม)" },
+      {
+        name: "amountBaht",
+        type: "integer",
+        required: true,
+        text: "ยอดเป็นบาทเต็ม ส่งเป็นตัวเลข (ไม่ใช่ string) ห้ามมีทศนิยม ช่วงตามที่ร้านตั้ง ค่าเริ่มต้น 10 ถึง 50,000 ดู min/max ใน error amount_out_of_range",
+      },
       {
         name: "externalRef",
         type: "string",
@@ -100,7 +136,7 @@ export const ENDPOINTS: EndpointDoc[] = [
       {
         name: "callbackUrl",
         type: "string",
-        text: "URL (http หรือ https) ที่ให้ระบบแจ้งเมื่อชำระสำเร็จ ดูหัวข้อ Webhook ถ้าส่ง externalRef ซ้ำ ระบบคืนรายการเดิมและไม่เปลี่ยน callbackUrl ที่เคยบันทึกไว้ (นอกจากนี้ endpoint ที่ตั้งในหน้า Webhook ของหลังบ้านก็ได้รับ event เดียวกัน)",
+        text: "URL (http หรือ https) ที่ให้ระบบแจ้งเมื่อชำระสำเร็จ ต้องเป็นที่อยู่สาธารณะ ระบบไม่เรียก localhost หรือเครือข่ายภายใน และไม่รับ URL ที่ฝัง user:password ดูหัวข้อ Webhook ถ้าส่ง externalRef ซ้ำ ระบบคืนรายการเดิมและไม่เปลี่ยน callbackUrl ที่เคยบันทึกไว้ (นอกจากนี้ endpoint ที่ตั้งในหน้า Webhook ของหลังบ้านก็ได้รับ event เดียวกัน)",
       },
       {
         name: "returnUrl",
@@ -394,12 +430,19 @@ async function waitForPayment(depositId: number) {
 }`;
 
 export const ERRORS: [string, string, string][] = [
-  ["401", "unauthorized", "ไม่ได้แนบ API key หรือ key ไม่ถูกต้อง"],
+  ["401", "unauthorized", "ไม่ได้แนบ API key หรือ key ไม่ถูกต้อง (ใช้ header Authorization: Bearer <key>)"],
+  ["400", "invalid_json", "body ไม่ใช่ JSON object"],
+  ["400", "invalid_query", "พารามิเตอร์ค้นหาไม่ถูกต้อง"],
+  ["413", "payload_too_large", "body ใหญ่เกินกำหนด (16 KB, ส่งข้อความธนาคาร 64 KB)"],
   ["403", "insufficient_scope", "key นี้ไม่มีสิทธิ์ที่ endpoint ต้องการ (มี scope ใน response) สร้าง key ใหม่ที่หน้า API Key"],
   ["403", "merchant_pending", "ร้านยังรอแอดมินอนุมัติ"],
   ["429", "rate_limited", "เรียกเกิน 240 ครั้งต่อนาทีต่อ key ดู header retry-after"],
   ["400", "invalid_amount / amount_out_of_range", "ยอดไม่ใช่จำนวนเต็มบาท หรืออยู่นอกช่วง 10 ถึง 50,000"],
-  ["400", "invalid_external_ref / invalid_callback_url", "รูปแบบ externalRef หรือ callbackUrl ไม่ถูกต้อง"],
+  [
+    "400",
+    "invalid_external_ref / invalid_callback_url / invalid_return_url / invalid_receiver_id",
+    "รูปแบบ externalRef, callbackUrl (ต้องเป็นที่อยู่สาธารณะ), returnUrl หรือ receiverId ไม่ถูกต้อง",
+  ],
   ["404", "user_not_found / not_found", "ไม่พบผู้ใช้ รายการฝาก หรือคำขอถอน"],
   ["409", "disabled / insufficient_balance / invalid_state", "ร้านปิดการถอน เครดิตไม่พอ หรือสถานะไม่อนุญาต"],
   ["409", "external_ref_conflict", "externalRef ซ้ำกับรายการที่ข้อมูลต่างกัน"],
