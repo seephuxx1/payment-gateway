@@ -11,6 +11,9 @@ import { displayStatus, matchMethodLabel, referenceOf } from "@/features/deposit
 import { Icon } from "@/shared/ui/icons";
 import { Card } from "@/shared/ui/panel";
 import { formatBaht, formatDateTime } from "@/shared/utils/money";
+import { PaymentSlip } from "@/features/slips/components/payment-slip";
+import { getSlipForDeposit } from "@/features/slips/services/slip.service";
+import { PrintButton } from "@/features/slips/components/print-button";
 import { getPaymentDetail } from "../services/payment.service";
 
 interface TimelineStep {
@@ -38,6 +41,7 @@ export async function PaymentDetailView({ id }: { id: number }) {
 
   const { deposit, customer, event, ledgerSatang, now } = detail;
   const status = displayStatus(deposit, now);
+  const slip = status === "paid" ? await getSlipForDeposit(merchant.id, deposit.id) : null;
 
   const steps: TimelineStep[] = [
     {
@@ -130,6 +134,30 @@ export async function PaymentDetailView({ id }: { id: number }) {
               <Row label="เครดิตคงเหลือ" value={`฿${formatBaht(customer.balance_satang)}`} />
             </dl>
           </Card>
+
+          {slip && (
+            <Card
+              title="สลิป"
+              action={
+                deposit.checkout_token ? (
+                  <Link
+                    href={`/slip/${deposit.checkout_token}`}
+                    target="_blank"
+                    className="text-xs text-black/50 hover:text-ink"
+                  >
+                    ลิงก์ให้ลูกค้า ↗
+                  </Link>
+                ) : undefined
+              }
+            >
+              <div className="space-y-4 p-4">
+                <PaymentSlip id="slip-print" data={slip} />
+                <div className="flex justify-center print:hidden">
+                  <PrintButton />
+                </div>
+              </div>
+            </Card>
+          )}
 
           {access.can("payments.manage") && status !== "paid" && status !== "cancelled" && (
             <Card title="จัดการรายการ">

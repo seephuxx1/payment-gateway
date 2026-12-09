@@ -488,3 +488,28 @@ html.theme-switching *::after {
     animation: none;
   }
 }
+
+/* Printing a slip: show only the slip, on plain white. */
+@media print {
+  @page {
+    margin: 12mm;
+  }
+  html,
+  body {
+    background: #fff !important;
+  }
+  body * {
+    visibility: hidden !important;
+  }
+  #slip-print,
+  #slip-print * {
+    visibility: visible !important;
+  }
+  #slip-print {
+    position: absolute !important;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    box-shadow: none !important;
+  }
+}
