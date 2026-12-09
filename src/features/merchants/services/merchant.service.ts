@@ -4,13 +4,7 @@ import { isUniqueViolation, query, transaction } from "@/shared/db";
 import { hashPassword } from "@/shared/security/password";
 import { randomToken } from "@/shared/security/crypto";
 import { isMerchantApprovalRequired } from "../../platform/services/platform-settings.service";
-import type {
-  CreateMerchantResult,
-  MerchantRow,
-  MerchantStatus,
-  MerchantSummary,
-  SlipMode,
-} from "../models/merchant.model";
+import type { CreateMerchantResult, MerchantRow, MerchantStatus, MerchantSummary } from "../models/merchant.model";
 
 const WEBHOOK_SECRET_PREFIX = "whs_";
 
@@ -93,10 +87,6 @@ export async function listMerchantSummaries(): Promise<MerchantSummary[]> {
      ORDER BY m.id`,
   );
   return rows;
-}
-
-export async function updateMerchantSlipMode(id: number, mode: SlipMode): Promise<void> {
-  await query("UPDATE merchants SET slip_mode = $1 WHERE id = $2", [mode, id]);
 }
 
 export async function updateMerchantWithdrawSettings(

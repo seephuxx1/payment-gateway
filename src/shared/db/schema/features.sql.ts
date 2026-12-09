@@ -24,10 +24,6 @@ ALTER TABLE merchants ADD COLUMN IF NOT EXISTS withdraw_fee_bps INT NOT NULL DEF
 ALTER TABLE merchants ADD COLUMN IF NOT EXISTS withdraw_fee_fixed_satang INT NOT NULL DEFAULT 0;
 ALTER TABLE merchants ADD COLUMN IF NOT EXISTS min_withdraw_satang BIGINT NOT NULL DEFAULT 10000;
 ALTER TABLE merchants ADD COLUMN IF NOT EXISTS max_withdraw_satang BIGINT NOT NULL DEFAULT 5000000;
--- Payment slips: 'auto' (made when money is received), 'manual' (staff issue them), 'off' (none).
-ALTER TABLE merchants ADD COLUMN IF NOT EXISTS slip_mode TEXT NOT NULL DEFAULT 'auto';
-ALTER TABLE deposits ADD COLUMN IF NOT EXISTS memo TEXT;
-ALTER TABLE deposits ADD COLUMN IF NOT EXISTS slip_issued_at BIGINT;
 
 DO $$
 BEGIN
@@ -142,6 +138,8 @@ CREATE INDEX IF NOT EXISTS withdrawals_user ON withdrawals(user_id);
 
 ALTER TABLE ledger ADD COLUMN IF NOT EXISTS withdrawal_id BIGINT REFERENCES withdrawals(id);
 ALTER TABLE ledger ADD COLUMN IF NOT EXISTS note TEXT;
+-- Snapshot of the transfer slip, written when a withdrawal is marked paid (back office only).
+ALTER TABLE withdrawals ADD COLUMN IF NOT EXISTS slip JSONB;
 ALTER TABLE ledger ADD COLUMN IF NOT EXISTS actor TEXT;
 
 CREATE TABLE IF NOT EXISTS webhook_endpoints (

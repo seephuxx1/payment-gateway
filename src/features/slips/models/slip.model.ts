@@ -1,7 +1,3 @@
-import type { SlipMode } from "@/features/merchants/models/merchant.model";
-
-export type { SlipMode };
-
 export interface SlipParty {
   name: string;
   /** Bank code or free text, shown as the bank's Thai name when it is a known code. */
@@ -11,6 +7,10 @@ export interface SlipParty {
 }
 
 export interface SlipData {
+  /** Heading under the shop name, e.g. "ใบสลิปการโอนเงิน". */
+  title: string;
+  /** Text of the status pill, e.g. "โอนสำเร็จ". */
+  statusLabel: string;
   shopName: string;
   amountSatang: number;
   feeSatang: number;
@@ -20,23 +20,7 @@ export interface SlipData {
   from: SlipParty;
   to: SlipParty;
   verifyCode: string;
-  /** Public link token (/slip/<token>). Empty for sample slips. */
-  token: string;
 }
-
-export const SLIP_MODES: { value: SlipMode; label: string; description: string }[] = [
-  {
-    value: "auto",
-    label: "สร้างอัตโนมัติ",
-    description: "ระบบออกสลิปให้ทันทีที่ได้รับเงิน ลูกค้าเห็นสลิปเองและเปิดดูย้อนหลังได้ (ค่าเริ่มต้น)",
-  },
-  {
-    value: "manual",
-    label: "สร้างเอง",
-    description: "ไม่ออกให้อัตโนมัติ ทีมงานกด “ออกสลิป” ที่หน้าธุรกรรมเมื่อต้องการ ลูกค้าจะเห็นเฉพาะรายการที่ออกแล้ว",
-  },
-  { value: "off", label: "ไม่ต้องสร้าง", description: "ไม่มีสลิปเลย ทั้งฝั่งลูกค้าและหลังบ้าน" },
-];
 
 export const SLIP_ACCENTS = [
   { key: "green", label: "เขียว", color: "#059669" },

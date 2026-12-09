@@ -7,7 +7,6 @@ import { bankName } from "@/features/banks";
 import { warnCls } from "@/shared/ui/styles";
 import { pollMyTopup } from "../actions/wallet.actions";
 import type { ReceiverInfo, WalletFlowProps } from "../models/wallet.model";
-import type { SlipData } from "@/features/slips/models/slip.model";
 import { DepositPopup } from "./deposit-popup";
 import { WalletShell } from "./wallet-shell";
 
@@ -18,7 +17,6 @@ interface Received {
   id: number;
   amountSatang: number;
   paidAt: number;
-  slip: SlipData | null;
 }
 
 export function DirectTopup({
@@ -134,7 +132,6 @@ export function DirectTopup({
           balanceSatang={displayBalance}
           depositId={received.id}
           paidAt={received.paidAt}
-          slip={received.slip}
           autoCloseSeconds={SUCCESS_AUTO_CLOSE_SECONDS}
           onClose={dismiss}
         />

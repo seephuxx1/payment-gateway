@@ -5,28 +5,41 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { useTestDatabase } from "../helpers/db";
 import { createShop, type TestShop } from "../helpers/shop";
 
+// The only slip in the system: the transfer slip of a withdrawal, made when it is marked paid, back office only.
+
 let db: Awaited<ReturnType<typeof useTestDatabase>>;
 let shop: TestShop;
 let other: TestShop;
 let query: typeof import("@/shared/db").query;
 let slips: typeof import("@/features/slips/services/slip.service");
+let wd: typeof import("@/features/withdrawals/services/withdrawal.service");
+let processBankEvent: typeof import("@/features/bank-events").processBankEvent;
 let PaymentSlip: typeof import("@/features/slips/components/payment-slip").PaymentSlip;
-let userId = 0;
+let customerId = 0;
+const actor = { type: "member", id: 1, name: "แอดมิน" } as never;
 
-async function deposit(status: string, token: string, ref: string | null = null, amount = 150_000): Promise<number> {
-  const now = Date.now();
-  const { rows } = await query(
-    `INSERT INTO deposits (merchant_id, receiver_id, user_id, base_satang, amount_satang, status, created_at, expires_at, paid_at, checkout_token, external_ref)
-     VALUES ($1, $2, $3, $4, $4, $5, $6, $6, $7, $8, $9) RETURNING id`,
-    [shop.id, shop.receiverId, userId, amount, status, now - 60_000, status === "paid" ? now : null, token, ref],
+async function merchantRow(id: number) {
+  return (await query("SELECT * FROM merchants WHERE id = $1", [id])).rows[0] as never;
+}
+
+/** A customer with credit asks to withdraw `baht`. */
+async function request(baht: number, fee = 0): Promise<number> {
+  await query(
+    "UPDATE merchants SET withdraw_enabled = TRUE, min_withdraw_satang = 100, withdraw_fee_fixed_satang = $2 WHERE id = $1",
+    [shop.id, fee],
   );
-  return rows[0].id as number;
+  await query("UPDATE users SET balance_satang = balance_satang + $2 WHERE id = $1", [customerId, baht * 100]);
+  const result = await wd.requestWithdrawal(await merchantRow(shop.id), customerId, baht * 100, actor);
+  assert.ok(result.ok, JSON.stringify(result));
+  return result.withdrawal.id;
 }
 
 before(async () => {
   db = await useTestDatabase();
   ({ query } = await import("@/shared/db"));
   slips = await import("@/features/slips/services/slip.service");
+  wd = await import("@/features/withdrawals/services/withdrawal.service");
+  ({ processBankEvent } = await import("@/features/bank-events"));
   ({ PaymentSlip } = await import("@/features/slips/components/payment-slip"));
   const { registerUser } = await import("@/features/users");
   shop = await createShop("slip-shop", "2228211233");
@@ -38,102 +51,115 @@ before(async () => {
     accountNo: "1112223344",
   });
   assert.ok(user.ok);
-  userId = user.user.id;
+  customerId = user.user.id;
 });
 
 after(async () => db.close());
 
-test("a paid deposit has a slip with the real facts; an unpaid one has none", async () => {
-  const paidId = await deposit("paid", "paidtoken0123456789", "ORD-7");
-  const slip = await slips.getSlipForDeposit(shop.id, paidId);
-  assert.ok(slip);
-  assert.equal(slip.amountSatang, 150_000);
-  assert.equal(slip.from.name, "สมชาย ใจดี");
-  assert.equal(slip.to.accountNo, "2228211233");
-  assert.equal(slip.memo, "อ้างอิง ORD-7");
-  assert.match(slip.verifyCode, /^[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}$/);
+test("pressing โอนแล้ว stores the slip with the real facts", async () => {
+  const id = await request(1000, 500);
+  assert.equal(await slips.getWithdrawalSlip(shop.id, id), null, "nothing before the payout is done");
+  assert.ok((await wd.approveWithdrawal(shop.id, id, actor)).ok);
+  assert.equal((await query("SELECT slip FROM withdrawals WHERE id = $1", [id])).rows[0].slip, null);
 
-  const pendingId = await deposit("pending", "pendingtoken012345");
-  assert.equal(await slips.getSlipForDeposit(shop.id, pendingId), null);
-  assert.equal(await slips.getSlipByToken("pendingtoken012345"), null);
+  assert.ok((await wd.markWithdrawalPaid(shop.id, id, actor, "สลิปธนาคาร 8841")).ok);
+  const stored = (await query("SELECT slip FROM withdrawals WHERE id = $1", [id])).rows[0].slip;
+  assert.ok(stored, "the slip is saved by the click itself");
+  assert.equal(stored.amountSatang, 100_000 - 500, "the slip shows what was actually transferred");
+  assert.equal(stored.feeSatang, 500);
+  assert.equal(stored.reference, `WD-${String(id).padStart(6, "0")}`);
+  assert.equal(stored.memo, "สลิปธนาคาร 8841");
+  assert.equal(stored.to.name, "สมชาย ใจดี");
+  assert.equal(stored.to.accountNo, "1112223344");
+  assert.equal(stored.title, "ใบสลิปการโอนเงิน");
+  assert.match(stored.verifyCode, /^[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}$/);
 });
 
-test("the public link works by token only for paid deposits and rejects malformed tokens", async () => {
-  assert.ok(await slips.getSlipByToken("paidtoken0123456789"));
-  for (const bad of ["", "x", "../etc/passwd", "a b c d e f g h i j", "' OR 1=1 --"]) {
-    assert.equal(await slips.getSlipByToken(bad), null, bad);
+test("the stored slip is a snapshot: later changes to the customer do not rewrite it, and it is created once", async () => {
+  const id = await request(300);
+  await wd.markWithdrawalPaid(shop.id, id, actor, null);
+  const first = (await slips.getWithdrawalSlip(shop.id, id))!;
+  await query("UPDATE users SET first_name = 'เปลี่ยนชื่อ', bank = 'SCB', account_no = '9999999999' WHERE id = $1", [
+    customerId,
+  ]);
+  await query("UPDATE withdrawals SET dest_account_name = 'ถูกแก้ภายหลัง' WHERE id = $1", [id]);
+  const again = (await slips.getWithdrawalSlip(shop.id, id))!;
+  assert.deepEqual(again, first);
+  await slips.storeWithdrawalSlip(shop.id, id);
+  assert.deepEqual((await slips.getWithdrawalSlip(shop.id, id))!.verifyCode, first.verifyCode);
+  await query("UPDATE users SET first_name = 'สมชาย', bank = 'KTB', account_no = '1112223344' WHERE id = $1", [
+    customerId,
+  ]);
+});
+
+test("only paid withdrawals have a slip: pending, approved, rejected and cancelled do not", async () => {
+  const pending = await request(200);
+  const approved = await request(200);
+  const rejected = await request(200);
+  const cancelled = await request(200);
+  await wd.approveWithdrawal(shop.id, approved, actor);
+  await wd.rejectWithdrawal(shop.id, rejected, "ข้อมูลไม่ตรง", actor);
+  await wd.cancelWithdrawal(shop.id, cancelled, actor, customerId);
+  for (const id of [pending, approved, rejected, cancelled]) {
+    assert.equal(await slips.getWithdrawalSlip(shop.id, id), null, `withdrawal ${id}`);
+    assert.equal((await query("SELECT slip FROM withdrawals WHERE id = $1", [id])).rows[0].slip, null);
   }
 });
 
-test("another shop cannot fetch a slip by deposit id", async () => {
-  const id = await deposit("paid", "isolation0123456789");
-  assert.equal(await slips.getSlipForDeposit(other.id, id), null);
-});
-
-test("slip modes: auto shows every paid slip, manual only issued ones, off none", async () => {
-  const id = await deposit("paid", "modetoken0123456789");
-  const setMode = (mode: string) => query("UPDATE merchants SET slip_mode = $2 WHERE id = $1", [shop.id, mode]);
-  const asCustomer = () => slips.getSlipForCustomer(shop.id, userId, id);
-  const byLink = () => slips.getSlipByToken("modetoken0123456789");
-
-  await setMode("auto");
-  assert.ok(await asCustomer());
-  assert.ok(await byLink());
-
-  await setMode("manual");
-  assert.equal(await asCustomer(), null, "not issued yet");
-  assert.equal(await byLink(), null);
-  assert.deepEqual(await slips.issueSlip(shop.id, id, "ค่าสินค้า"), { ok: true });
-  const issued = await asCustomer();
-  assert.ok(issued);
-  assert.equal(issued.memo, "ค่าสินค้า");
-  assert.ok(await byLink());
-  await slips.revokeSlip(shop.id, id);
-  assert.equal(await asCustomer(), null, "withdrawn again");
-
-  await setMode("off");
-  assert.equal(await asCustomer(), null);
-  assert.equal(await byLink(), null);
-  assert.deepEqual(await slips.issueSlip(shop.id, id, null), { ok: false, error: "wrong_mode" });
-  assert.equal((await slips.getStaffSlip(shop.id, id))?.visibleToCustomer, false);
-  await setMode("auto");
-});
-
-test("a customer only gets their own slip, and every paid deposit gets a link token on demand", async () => {
-  const { registerUser } = await import("@/features/users");
-  const stranger = await registerUser(shop.id, {
-    firstName: "คนอื่น",
-    lastName: "ทดสอบ",
-    bank: "KTB",
-    accountNo: "9998887776",
+test("a payout confirmed automatically from the bank's outgoing message also gets its slip", async () => {
+  const id = await request(500);
+  await wd.approveWithdrawal(shop.id, id, actor);
+  const text = `บัญชีหลัก(xxx-x-x${shop.accountNo.slice(-4)}-x) ถอน/โอนเงิน 500.00 บาท (โอนเงิน)`;
+  const result = await processBankEvent(shop.id, shop.receiverId, {
+    eventId: "out-1",
+    text,
+    recipient: { name: "สมชาย ใจดี", bank: "KTB", accountMask: "x3344" },
+    occurredAt: Date.now(),
   });
-  assert.ok(stranger.ok);
-  const id = await deposit("paid", "owntoken0123456789");
-  assert.equal(await slips.getSlipForCustomer(shop.id, stranger.user.id, id), null);
-
-  // A deposit made without a checkout token (e.g. a direct transfer) still gets one when its slip is first built.
-  await query("UPDATE deposits SET checkout_token = NULL WHERE id = $1", [id]);
-  const slip = await slips.getSlipForCustomer(shop.id, userId, id);
-  assert.ok(slip && slip.token.length >= 10);
-  assert.ok(await slips.getSlipByToken(slip.token));
+  assert.equal(result.result, "withdrawal_paid");
+  const slip = (await slips.getWithdrawalSlip(shop.id, id))!;
+  assert.ok(slip);
+  assert.equal(slip.amountSatang, 50_000);
+  assert.equal(slip.from.bank, "KBANK", "the account the money left from is known for automatic confirmations");
+  assert.equal(slip.from.accountNo, shop.accountNo);
 });
 
-test("the verification code is bound to the amount and time", async () => {
-  const base = { merchantId: 1, depositId: 5, amountSatang: 100_000, paidAt: 1_700_000_000_000 };
+test("payouts paid before slips existed get theirs the first time the page asks", async () => {
+  const id = await request(250);
+  await wd.markWithdrawalPaid(shop.id, id, actor, null);
+  await query("UPDATE withdrawals SET slip = NULL WHERE id = $1", [id]);
+  assert.ok(await slips.getWithdrawalSlip(shop.id, id));
+  assert.ok((await query("SELECT slip FROM withdrawals WHERE id = $1", [id])).rows[0].slip);
+});
+
+test("another shop cannot read a slip", async () => {
+  const id = await request(150);
+  await wd.markWithdrawalPaid(shop.id, id, actor, null);
+  assert.equal(await slips.getWithdrawalSlip(other.id, id), null);
+});
+
+test("customers have no way to see it: no public or customer-side slip function exists", () => {
+  assert.deepEqual(
+    Object.keys(slips).filter((name) => /token|customer|issue|revoke/i.test(name)),
+    [],
+  );
+});
+
+test("the slip prints only the last four digits of an account and the amount in words", async () => {
+  const id = await request(1500);
+  await wd.markWithdrawalPaid(shop.id, id, actor, null);
+  const slip = (await slips.getWithdrawalSlip(shop.id, id))!;
+  const html = renderToStaticMarkup(createElement(PaymentSlip, { data: slip }));
+  assert.ok(html.includes("xxx-x-x3344-x"));
+  assert.ok(!html.includes("1112223344"));
+  assert.ok(html.includes("หนึ่งพันห้าร้อยบาทถ้วน"));
+  assert.ok(html.includes("โอนสำเร็จ"));
+});
+
+test("the verification code is bound to the amount and time", () => {
+  const base = { merchantId: 1, withdrawalId: 5, netSatang: 100_000, paidAt: 1_700_000_000_000 };
   const code = slips.verifyCodeFor(base);
   assert.equal(slips.verifyCodeFor(base), code);
-  assert.notEqual(slips.verifyCodeFor({ ...base, amountSatang: 100_001 }), code);
+  assert.notEqual(slips.verifyCodeFor({ ...base, netSatang: 100_001 }), code);
   assert.notEqual(slips.verifyCodeFor({ ...base, paidAt: base.paidAt + 1 }), code);
-});
-
-test("the slip prints only the last four digits of an account and marks samples", async () => {
-  const id = await deposit("paid", "render0123456789ab");
-  const slip = (await slips.getSlipForDeposit(shop.id, id))!;
-  const real = renderToStaticMarkup(createElement(PaymentSlip, { data: slip }));
-  assert.ok(real.includes("xxx-x-x3344-x"));
-  assert.ok(!real.includes("1112223344") && !real.includes("2228211233"));
-  assert.ok(real.includes("หนึ่งพันห้าร้อยบาทถ้วน"));
-  assert.ok(!real.includes("ตัวอย่าง"));
-  const sample = renderToStaticMarkup(createElement(PaymentSlip, { data: slip, sample: true }));
-  assert.ok(sample.includes("ตัวอย่าง") && sample.includes("ไม่ใช่หลักฐานการชำระเงินจริง"));
 });

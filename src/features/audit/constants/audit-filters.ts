@@ -74,7 +74,4 @@ export const ACTION_LABEL: Record<string, string> = {
   "team.role_deleted": "ลบบทบาท",
   "settings.shop_name": "เปลี่ยนชื่อร้าน",
   "settings.withdraw": "ตั้งค่าการถอน",
-  "settings.slip": "ตั้งค่าสลิป",
-  "slip.issued": "ออกสลิป",
-  "slip.revoked": "ถอนสลิป",
 };

@@ -10,20 +10,8 @@ export type DepositOptionsValidation =
   | { ok: true; value: CreateDepositOptions }
   | {
       ok: false;
-      error:
-        "invalid_external_ref" | "invalid_callback_url" | "invalid_return_url" | "invalid_receiver_id" | "invalid_memo";
+      error: "invalid_external_ref" | "invalid_callback_url" | "invalid_return_url" | "invalid_receiver_id";
     };
-
-export const MAX_MEMO_LENGTH = 60;
-
-/** Optional note printed on the payment slip: text up to 60 characters, no control characters. */
-export function readMemo(value: unknown): string | null | "invalid" {
-  if (value === undefined || value === null) return null;
-  if (typeof value !== "string") return "invalid";
-  const text = value.trim();
-  if (text.length === 0) return null;
-  return text.length > MAX_MEMO_LENGTH || /[\u0000-\u001f\u007f]/.test(text) ? "invalid" : text;
-}
 
 export function validateDepositOptions(body: CreateDepositBody | null): DepositOptionsValidation {
   let externalRef: string | null = null;
@@ -65,10 +53,7 @@ export function validateDepositOptions(body: CreateDepositBody | null): DepositO
     receiverId = id;
   }
 
-  const memo = readMemo(body?.memo);
-  if (memo === "invalid") return { ok: false, error: "invalid_memo" };
-
-  return { ok: true, value: { externalRef, callbackUrl, returnUrl, receiverId, memo } };
+  return { ok: true, value: { externalRef, callbackUrl, returnUrl, receiverId } };
 }
 
 export function validateDepositAmount(

@@ -164,11 +164,15 @@ function party(
   c.fillText(fit(ctx, p.name || "—", textWidth), textX, y + 30);
   c.fillStyle = MUTED;
   font(ctx, 400, 12);
-  c.fillText(fit(ctx, `${bankName(p.bank)} · ${maskedAccount(p.accountNo)}`, textWidth), textX, y + 47);
+  c.fillText(
+    fit(ctx, p.accountNo ? `${bankName(p.bank)} · ${maskedAccount(p.accountNo)}` : "บัญชีของร้าน", textWidth),
+    textX,
+    y + 47,
+  );
   return y + 48;
 }
 
-function draw(ctx: Ctx, data: SlipData, color: string, sample: boolean, originY: number): number {
+function draw(ctx: Ctx, data: SlipData, color: string, originY: number): number {
   const c = ctx.c;
   const left = MARGIN;
   const inner = CARD_WIDTH - PADDING * 2;
@@ -189,14 +193,14 @@ function draw(ctx: Ctx, data: SlipData, color: string, sample: boolean, originY:
   c.fillText(fit(ctx, data.shopName || "ร้านค้า", inner - 36 - pillWidth - 8), x0 + 38, y + 12);
   c.fillStyle = MUTED;
   font(ctx, 400, 11);
-  c.fillText("ใบสลิปการชำระเงิน", x0 + 38, y + 27);
+  c.fillText(data.title, x0 + 38, y + 27);
   roundRect(c, left + CARD_WIDTH - PADDING - pillWidth, y + 2, pillWidth, 24, 12);
   c.fillStyle = withAlpha(color, 0.1);
   c.fill();
   c.fillStyle = color;
   c.textAlign = "center";
   font(ctx, 600, 11);
-  c.fillText("ชำระสำเร็จ", left + CARD_WIDTH - PADDING - pillWidth / 2, y + 18);
+  c.fillText(data.statusLabel, left + CARD_WIDTH - PADDING - pillWidth / 2, y + 18);
   y += 28 + 24;
 
   // Status and amount
@@ -293,9 +297,7 @@ function draw(ctx: Ctx, data: SlipData, color: string, sample: boolean, originY:
 
   c.fillStyle = MUTED;
   font(ctx, 400, 10.5);
-  const note = sample
-    ? "สลิปตัวอย่างสำหรับดูรูปแบบ ไม่ใช่หลักฐานการชำระเงินจริง"
-    : `ออกโดย ${data.shopName || "ร้านค้า"} ผ่านระบบ Payment Gateway`;
+  const note = `ออกโดย ${data.shopName || "ร้านค้า"} ผ่านระบบ Payment Gateway`;
   const noteLines = wrap(ctx, note, inner, 2);
   noteLines.forEach((line, index) => c.fillText(line, center, y + index * 15));
   y += noteLines.length * 15 + 22;
@@ -303,7 +305,7 @@ function draw(ctx: Ctx, data: SlipData, color: string, sample: boolean, originY:
 }
 
 /** Renders the slip to a PNG blob (3× for sharpness, on a soft backdrop so the rounded corners show). */
-export async function renderSlipImage(data: SlipData, accent: SlipAccent = "green", sample = false): Promise<Blob> {
+export async function renderSlipImage(data: SlipData, accent: SlipAccent = "green"): Promise<Blob> {
   await document.fonts.ready;
   const color = SLIP_ACCENTS.find((item) => item.key === accent)?.color ?? SLIP_ACCENTS[0].color;
   const family = getComputedStyle(document.body).fontFamily || "system-ui, sans-serif";
@@ -314,7 +316,7 @@ export async function renderSlipImage(data: SlipData, accent: SlipAccent = "gree
   probe.height = 10;
   const probeCtx = probe.getContext("2d");
   if (!probeCtx) throw new Error("canvas_unavailable");
-  const height = draw({ c: probeCtx, family }, data, color, sample, 0);
+  const height = draw({ c: probeCtx, family }, data, color, 0);
 
   const canvas = document.createElement("canvas");
   canvas.width = (CARD_WIDTH + MARGIN * 2) * SCALE;
@@ -340,19 +342,7 @@ export async function renderSlipImage(data: SlipData, accent: SlipAccent = "gree
   roundRect(c, MARGIN, MARGIN, CARD_WIDTH, height, RADIUS);
   c.clip();
   c.translate(0, MARGIN);
-  draw({ c, family }, data, color, sample, 0);
-  if (sample) {
-    c.save();
-    c.translate(MARGIN + CARD_WIDTH / 2, height / 2);
-    c.rotate((-24 * Math.PI) / 180);
-    c.globalAlpha = 0.06;
-    c.fillStyle = INK;
-    c.textAlign = "center";
-    c.textBaseline = "middle";
-    font({ c, family }, 700, 64);
-    c.fillText("ตัวอย่าง", 0, 0);
-    c.restore();
-  }
+  draw({ c, family }, data, color, 0);
   c.restore();
 
   return new Promise((resolve, reject) =>

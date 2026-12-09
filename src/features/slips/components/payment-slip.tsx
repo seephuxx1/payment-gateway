@@ -47,7 +47,7 @@ function Party({
         </div>
         <div className="truncate text-[15px] font-semibold">{name || "—"}</div>
         <div className="truncate text-xs" style={{ color: MUTED }}>
-          {bankName(bank)} · {maskedAccount(accountNo)}
+          {accountNo ? `${bankName(bank)} · ${maskedAccount(accountNo)}` : "บัญชีของร้าน"}
         </div>
       </div>
     </div>
@@ -67,19 +67,9 @@ function Row({ label, value, mono }: { label: string; value: string; mono?: bool
 
 /**
  * Our own payment slip. It is deliberately not styled like any bank's slip: it states that it is issued by the shop
- * through this system. Slips made from typed-in data (`sample`) carry a watermark and a disclaimer.
+ * through this system.
  */
-export function PaymentSlip({
-  data,
-  accent = "green",
-  sample = false,
-  id,
-}: {
-  data: SlipData;
-  accent?: SlipAccent;
-  sample?: boolean;
-  id?: string;
-}) {
+export function PaymentSlip({ data, accent = "green", id }: { data: SlipData; accent?: SlipAccent; id?: string }) {
   const color = SLIP_ACCENTS.find((item) => item.key === accent)?.color ?? SLIP_ACCENTS[0].color;
   const words = bahtText(data.amountSatang);
 
@@ -109,7 +99,7 @@ export function PaymentSlip({
           <div className="min-w-0">
             <div className="truncate text-sm font-semibold">{data.shopName || "ร้านค้า"}</div>
             <div className="text-[11px]" style={{ color: MUTED }}>
-              ใบสลิปการชำระเงิน
+              {data.title}
             </div>
           </div>
         </div>
@@ -117,7 +107,7 @@ export function PaymentSlip({
           className="shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold"
           style={{ background: `${color}1a`, color }}
         >
-          ชำระสำเร็จ
+          {data.statusLabel}
         </span>
       </header>
 
@@ -175,25 +165,9 @@ export function PaymentSlip({
           <div className="mt-0.5 font-mono text-sm font-semibold tracking-[0.18em]">{data.verifyCode}</div>
         </div>
         <p className="mt-3 text-[10.5px] leading-relaxed" style={{ color: MUTED }}>
-          {sample
-            ? "สลิปตัวอย่างสำหรับดูรูปแบบ ไม่ใช่หลักฐานการชำระเงินจริง"
-            : `ออกโดย ${data.shopName || "ร้านค้า"} ผ่านระบบ Payment Gateway`}
+          {`ออกโดย ${data.shopName || "ร้านค้า"} ผ่านระบบ Payment Gateway`}
         </p>
       </footer>
-
-      {sample && (
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden"
-        >
-          <span
-            className="-rotate-[24deg] text-[64px] font-bold tracking-widest whitespace-nowrap select-none"
-            style={{ color: INK, opacity: 0.06 }}
-          >
-            ตัวอย่าง
-          </span>
-        </div>
-      )}
     </article>
   );
 }

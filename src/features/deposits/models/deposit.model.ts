@@ -22,8 +22,6 @@ export interface DepositRow {
   callback_state: "pending" | "sent" | "failed" | null;
   callback_attempts: number;
   callback_next_at: number | null;
-  memo: string | null;
-  slip_issued_at: number | null;
 }
 
 export type DepositWithUser = DepositRow & { first_name: string; last_name: string };

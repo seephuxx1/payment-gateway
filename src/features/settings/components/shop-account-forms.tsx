@@ -3,9 +3,7 @@
 import { useActionState } from "react";
 import type { ActionState } from "@/features/auth/responses/auth.response";
 import { btnPrimary, errorCls, inputCls, labelCls } from "@/shared/ui/styles";
-import { SLIP_MODES } from "@/features/slips/models/slip.model";
-import type { SlipMode } from "@/features/merchants/models/merchant.model";
-import { changePassword, updateShopName, updateSlipMode, updateWithdrawSettings } from "../actions/account.actions";
+import { changePassword, updateShopName, updateWithdrawSettings } from "../actions/account.actions";
 
 const okCls = "rounded-xl bg-emerald-50 px-3.5 py-2.5 text-sm text-emerald-700 ring-1 ring-inset ring-emerald-100";
 
@@ -158,38 +156,6 @@ export function WithdrawSettingsForm(props: {
       <Feedback state={state} />
       <button type="submit" disabled={pending} className={`${btnPrimary} sm:w-auto`}>
         {pending ? "กำลังบันทึก…" : "บันทึกการตั้งค่าถอน"}
-      </button>
-    </form>
-  );
-}
-
-export function SlipModeForm({ mode }: { mode: SlipMode }) {
-  const [state, action, pending] = useActionState(updateSlipMode, null);
-  return (
-    <form action={action} className="space-y-4 px-5 py-5">
-      <fieldset className="space-y-2" aria-label="รูปแบบการออกสลิป">
-        {SLIP_MODES.map((option) => (
-          <label
-            key={option.value}
-            className="flex cursor-pointer items-start gap-3 rounded-xl border border-black/10 p-3.5 transition hover:border-black/25 has-checked:border-black/50 has-checked:bg-black/[0.03]"
-          >
-            <input
-              type="radio"
-              name="mode"
-              value={option.value}
-              defaultChecked={option.value === mode}
-              className="mt-1 h-4 w-4 shrink-0 accent-sky-500"
-            />
-            <span>
-              <span className="block text-sm font-medium">{option.label}</span>
-              <span className="mt-0.5 block text-xs leading-relaxed text-black/50">{option.description}</span>
-            </span>
-          </label>
-        ))}
-      </fieldset>
-      <Feedback state={state} />
-      <button type="submit" disabled={pending} className={`${btnPrimary} sm:w-auto`}>
-        {pending ? "กำลังบันทึก…" : "บันทึกรูปแบบสลิป"}
       </button>
     </form>
   );

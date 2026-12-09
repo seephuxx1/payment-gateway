@@ -1,5 +1,3 @@
-export type SlipMode = "auto" | "manual" | "off";
-
 export type MerchantStatus = "pending" | "active" | "suspended" | "rejected";
 
 export interface MerchantRow {
@@ -17,7 +15,6 @@ export interface MerchantRow {
   min_deposit_satang: number;
   max_deposit_satang: number;
   withdraw_enabled: boolean;
-  slip_mode: SlipMode;
   withdraw_fee_bps: number;
   withdraw_fee_fixed_satang: number;
   min_withdraw_satang: number;

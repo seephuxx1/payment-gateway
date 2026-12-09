@@ -66,7 +66,6 @@ export const ROUTES = {
   adminCustomers: "/admin/customers",
   adminWithdrawals: "/admin/withdrawals",
   adminWallet: "/admin/wallet",
-  adminSlips: "/admin/slips",
   adminTeam: "/admin/team",
   adminAudit: "/admin/audit",
   adminWebhooks: "/admin/webhooks",

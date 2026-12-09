@@ -58,12 +58,12 @@ service from another feature's `services/` when a public `index.ts` export exist
 
 ## Payment slips
 
-Every paid deposit can have a slip (our own design, never imitating a bank's). Each shop picks a mode in settings
-(`merchants.slip_mode`): `auto` (default: shown to the customer the moment money lands and in their history), `manual` (staff
-press "issue slip" on the transaction; `deposits.slip_issued_at`), or `off`. The rules live in
-`features/slips/services/slip.service.ts` (`slipVisible`); customers' pages, the public `/slip/<token>` link and the staff view
-all go through it. A customer may add an optional note when starting a deposit (`deposits.memo`, also accepted by the API as
-`memo`). Slips typed into the design studio are always watermarked as samples.
+There is exactly one slip in the system: the **transfer slip of a withdrawal**. The customer asks to withdraw, staff approve it
+and press "โอนแล้ว" (or the system confirms it from the bank's outgoing message); at that moment
+`features/slips/services/slip.service.ts` stores a snapshot in `withdrawals.slip` (it never changes afterwards, and payouts from
+before slips existed get theirs the first time the page is opened). It is shown on the withdrawal page in the back office and
+can be saved as an image, drawn straight onto a canvas (`features/slips/lib/render-slip-image.ts`) so Thai fonts are exact.
+Customers are never shown a slip, and there are no slips for deposits. The design is our own and never imitates a bank's.
 
 ## Multi-tenancy
 

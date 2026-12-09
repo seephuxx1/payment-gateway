@@ -2,6 +2,7 @@ import { MONEY_LOCK_ID } from "@/config/constants";
 import { recordAudit, type AuditActor } from "@/features/audit";
 import type { MerchantRow } from "@/features/merchants";
 import { emitEvent } from "@/features/webhooks";
+import { storeWithdrawalSlipSafely } from "@/features/slips/services/slip.service";
 import { query, transaction } from "@/shared/db";
 import { computeFee } from "@/shared/utils/fee";
 import { formatSatang } from "@/shared/utils/money";
@@ -217,6 +218,10 @@ export function markWithdrawalPaid(
     notify(merchantId, "withdrawal.paid", rows[0], { via: "manual" });
     audit(merchantId, actor, "withdrawal.paid", rows[0], "ยืนยันการโอนถอนเอง");
     return { ok: true, withdrawal: rows[0] };
+  }).then(async (result) => {
+    // Once the payout is committed, keep its slip.
+    if (result.ok) await storeWithdrawalSlipSafely(merchantId, id);
+    return result;
   });
 }
 

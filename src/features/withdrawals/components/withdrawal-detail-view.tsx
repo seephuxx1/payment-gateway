@@ -10,6 +10,9 @@ import { formatBaht, formatDateTime } from "@/shared/utils/money";
 import { WITHDRAWAL_STATUS_LABEL, WITHDRAWAL_STATUS_TONE, withdrawalRef } from "../constants/withdrawal-display";
 import { assessWithdrawal } from "../services/withdrawal-risk.service";
 import { getWithdrawal } from "../services/withdrawal.service";
+import { PaymentSlip } from "@/features/slips/components/payment-slip";
+import { SaveSlipButton } from "@/features/slips/components/save-slip-button";
+import { getWithdrawalSlip } from "@/features/slips/services/slip.service";
 import { RiskChecks, RiskMeter } from "./risk-ui";
 import { WithdrawalRowActions } from "./withdrawal-row-actions";
 import { query } from "@/shared/db";
@@ -52,12 +55,13 @@ export async function WithdrawalDetailView({ id }: { id: number }) {
   const access = await requireAccess("withdrawals.read");
   const withdrawal = await getWithdrawal(access.merchant.id, id);
   if (!withdrawal) notFound();
-  const [risk, ledger] = await Promise.all([
+  const [risk, ledger, slip] = await Promise.all([
     assessWithdrawal(access.merchant.id, withdrawal),
     query<LedgerLine>(
       "SELECT id, created_at, delta_satang, reason FROM ledger WHERE user_id = $1 ORDER BY id DESC LIMIT 8",
       [withdrawal.user_id],
     ),
+    withdrawal.status === "paid" ? getWithdrawalSlip(access.merchant.id, withdrawal.id) : Promise.resolve(null),
   ]);
   const open = withdrawal.status === "pending" || withdrawal.status === "approved";
   const decided = withdrawal.decided_at !== null;
@@ -142,6 +146,18 @@ export async function WithdrawalDetailView({ id }: { id: number }) {
         </div>
 
         <div className="space-y-6">
+          {slip && (
+            <Card title="สลิปโอนเงิน">
+              <div className="space-y-4 p-4">
+                <PaymentSlip id="slip" data={slip} />
+                <div className="flex justify-center">
+                  <SaveSlipButton data={slip} />
+                </div>
+                <p className="text-center text-[11px] text-black/40">เก็บไว้ในระบบอัตโนมัติเมื่อกด “โอนแล้ว” ลูกค้าไม่เห็นสลิปนี้</p>
+              </div>
+            </Card>
+          )}
+
           <Card title="ความคืบหน้า">
             <ol className="px-5 py-5">
               <Step done title="ลูกค้าส่งคำขอ" detail={formatDateTime(withdrawal.requested_at)} />

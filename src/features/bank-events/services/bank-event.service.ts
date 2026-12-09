@@ -11,6 +11,7 @@ import type { BankEventStatus } from "../models/bank-event.model";
 import type { BankEventInput, BankSender } from "../requests/bank-webhook.request";
 import type { BankEventResult } from "../responses/bank-event.response";
 import { maskMatchesAccount, parseBankMessage } from "./bank-message-parser.service";
+import { storeWithdrawalSlipSafely } from "@/features/slips/services/slip.service";
 import { aliasToLearn, senderMatches } from "./sender-match.service";
 
 interface SenderIdentityRow {
@@ -54,6 +55,7 @@ export async function processBankEvent(
       targetId: result.depositId,
     });
   } else if (result.result === "withdrawal_paid") {
+    await storeWithdrawalSlipSafely(merchantId, result.withdrawalId);
     void emitEvent(
       merchantId,
       "withdrawal.paid",

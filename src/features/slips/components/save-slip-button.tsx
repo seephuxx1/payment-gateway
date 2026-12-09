@@ -14,14 +14,12 @@ function fileNameFor(data: SlipData): string {
 export function SaveSlipButton({
   data,
   accent = "green",
-  sample = false,
   label = "บันทึกรูปสลิป",
   className = "",
   primary = false,
 }: {
   data: SlipData;
   accent?: SlipAccent;
-  sample?: boolean;
   label?: string;
   className?: string;
   primary?: boolean;
@@ -31,7 +29,7 @@ export function SaveSlipButton({
   async function save() {
     setState("working");
     try {
-      const blob = await renderSlipImage(data, accent, sample);
+      const blob = await renderSlipImage(data, accent);
       const name = fileNameFor(data);
       const file = new File([blob], name, { type: "image/png" });
       const isPhone = /android|iphone|ipad|ipod/i.test(navigator.userAgent);

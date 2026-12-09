@@ -55,7 +55,7 @@ export function createDeposit(
     }
 
     const token = randomToken(18);
-    const common = [options.externalRef, options.callbackUrl, options.returnUrl ?? null, token, options.memo ?? null];
+    const common = [options.externalRef, options.callbackUrl, options.returnUrl ?? null, token];
 
     if (SENDER_MATCH_BANKS.includes(receiver.bank)) {
       const matchKey = `u${userId}`;
@@ -70,8 +70,8 @@ export function createDeposit(
       const created = await client.query<DepositRow>(
         `INSERT INTO deposits
            (merchant_id, receiver_id, user_id, base_satang, amount_satang, created_at, expires_at,
-            external_ref, callback_url, return_url, checkout_token, memo, match_key)
-         VALUES ($1, $2, $3, $4, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING *`,
+            external_ref, callback_url, return_url, checkout_token, match_key)
+         VALUES ($1, $2, $3, $4, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING *`,
         [merchantId, receiver.id, userId, baseSatang, now, now + DEPOSIT_TTL_MS, ...common, matchKey],
       );
       return { ok: true, deposit: created.rows[0], receiver, existing: false };
@@ -98,8 +98,8 @@ export function createDeposit(
     const { rows } = await client.query<DepositRow>(
       `INSERT INTO deposits
          (merchant_id, receiver_id, user_id, base_satang, amount_satang, created_at, expires_at,
-          external_ref, callback_url, return_url, checkout_token, memo)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12) RETURNING *`,
+          external_ref, callback_url, return_url, checkout_token)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING *`,
       [merchantId, receiver.id, userId, baseSatang, amount, now, now + DEPOSIT_TTL_MS, ...common],
     );
     return { ok: true, deposit: rows[0], receiver, existing: false };

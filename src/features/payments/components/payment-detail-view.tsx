@@ -11,10 +11,6 @@ import { displayStatus, matchMethodLabel, referenceOf } from "@/features/deposit
 import { Icon } from "@/shared/ui/icons";
 import { Card } from "@/shared/ui/panel";
 import { formatBaht, formatDateTime } from "@/shared/utils/money";
-import { PaymentSlip } from "@/features/slips/components/payment-slip";
-import { SlipIssueControls } from "@/features/slips/components/slip-issue-controls";
-import { getStaffSlip } from "@/features/slips/services/slip.service";
-import { SaveSlipButton } from "@/features/slips/components/save-slip-button";
 import { getPaymentDetail } from "../services/payment.service";
 
 interface TimelineStep {
@@ -42,7 +38,6 @@ export async function PaymentDetailView({ id }: { id: number }) {
 
   const { deposit, customer, event, ledgerSatang, now } = detail;
   const status = displayStatus(deposit, now);
-  const staffSlip = status === "paid" ? await getStaffSlip(merchant.id, deposit.id) : null;
 
   const steps: TimelineStep[] = [
     {
@@ -135,40 +130,6 @@ export async function PaymentDetailView({ id }: { id: number }) {
               <Row label="เครดิตคงเหลือ" value={`฿${formatBaht(customer.balance_satang)}`} />
             </dl>
           </Card>
-
-          {staffSlip && staffSlip.mode !== "off" && (
-            <Card
-              title="สลิป"
-              action={
-                staffSlip.visibleToCustomer ? (
-                  <Link
-                    href={`/slip/${staffSlip.slip.token}`}
-                    target="_blank"
-                    className="text-xs text-black/50 hover:text-ink"
-                  >
-                    ลิงก์ให้ลูกค้า ↗
-                  </Link>
-                ) : undefined
-              }
-            >
-              <div className="space-y-4 p-4">
-                {staffSlip.mode === "manual" && (
-                  <p className="rounded-xl bg-black/[0.04] px-3.5 py-2.5 text-center text-xs text-black/55">
-                    {staffSlip.visibleToCustomer
-                      ? `ออกให้ลูกค้าแล้ว เมื่อ ${formatDateTime(staffSlip.issuedAt ?? now)}`
-                      : "โหมดสร้างเอง: ลูกค้ายังไม่เห็นสลิปนี้ จนกว่าจะกดออกสลิป"}
-                  </p>
-                )}
-                <PaymentSlip id="slip-print" data={staffSlip.slip} />
-                <div className="flex flex-wrap justify-center gap-2">
-                  <SaveSlipButton data={staffSlip.slip} />
-                </div>
-                {staffSlip.mode === "manual" && access.can("payments.manage") && (
-                  <SlipIssueControls depositId={deposit.id} issued={staffSlip.visibleToCustomer} />
-                )}
-              </div>
-            </Card>
-          )}
 
           {access.can("payments.manage") && status !== "paid" && status !== "cancelled" && (
             <Card title="จัดการรายการ">
