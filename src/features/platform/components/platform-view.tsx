@@ -1,6 +1,7 @@
 import { platformLogout } from "@/features/auth/actions/platform-auth.actions";
 import { requirePlatformAdmin } from "@/features/auth/services/platform-session.service";
 import { Badge, Card, PageTitle } from "@/shared/ui/panel";
+import { ConfirmForm } from "@/shared/ui/confirm-form";
 import { btnGhost, btnPrimary, inputCls } from "@/shared/ui/styles";
 import { formatBaht, formatDateTime } from "@/shared/utils/money";
 import {
@@ -24,8 +25,8 @@ const STATUS = {
 const miniInput = `${inputCls} h-9 text-xs`;
 
 function StatusButton({ id, status, label, danger }: { id: number; status: string; label: string; danger?: boolean }) {
-  return (
-    <form action={setMerchantStatusAction}>
+  const fields = (
+    <>
       <input type="hidden" name="id" value={id} />
       <input type="hidden" name="status" value={status} />
       <button
@@ -34,7 +35,21 @@ function StatusButton({ id, status, label, danger }: { id: number; status: strin
       >
         {label}
       </button>
-    </form>
+    </>
+  );
+  if (!danger) return <form action={setMerchantStatusAction}>{fields}</form>;
+  return (
+    <ConfirmForm
+      action={setMerchantStatusAction}
+      dialog={{
+        title: `${label}?`,
+        message: status === "suspended" ? "ร้านจะเรียก API และเข้าหลังบ้านไม่ได้จนกว่าจะเปิดใช้งานใหม่" : "ร้านจะไม่ได้รับอนุมัติให้ใช้งาน",
+        confirmLabel: label,
+        tone: "danger",
+      }}
+    >
+      {fields}
+    </ConfirmForm>
   );
 }
 

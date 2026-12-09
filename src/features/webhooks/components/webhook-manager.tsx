@@ -14,6 +14,7 @@ import {
   toggleEndpointAction,
   type WebhookActionResult,
 } from "../actions/webhook.actions";
+import { confirmDialog } from "@/shared/ui/dialog";
 
 export interface EndpointItem {
   id: number;
@@ -287,10 +288,15 @@ export function WebhookManager({
                 <button
                   type="button"
                   disabled={pending}
-                  onClick={() =>
-                    window.confirm("สร้าง secret ใหม่? ตัวเดิมใช้ตรวจลายเซ็นไม่ได้ทันที") &&
-                    run(() => rotateEndpointSecretAction(endpoint.id))
-                  }
+                  onClick={async () => {
+                    const sure = await confirmDialog({
+                      title: "สร้าง secret ใหม่?",
+                      message: "secret เดิมจะใช้ตรวจลายเซ็นไม่ได้ทันที ต้องอัปเดตฝั่งเว็บของคุณให้ตรงกัน",
+                      confirmLabel: "สร้างใหม่",
+                      tone: "danger",
+                    });
+                    if (sure) run(() => rotateEndpointSecretAction(endpoint.id));
+                  }}
                   className="h-9 rounded-xl px-3 text-xs text-black/45 hover:text-ink"
                 >
                   สร้าง secret ใหม่
@@ -298,7 +304,15 @@ export function WebhookManager({
                 <button
                   type="button"
                   disabled={pending}
-                  onClick={() => window.confirm("ลบ endpoint นี้?") && run(() => deleteEndpointAction(endpoint.id))}
+                  onClick={async () => {
+                    const sure = await confirmDialog({
+                      title: "ลบ endpoint นี้?",
+                      message: "ระบบจะไม่ส่ง webhook ไปที่ URL นี้อีก ประวัติการส่งเดิมยังเก็บไว้",
+                      confirmLabel: "ลบ endpoint",
+                      tone: "danger",
+                    });
+                    if (sure) run(() => deleteEndpointAction(endpoint.id));
+                  }}
                   className="h-9 rounded-xl px-3 text-xs text-black/40 hover:text-rose-400"
                 >
                   ลบ

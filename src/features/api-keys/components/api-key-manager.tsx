@@ -2,6 +2,7 @@
 
 import { copyText } from "@/shared/utils/clipboard";
 import { useActionState, useState } from "react";
+import { ConfirmForm } from "@/shared/ui/confirm-form";
 import { btnGhost, btnPrimary, errorCls, inputCls, noticeCls } from "@/shared/ui/styles";
 import { formatDateTime } from "@/shared/utils/money";
 import { API_KEY_SCOPES } from "../constants/api-scopes";
@@ -119,7 +120,15 @@ export function ApiKeyManager({ keys }: { keys: ApiKeyItem[] }) {
                 </div>
               </div>
               {!key.revokedAt && (
-                <form action={revokeApiKeyAction}>
+                <ConfirmForm
+                  action={revokeApiKeyAction}
+                  dialog={{
+                    title: `ยกเลิก key “${key.label}”?`,
+                    message: "เว็บที่ใช้ key นี้จะเรียก API ไม่ได้ทันที และกู้คืนไม่ได้",
+                    confirmLabel: "ยกเลิก key",
+                    tone: "danger",
+                  }}
+                >
                   <input type="hidden" name="id" value={key.id} />
                   <button
                     type="submit"
@@ -127,7 +136,7 @@ export function ApiKeyManager({ keys }: { keys: ApiKeyItem[] }) {
                   >
                     ยกเลิก key
                   </button>
-                </form>
+                </ConfirmForm>
               )}
             </li>
           ))}
@@ -154,11 +163,19 @@ export function WebhookSecret({ secret, rotate }: { secret: string; rotate: () =
         </button>
         <CopyButton value={secret} />
       </div>
-      <form action={rotate}>
+      <ConfirmForm
+        action={rotate}
+        dialog={{
+          title: "สร้าง Webhook secret ใหม่?",
+          message: "secret เดิมใช้ตรวจลายเซ็นไม่ได้ทันที ต้องอัปเดตค่าในเว็บของคุณให้ตรงกัน",
+          confirmLabel: "สร้างใหม่",
+          tone: "danger",
+        }}
+      >
         <button type="submit" className="text-xs text-black/45 underline underline-offset-4 hover:text-rose-600">
           สร้าง secret ใหม่ (ตัวเดิมใช้ไม่ได้ทันที)
         </button>
-      </form>
+      </ConfirmForm>
     </div>
   );
 }

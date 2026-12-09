@@ -11,6 +11,7 @@ import {
   searchCustomersAction,
   type CustomerHit,
 } from "../actions/review.actions";
+import { confirmDialog } from "@/shared/ui/dialog";
 
 export interface ReviewCardItem {
   id: number;
@@ -35,8 +36,13 @@ export function ReviewCard({ item, canManage }: { item: ReviewCardItem; canManag
     startTransition(async () => setHits(await searchCustomersAction(value)));
   }
 
-  function credit(customer: CustomerHit) {
-    if (!window.confirm(`เติมเงิน ฿${formatBaht(item.amountSatang)} ให้ ${customer.name} ?`)) return;
+  async function credit(customer: CustomerHit) {
+    const sure = await confirmDialog({
+      title: `เติมเงิน ฿${formatBaht(item.amountSatang)} ให้ ${customer.name}?`,
+      message: "ระบบจะเติมเครดิตทันที และจำชื่อผู้โอนนี้ไว้ใช้จับคู่ครั้งต่อไป",
+      confirmLabel: "เติมเงิน",
+    });
+    if (!sure) return;
     setError(null);
     startTransition(async () => {
       const result = await creditEventAction(item.id, customer.id);
@@ -45,8 +51,14 @@ export function ReviewCard({ item, canManage }: { item: ReviewCardItem; canManag
     });
   }
 
-  function dismiss() {
-    if (!window.confirm("ปัดรายการนี้ทิ้ง (ไม่เติมเงินให้ใคร)?")) return;
+  async function dismiss() {
+    const sure = await confirmDialog({
+      title: "ปัดรายการนี้ทิ้ง?",
+      message: "จะไม่เติมเงินให้ใคร รายการนี้จะหายจากคิวตรวจสอบ",
+      confirmLabel: "ปัดทิ้ง",
+      tone: "danger",
+    });
+    if (!sure) return;
     startTransition(async () => {
       const result = await dismissEventAction(item.id);
       if (!result.ok) setError(result.error);

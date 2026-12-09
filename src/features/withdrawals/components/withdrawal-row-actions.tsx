@@ -8,6 +8,7 @@ import {
   rejectWithdrawalAction,
   type WithdrawalActionResult,
 } from "../actions/withdrawal.actions";
+import { promptDialog } from "@/shared/ui/dialog";
 
 export function WithdrawalRowActions({ id, status }: { id: number; status: "pending" | "approved" }) {
   const router = useRouter();
@@ -40,8 +41,15 @@ export function WithdrawalRowActions({ id, status }: { id: number; status: "pend
         <button
           type="button"
           disabled={pending}
-          onClick={() => {
-            const note = window.prompt("ยืนยันว่าโอนเงินให้ลูกค้าแล้ว? (ใส่หมายเหตุได้ เช่น เลขอ้างอิงสลิป)", "");
+          onClick={async () => {
+            const note = await promptDialog({
+              title: "ยืนยันว่าโอนเงินให้ลูกค้าแล้ว?",
+              message: "ใช้เมื่อโอนเงินออกไปแล้วแต่ระบบยังไม่ยืนยันให้เอง",
+              label: "หมายเหตุ (ไม่บังคับ)",
+              placeholder: "เช่น เลขอ้างอิงสลิป",
+              maxLength: 120,
+              confirmLabel: "ยืนยันว่าโอนแล้ว",
+            });
             if (note !== null) run(() => markWithdrawalPaidAction(id, note));
           }}
           className={`${btn} bg-emerald-500/15 text-emerald-400 hover:bg-emerald-500/25`}
@@ -51,8 +59,19 @@ export function WithdrawalRowActions({ id, status }: { id: number; status: "pend
         <button
           type="button"
           disabled={pending}
-          onClick={() => {
-            const reason = window.prompt("เหตุผลที่ปฏิเสธ (จะคืนเครดิตให้ลูกค้า)", "");
+          onClick={async () => {
+            const reason = await promptDialog({
+              title: "ปฏิเสธคำขอถอน",
+              message: "เครดิตจะถูกคืนให้ลูกค้าทันที",
+              label: "เหตุผลที่ปฏิเสธ",
+              placeholder: "เช่น ข้อมูลบัญชีไม่ตรง",
+              required: true,
+              minLength: 3,
+              maxLength: 120,
+              multiline: true,
+              confirmLabel: "ปฏิเสธคำขอ",
+              tone: "danger",
+            });
             if (reason !== null) run(() => rejectWithdrawalAction(id, reason));
           }}
           className={`${btn} text-black/55 ring-1 ring-black/10 hover:text-rose-400`}

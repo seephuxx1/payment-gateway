@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useActionState, useState, useTransition } from "react";
 import { btnPrimary, errorCls, inputCls, labelCls } from "@/shared/ui/styles";
 import { adjustBalanceAction, blockCustomerAction } from "../actions/customer.actions";
+import { confirmDialog } from "@/shared/ui/dialog";
 
 export function CustomerActions({ userId, blocked }: { userId: number; blocked: boolean }) {
   const router = useRouter();
@@ -74,8 +75,18 @@ export function CustomerActions({ userId, blocked }: { userId: number; blocked: 
         <button
           type="button"
           disabled={blocking}
-          onClick={() => {
-            if (!window.confirm(blocked ? "ปลดระงับลูกค้าคนนี้?" : "ระงับลูกค้าคนนี้? จะฝากและถอนไม่ได้")) return;
+          onClick={async () => {
+            const sure = await confirmDialog(
+              blocked
+                ? { title: "ปลดระงับลูกค้าคนนี้?", message: "ลูกค้าจะฝากและถอนได้อีกครั้ง", confirmLabel: "ปลดระงับ" }
+                : {
+                    title: "ระงับลูกค้าคนนี้?",
+                    message: "ลูกค้าจะฝากและถอนไม่ได้จนกว่าจะปลดระงับ",
+                    confirmLabel: "ระงับ",
+                    tone: "danger",
+                  },
+            );
+            if (!sure) return;
             startTransition(async () => {
               await blockCustomerAction(userId, !blocked);
               router.refresh();

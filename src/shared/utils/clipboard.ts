@@ -1,3 +1,5 @@
+import { promptDialog } from "@/shared/ui/dialog";
+
 /** Returns true only when text was copied, including on HTTP demo origins. */
 export async function copyText(value: string): Promise<boolean> {
   if (typeof window === "undefined" || typeof document === "undefined") return false;
@@ -40,7 +42,12 @@ export async function copyText(value: string): Promise<boolean> {
   }
 
   if (!copied) {
-    window.prompt("คัดลอกอัตโนมัติไม่ได้ กรุณาคัดลอกข้อความนี้ด้วยตนเอง", value);
+    void promptDialog({
+      title: "คัดลอกด้วยตนเอง",
+      message: "เบราว์เซอร์นี้ไม่อนุญาตให้คัดลอกอัตโนมัติ กดคัดลอกข้อความด้านล่าง (Ctrl/Cmd + C)",
+      initialValue: value,
+      readOnly: true,
+    });
   }
   return copied;
 }

@@ -12,6 +12,7 @@ import { btnGhost } from "@/shared/ui/styles";
 import { deleteReceiverAction, setPrimaryReceiverAction, toggleReceiverAction } from "../actions/receiver.actions";
 import type { ReceiverAccount } from "../models/receiver.model";
 import { ReceiverForm } from "./receiver-form";
+import { confirmDialog } from "@/shared/ui/dialog";
 
 const TONE = { green: "green", amber: "amber", rose: "rose", slate: "slate" } as const;
 
@@ -107,8 +108,14 @@ export function ReceiverCard({
           <button
             type="button"
             disabled={pending}
-            onClick={() => {
-              if (window.confirm(`ลบบัญชี "${receiver.label}" ?`)) run(() => deleteReceiverAction(receiver.id));
+            onClick={async () => {
+              const sure = await confirmDialog({
+                title: `ลบบัญชี “${receiver.label}”?`,
+                message: "การเชื่อมต่อของบัญชีนี้จะถูกลบด้วย รายการที่เคยบันทึกไว้ยังอยู่",
+                confirmLabel: "ลบบัญชี",
+                tone: "danger",
+              });
+              if (sure) run(() => deleteReceiverAction(receiver.id));
             }}
             className="h-9 rounded-xl px-3 text-xs text-black/45 transition hover:bg-rose-50 hover:text-rose-600"
           >

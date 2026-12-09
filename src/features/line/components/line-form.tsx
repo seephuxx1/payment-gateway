@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import type { ActionState } from "@/features/auth/responses/auth.response";
 import { btnGhost, btnPrimary, errorCls } from "@/shared/ui/styles";
 import { disconnectLine, saveLineCurl } from "../actions/line.actions";
+import { confirmDialog } from "@/shared/ui/dialog";
 
 export function LineForm({ connected, receiverId }: { connected: boolean; receiverId: number }) {
   const [state, setState] = useState<ActionState>(null);
@@ -56,12 +57,19 @@ export function LineForm({ connected, receiverId }: { connected: boolean; receiv
           <button
             type="button"
             disabled={pending}
-            onClick={() =>
+            onClick={async () => {
+              const sure = await confirmDialog({
+                title: "ยกเลิกการเชื่อมต่อ?",
+                message: "ระบบจะหยุดตรวจเงินเข้าของบัญชีนี้ จนกว่าจะวาง cURL เชื่อมต่อใหม่",
+                confirmLabel: "ยกเลิกการเชื่อมต่อ",
+                tone: "danger",
+              });
+              if (!sure) return;
               startTransition(async () => {
                 await disconnectLine(receiverId);
                 setState(null);
-              })
-            }
+              });
+            }}
             className={btnGhost}
           >
             ยกเลิกการเชื่อมต่อ

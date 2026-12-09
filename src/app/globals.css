@@ -457,3 +457,34 @@ html.theme-switching *::after {
     fill 0.25s ease,
     stroke 0.25s ease !important;
 }
+
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes dialog-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.dialog-panel {
+  animation: dialog-in 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.dialog-backdrop {
+  animation: dialog-fade 0.2s ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dialog-panel,
+  .dialog-backdrop {
+    animation: none;
+  }
+}

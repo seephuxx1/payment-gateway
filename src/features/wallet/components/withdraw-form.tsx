@@ -8,6 +8,7 @@ import { btnPrimary, errorCls, inputCls, labelCls, noticeCls } from "@/shared/ui
 import { computeFee } from "@/shared/utils/fee";
 import { formatBaht, formatDateTime } from "@/shared/utils/money";
 import { cancelMyWithdrawal, requestMyWithdrawal } from "../actions/wallet.actions";
+import { confirmDialog } from "@/shared/ui/dialog";
 
 export interface WithdrawRow {
   id: number;
@@ -60,7 +61,15 @@ export function WithdrawForm({ slug, balanceSatang, blocked, destination, limits
     });
   }
 
-  function cancel(id: number) {
+  async function cancel(id: number) {
+    const sure = await confirmDialog({
+      title: "ยกเลิกคำขอถอนนี้?",
+      message: "เครดิตที่กันไว้จะถูกคืนให้คุณทันที",
+      confirmLabel: "ยกเลิกคำขอ",
+      cancelLabel: "ไม่ยกเลิก",
+      tone: "danger",
+    });
+    if (!sure) return;
     setError(null);
     startTransition(async () => {
       const result = await cancelMyWithdrawal(id);

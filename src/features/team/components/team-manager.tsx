@@ -16,6 +16,7 @@ import {
   updateMemberAction,
   type TeamActionResult,
 } from "../actions/team.actions";
+import { confirmDialog } from "@/shared/ui/dialog";
 
 export interface MemberItem {
   id: number;
@@ -199,14 +200,19 @@ export function TeamManager({
                       <button
                         type="button"
                         disabled={pending}
-                        onClick={() =>
-                          window.confirm("รีเซ็ตรหัสผ่านของสมาชิกคนนี้?") &&
+                        onClick={async () => {
+                          const sure = await confirmDialog({
+                            title: `รีเซ็ตรหัสผ่านของ ${member.name}?`,
+                            message: "ระบบจะสร้างรหัสผ่านชั่วคราวให้ รหัสเดิมใช้ไม่ได้ทันที",
+                            confirmLabel: "รีเซ็ตรหัสผ่าน",
+                          });
+                          if (!sure) return;
                           run(
                             () => resetMemberPasswordAction(member.id),
                             (r) =>
                               r.ok && r.secret && setSecret({ title: `รหัสผ่านใหม่ของ ${member.name}:`, value: r.secret }),
-                          )
-                        }
+                          );
+                        }}
                         className="text-xs text-black/50 underline underline-offset-4 hover:text-ink"
                       >
                         รีเซ็ตรหัสผ่าน
@@ -215,9 +221,15 @@ export function TeamManager({
                         <button
                           type="button"
                           disabled={pending}
-                          onClick={() =>
-                            window.confirm(`ลบ ${member.name} ออกจากทีม?`) && run(() => removeMemberAction(member.id))
-                          }
+                          onClick={async () => {
+                            const sure = await confirmDialog({
+                              title: `ลบ ${member.name} ออกจากทีม?`,
+                              message: "สมาชิกจะเข้าสู่ระบบหลังบ้านไม่ได้อีก",
+                              confirmLabel: "ลบสมาชิก",
+                              tone: "danger",
+                            });
+                            if (sure) run(() => removeMemberAction(member.id));
+                          }}
                           className="text-xs text-black/40 underline underline-offset-4 hover:text-rose-400"
                         >
                           ลบ
@@ -292,9 +304,15 @@ export function TeamManager({
                         <button
                           type="button"
                           disabled={pending}
-                          onClick={() =>
-                            window.confirm(`ลบบทบาท ${role.name}?`) && run(() => deleteRoleAction(role.id))
-                          }
+                          onClick={async () => {
+                            const sure = await confirmDialog({
+                              title: `ลบบทบาท “${role.name}”?`,
+                              message: "ลบได้เฉพาะบทบาทที่ไม่มีสมาชิกใช้อยู่",
+                              confirmLabel: "ลบบทบาท",
+                              tone: "danger",
+                            });
+                            if (sure) run(() => deleteRoleAction(role.id));
+                          }}
                           className="text-black/40 underline underline-offset-4 hover:text-rose-400"
                         >
                           ลบ
