@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { bankName } from "@/features/banks";
 import { btnPrimary, errorCls, inputCls, labelCls, noticeCls } from "@/shared/ui/styles";
 import { computeFee } from "@/shared/utils/fee";
 import { formatBaht, formatDateTime } from "@/shared/utils/money";
-import { cancelMyWithdrawal, requestMyWithdrawal } from "../actions/wallet.actions";
+import { cancelMyWithdrawal, confirmIncomingTransfer, requestMyWithdrawal } from "../actions/wallet.actions";
 import { confirmDialog } from "@/shared/ui/dialog";
 
 export interface WithdrawRow {
@@ -17,6 +17,15 @@ export interface WithdrawRow {
   status: "pending" | "approved" | "paid" | "rejected" | "cancelled";
   requestedAt: number;
   rejectReason: string | null;
+  /** Set while other customers are paying this withdrawal directly. */
+  receivedSatang: number | null;
+}
+
+export interface IncomingRow {
+  id: number;
+  payer: string;
+  amountSatang: number;
+  createdAt: number;
 }
 
 const STATUS: Record<WithdrawRow["status"], { label: string; cls: string }> = {
@@ -35,14 +44,23 @@ interface Props {
   limits: { minSatang: number; maxSatang: number };
   feeRule: { bps: number; fixedSatang: number };
   rows: WithdrawRow[];
+  incoming: IncomingRow[];
 }
 
-export function WithdrawForm({ slug, balanceSatang, blocked, destination, limits, feeRule, rows }: Props) {
+export function WithdrawForm({ slug, balanceSatang, blocked, destination, limits, feeRule, rows, incoming }: Props) {
   const router = useRouter();
   const [amount, setAmount] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+
+  // While money is on its way to this customer, keep the page fresh so new transfers show up.
+  const watching = incoming.length > 0 || rows.some((row) => row.receivedSatang !== null);
+  useEffect(() => {
+    if (!watching) return;
+    const timer = setInterval(() => router.refresh(), 5000);
+    return () => clearInterval(timer);
+  }, [watching, router]);
 
   const baht = Number(amount);
   const valid = Number.isInteger(baht) && baht > 0;
@@ -57,6 +75,22 @@ export function WithdrawForm({ slug, balanceSatang, blocked, destination, limits
       if (!result.ok) return setError(result.error);
       setAmount("");
       setNotice("ส่งคำขอถอนแล้ว ร้านจะตรวจสอบและโอนเข้าบัญชีของคุณ");
+      router.refresh();
+    });
+  }
+
+  async function confirmReceived(row: IncomingRow) {
+    const sure = await confirmDialog({
+      title: `ได้รับเงิน ฿${formatBaht(row.amountSatang)} จาก ${row.payer} แล้วใช่ไหม?`,
+      message: "ตรวจสอบในแอปธนาคารของคุณก่อนกดยืนยัน เมื่อยืนยันแล้วเครดิตของผู้โอนจะเพิ่มทันที ย้อนกลับไม่ได้",
+      confirmLabel: "ได้รับแล้ว",
+      cancelLabel: "ยังไม่ได้รับ",
+    });
+    if (!sure) return;
+    setError(null);
+    startTransition(async () => {
+      const result = await confirmIncomingTransfer(row.id);
+      if (!result.ok) return setError(result.error);
       router.refresh();
     });
   }
@@ -142,6 +176,35 @@ export function WithdrawForm({ slug, balanceSatang, blocked, destination, limits
         </form>
       </div>
 
+      {incoming.length > 0 && (
+        <div className="overflow-hidden rounded-3xl bg-white shadow-soft ring-1 ring-black/[0.06]">
+          <h2 className="border-b border-black/[0.06] px-6 py-4 text-sm font-semibold">มีผู้โอนเงินเข้าบัญชีของคุณ</h2>
+          <p className="px-6 pt-3 text-xs leading-relaxed text-black/45">
+            ลูกค้าท่านอื่นโอนเงินให้คุณแทนการที่ร้านโอนเอง ตรวจสอบยอดในแอปธนาคารแล้วกดยืนยันทีละรายการ
+          </p>
+          <ul className="divide-y divide-black/[0.05]">
+            {incoming.map((row) => (
+              <li key={row.id} className="flex items-center justify-between gap-3 px-6 py-3.5 text-sm">
+                <div>
+                  <div className="num font-medium">฿{formatBaht(row.amountSatang)}</div>
+                  <div className="mt-0.5 text-xs text-black/40">
+                    จาก {row.payer} · {formatDateTime(row.createdAt)}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={() => confirmReceived(row)}
+                  className="inline-flex h-9 items-center rounded-xl bg-ink px-4 text-xs font-medium text-white transition hover:opacity-85 disabled:opacity-50"
+                >
+                  ได้รับเงินแล้ว
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       {rows.length > 0 && (
         <div className="overflow-hidden rounded-3xl bg-white shadow-soft ring-1 ring-black/[0.06]">
           <h2 className="border-b border-black/[0.06] px-6 py-4 text-sm font-semibold">คำขอถอนล่าสุด</h2>
@@ -153,6 +216,9 @@ export function WithdrawForm({ slug, balanceSatang, blocked, destination, limits
                   <div className="mt-0.5 text-xs text-black/40">
                     {formatDateTime(row.requestedAt)}
                     {row.rejectReason ? ` · ${row.rejectReason}` : ""}
+                    {row.receivedSatang !== null
+                      ? ` · รับจากผู้ฝากแล้ว ฿${formatBaht(row.receivedSatang)} / ฿${formatBaht(row.netSatang)}`
+                      : ""}
                   </div>
                 </div>
                 <div className="flex items-center gap-2">

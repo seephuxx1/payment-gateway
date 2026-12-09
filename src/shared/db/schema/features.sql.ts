@@ -142,6 +142,22 @@ ALTER TABLE ledger ADD COLUMN IF NOT EXISTS note TEXT;
 ALTER TABLE withdrawals ADD COLUMN IF NOT EXISTS slip JSONB;
 ALTER TABLE ledger ADD COLUMN IF NOT EXISTS actor TEXT;
 
+-- Pooled payouts: other customers' deposits can be paid straight to an approved withdrawal's account. A deposit with
+-- payout_id set is one such contribution; the withdrawal is done once its contributions add up to net_satang.
+ALTER TABLE merchants ADD COLUMN IF NOT EXISTS pooled_payout_enabled BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE withdrawals ADD COLUMN IF NOT EXISTS pooled_at BIGINT;
+ALTER TABLE deposits ADD COLUMN IF NOT EXISTS payout_id BIGINT REFERENCES withdrawals(id);
+CREATE INDEX IF NOT EXISTS deposits_payout ON deposits(payout_id) WHERE payout_id IS NOT NULL;
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint WHERE conname = 'withdrawals_paid_via_check' AND pg_get_constraintdef(oid) LIKE '%pooled%'
+  ) THEN
+    ALTER TABLE withdrawals DROP CONSTRAINT IF EXISTS withdrawals_paid_via_check;
+    ALTER TABLE withdrawals ADD CONSTRAINT withdrawals_paid_via_check CHECK (paid_via IN ('auto','manual','pooled'));
+  END IF;
+END $$;
+
 CREATE TABLE IF NOT EXISTS webhook_endpoints (
   id           BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   merchant_id  BIGINT NOT NULL REFERENCES merchants(id) ON DELETE CASCADE,

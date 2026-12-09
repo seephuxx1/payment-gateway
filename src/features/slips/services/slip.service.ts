@@ -36,12 +36,13 @@ interface WithdrawalSlipRow {
   shop_name: string;
   from_bank: string | null;
   from_account_no: string | null;
+  paid_via: string | null;
 }
 
 const SELECT = `
   SELECT w.id, w.merchant_id, w.status, w.net_satang, w.fee_satang, w.amount_satang, w.paid_at, w.note,
          w.dest_bank, w.dest_account_no, w.dest_account_name, w.slip, m.name AS shop_name,
-         r.bank AS from_bank, r.account_no AS from_account_no
+         r.bank AS from_bank, r.account_no AS from_account_no, w.paid_via
   FROM withdrawals w
   JOIN merchants m ON m.id = w.merchant_id
   LEFT JOIN bank_events e ON e.id = w.bank_event_id
@@ -61,7 +62,10 @@ function buildSlip(row: WithdrawalSlipRow): SlipData {
     reference: withdrawalRef(row.id),
     memo: row.note ?? "",
     // When the payout was confirmed from a bank message we know which account it left from; otherwise only the shop.
-    from: { name: row.shop_name, bank: row.from_bank ?? "OTHER", accountNo: row.from_account_no ?? "" },
+    from:
+      row.paid_via === "pooled"
+        ? { name: "ผู้ฝากเงินในระบบ", bank: "OTHER", accountNo: "", detail: row.shop_name }
+        : { name: row.shop_name, bank: row.from_bank ?? "OTHER", accountNo: row.from_account_no ?? "" },
     to: { name: row.dest_account_name, bank: row.dest_bank, accountNo: row.dest_account_no },
     verifyCode: verifyCodeFor({ merchantId: row.merchant_id, withdrawalId: row.id, netSatang, paidAt }),
   };

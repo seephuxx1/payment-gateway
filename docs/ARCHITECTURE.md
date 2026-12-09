@@ -103,3 +103,21 @@ reachability for load balancers and the container `HEALTHCHECK`. Money-affecting
 - Rate limiting is in memory per process.
 - Single region, no read replicas, no queue: background work shares the web process.
 - Sessions are signed cookies; there is no server-side session revocation list.
+
+## Pooled payouts (optional, off by default)
+
+Instead of the shop paying an approved withdrawal, other customers' deposits can be paid straight to the withdrawer's
+account. A shop turns it on in settings (`merchants.pooled_payout_enabled`); staff then open each approved withdrawal
+for contributions (`withdrawals.pooled_at`).
+
+- A contribution is a `deposits` row with `payout_id` set. It reserves part of the withdrawal's net amount for the
+  normal deposit window; lapsed ones free their room again. An exact fit is preferred, and a remainder smaller than the
+  shop's minimum deposit is never left behind. With nothing that fits, the deposit falls back to the shop's account.
+- The shop's bank messages never show these transfers, so the receiver (or staff) confirms each one. Only then is the
+  depositor credited. When confirmed amounts reach the net amount the withdrawal becomes `paid` (`paid_via = pooled`)
+  and its slip is stored.
+- A withdrawal that is open for contributions is never auto-confirmed from an outgoing bank message, cannot be paid by
+  hand while money is on its way, and cannot be rejected once money has landed. Staff can close it and settle the rest.
+- Money lands in another customer's personal account: check the legal and bank-terms position before using it.
+
+Code: `features/withdrawals/services/pooled-payout.service.ts`; tests: `tests/integration/pooled-payout.test.ts`.

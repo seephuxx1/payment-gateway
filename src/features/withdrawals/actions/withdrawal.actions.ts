@@ -5,6 +5,7 @@ import { ROUTES } from "@/config/constants";
 import { query } from "@/shared/db";
 import { requireAccess } from "@/features/auth/services/merchant-session.service";
 import { WITHDRAWAL_ERROR_MESSAGE } from "../constants/withdrawal-display";
+import { confirmContribution, setPooling } from "../services/pooled-payout.service";
 import { approveWithdrawal, markWithdrawalPaid, rejectWithdrawal } from "../services/withdrawal.service";
 
 export type WithdrawalActionResult = { ok: true } | { ok: false; error: string };
@@ -39,4 +40,14 @@ export async function fetchWithdrawalPulse(afterId: number): Promise<{ newCount:
     [access.merchant.id, afterId],
   );
   return { newCount: rows[0].n, newestId: Number(rows[0].newest ?? afterId) };
+}
+
+export async function setPoolingAction(id: number, open: boolean): Promise<WithdrawalActionResult> {
+  const access = await requireAccess("withdrawals.manage");
+  return toResult(await setPooling(access.merchant.id, id, open, access.actor));
+}
+
+export async function confirmContributionAction(depositId: number): Promise<WithdrawalActionResult> {
+  const access = await requireAccess("withdrawals.manage");
+  return toResult(await confirmContribution(access.merchant.id, depositId, access.actor));
 }

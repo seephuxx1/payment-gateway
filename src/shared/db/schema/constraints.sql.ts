@@ -16,9 +16,11 @@ CREATE UNIQUE INDEX IF NOT EXISTS deposits_merchant_external_ref_key
 DROP INDEX IF EXISTS deposits_pending_slot;
 DROP INDEX IF EXISTS deposits_pending_amount;
 DROP INDEX IF EXISTS deposits_merchant_pending_slot;
+-- Pooled contributions (payout_id set) are paid to a customer's account, not a shop receiver, so they are not slots.
+DROP INDEX IF EXISTS deposits_receiver_pending_slot;
 CREATE UNIQUE INDEX IF NOT EXISTS deposits_receiver_pending_slot
   ON deposits(merchant_id, (COALESCE(receiver_id, 0)), amount_satang, (COALESCE(match_key, '')))
-  WHERE status = 'pending';
+  WHERE status = 'pending' AND payout_id IS NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS deposits_checkout_token_key ON deposits(checkout_token) WHERE checkout_token IS NOT NULL;
 CREATE INDEX IF NOT EXISTS deposits_merchant_created ON deposits(merchant_id, id DESC);
 

@@ -6,3 +6,13 @@ export {
   listUserWithdrawals,
   requestWithdrawal,
 } from "./services/withdrawal.service";
+export {
+  allocatePooledDeposit,
+  confirmContribution,
+  listContributions,
+  listIncomingForReceiver,
+  pooledProgress,
+  setPooling,
+  type Contribution,
+  type PooledTarget,
+} from "./services/pooled-payout.service";

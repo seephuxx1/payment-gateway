@@ -165,7 +165,11 @@ function party(
   c.fillStyle = MUTED;
   font(ctx, 400, 12);
   c.fillText(
-    fit(ctx, p.accountNo ? `${bankName(p.bank)} · ${maskedAccount(p.accountNo)}` : "บัญชีของร้าน", textWidth),
+    fit(
+      ctx,
+      p.accountNo ? `${bankName(p.bank)} · ${maskedAccount(p.accountNo)}` : (p.detail ?? "บัญชีของร้าน"),
+      textWidth,
+    ),
     textX,
     y + 47,
   );

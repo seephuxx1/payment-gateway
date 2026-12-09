@@ -4,6 +4,8 @@ export interface SlipParty {
   bank: string;
   /** Digits as entered; only the last four are ever printed. */
   accountNo: string;
+  /** Shown instead of the account when there is none (default: the shop's own account). */
+  detail?: string;
 }
 
 export interface SlipData {

@@ -36,6 +36,8 @@ export interface DepositInfo {
   payAmountSatang: number;
   expiresAt: number;
   matchBy: "amount" | "sender";
+  /** Paid straight to another customer's account; credited once that customer confirms receipt. */
+  pooled?: boolean;
   receiver: ReceiverInfo;
 }
 

@@ -222,7 +222,7 @@ export function WalletFlow({
 
             <div className="relative rounded-2xl bg-black/[0.03] p-5 text-center ring-1 ring-black/[0.05]">
               <div className="text-xs text-black/50">
-                {deposit.matchBy === "sender" ? "ยอดที่ต้องโอน" : "ยอดที่ต้องโอน (ต้องตรงทุกสตางค์)"}
+                {deposit.pooled || deposit.matchBy === "sender" ? "ยอดที่ต้องโอน" : "ยอดที่ต้องโอน (ต้องตรงทุกสตางค์)"}
               </div>
               <div className="num mt-2 text-[44px] leading-none font-semibold text-ink">
                 ฿{formatBaht(deposit.payAmountSatang)}
@@ -243,7 +243,13 @@ export function WalletFlow({
               </dl>
             </div>
 
-            {deposit.matchBy === "sender" ? (
+            {deposit.pooled ? (
+              <p className="rounded-xl bg-amber-50 px-3.5 py-2.5 text-center text-xs leading-relaxed text-amber-800 ring-1 ring-inset ring-amber-100">
+                บัญชีนี้เป็นของลูกค้าอีกท่านที่กำลังถอนเงิน โอนตามยอดด้านบนเท่านั้น
+                <br />
+                เครดิตจะเข้าเมื่อเจ้าของบัญชียืนยันว่าได้รับเงิน (ปกติไม่กี่นาที)
+              </p>
+            ) : deposit.matchBy === "sender" ? (
               <p className="rounded-xl bg-sky-50 px-3.5 py-2.5 text-center text-xs leading-relaxed text-sky-800 ring-1 ring-inset ring-sky-100">
                 โอนจากบัญชีของคุณเท่านั้น: {bankName(user.bank)} •••• {user.accountTail} ({user.name})
                 <br />

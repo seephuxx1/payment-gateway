@@ -25,12 +25,14 @@ function Party({
   name,
   bank,
   accountNo,
+  detail,
   accent,
 }: {
   label: string;
   name: string;
   bank: string;
   accountNo: string;
+  detail?: string;
   accent: string;
 }) {
   return (
@@ -47,7 +49,7 @@ function Party({
         </div>
         <div className="truncate text-[15px] font-semibold">{name || "—"}</div>
         <div className="truncate text-xs" style={{ color: MUTED }}>
-          {accountNo ? `${bankName(bank)} · ${maskedAccount(accountNo)}` : "บัญชีของร้าน"}
+          {accountNo ? `${bankName(bank)} · ${maskedAccount(accountNo)}` : (detail ?? "บัญชีของร้าน")}
         </div>
       </div>
     </div>
@@ -144,7 +146,14 @@ export function PaymentSlip({ data, accent = "green", id }: { data: SlipData; ac
       <div className="mx-6 border-t border-dashed" style={{ borderColor: LINE }} />
 
       <section className="space-y-3 px-6 py-5">
-        <Party label="จาก" name={data.from.name} bank={data.from.bank} accountNo={data.from.accountNo} accent={color} />
+        <Party
+          label="จาก"
+          name={data.from.name}
+          bank={data.from.bank}
+          accountNo={data.from.accountNo}
+          detail={data.from.detail}
+          accent={color}
+        />
         <div className="ml-5 h-4 border-l-2 border-dotted" style={{ borderColor: LINE }} aria-hidden />
         <Party label="ถึง" name={data.to.name} bank={data.to.bank} accountNo={data.to.accountNo} accent={color} />
       </section>

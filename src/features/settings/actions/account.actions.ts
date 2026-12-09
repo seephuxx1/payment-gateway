@@ -52,6 +52,7 @@ const bahtToSatang = (value: FormDataEntryValue | null) => Math.max(0, Math.roun
 export async function updateWithdrawSettings(_previous: ActionState, formData: FormData): Promise<ActionState> {
   const access = await requireAccess("settings.manage");
   const enabled = formData.get("enabled") === "on";
+  const pooled = formData.get("pooled") === "on";
   const feePercent = Number(formData.get("feePercent") ?? 0) || 0;
   const min = bahtToSatang(formData.get("min"));
   const max = bahtToSatang(formData.get("max"));
@@ -60,6 +61,7 @@ export async function updateWithdrawSettings(_previous: ActionState, formData: F
 
   await updateMerchantWithdrawSettings(access.merchant.id, {
     enabled,
+    pooled,
     feeBps: Math.round(feePercent * 100),
     feeFixedSatang: bahtToSatang(formData.get("feeFixed")),
     min,
