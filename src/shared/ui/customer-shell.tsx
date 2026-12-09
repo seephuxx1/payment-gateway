@@ -1,7 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { shopRoutes } from "@/config/constants";
-import { AdminBackLink } from "@/features/auth/components/admin-back-link";
 import { BrandMark } from "./brand";
 import { ThemeToggle } from "./theme-toggle";
 
@@ -24,9 +23,8 @@ export function CustomerShell({ shop, children, headerRight }: CustomerShellProp
           <span className="text-[15px] font-semibold tracking-tight text-ink">{shop.name}</span>
         </Link>
         <div className="flex items-center gap-3">
-          <AdminBackLink merchantId={shop.id} />
-          <ThemeToggle />
           {headerRight}
+          <ThemeToggle />
         </div>
       </header>
       <main className="relative z-10 flex flex-1 items-start justify-center px-4 pt-2 pb-10 sm:pt-4">{children}</main>

@@ -4,7 +4,7 @@ import test from "node:test";
 import vm from "node:vm";
 import ts from "typescript";
 
-const source = readFileSync(new URL("../src/shared/utils/clipboard.ts", import.meta.url), "utf8");
+const source = readFileSync(new URL("../../src/shared/utils/clipboard.ts", import.meta.url), "utf8");
 const code = ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
 }).outputText;
@@ -26,6 +26,8 @@ function browser({ secure = false, modern, fallback = true, throws = false } = {
   };
   const context = vm.createContext({
     exports: {},
+    // The manual-copy fallback opens an in-app dialog; record what it was asked to show.
+    require: () => ({ promptDialog: (options) => void calls.prompts.push(options.initialValue) }),
     HTMLElement: Element,
     navigator: modern
       ? {
@@ -47,7 +49,6 @@ function browser({ secure = false, modern, fallback = true, throws = false } = {
           calls.restored++;
         },
       }),
-      prompt: (_, value) => calls.prompts.push(value),
     },
     document: {
       activeElement: new Element(),
@@ -99,7 +100,7 @@ for (const throws of [false, true]) {
 }
 
 test("server environment safely returns false", async () => {
-  const context = vm.createContext({ exports: {} });
+  const context = vm.createContext({ exports: {}, require: () => ({ promptDialog: () => undefined }) });
   vm.runInContext(code, context);
   assert.equal(await context.exports.copyText("example"), false);
 });

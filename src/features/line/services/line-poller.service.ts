@@ -16,6 +16,7 @@ import {
   LINE_STATUS_WRITE_MS,
 } from "@/config/constants";
 import { env } from "@/config/env";
+import { logger } from "@/shared/logging/logger";
 import type { LineConnectionState, LineMessage, LineSession } from "../models/line.model";
 import { tokenExpiry } from "./line-curl-parser.service";
 import {
@@ -202,9 +203,11 @@ async function ingestMessages(
       if (result.result === "matched") summary.credited += 1;
     } else if (result.result === "duplicate") summary.alreadyRecorded += 1;
     else if (result.result === "unmatched") summary.needsReview += 1;
-    console.log(
-      `[line] merchant=${ref.merchantId} receiver=${ref.receiverId} "${event.text}" -> ${JSON.stringify(result)}`,
-    );
+    logger.info("line", "bank message handled", {
+      merchantId: ref.merchantId,
+      receiverId: ref.receiverId,
+      result: result.result,
+    });
   }
   return summary;
 }
@@ -286,7 +289,7 @@ async function runDue(): Promise<void> {
         try {
           runtime.nextAt = Date.now() + (await pollConnection(ref, runtime));
         } catch (error) {
-          console.error(`[line] receiver=${ref.receiverId} poller error:`, error);
+          logger.error("line", "poll failed", error, { receiverId: ref.receiverId });
           Object.assign(info(), {
             lastError: error instanceof Error ? error.message : String(error),
             lastErrorAt: Date.now(),
@@ -314,7 +317,7 @@ export function startLinePoller(): void {
       info().tickAt = Date.now();
       await runDue();
     } catch (error) {
-      console.error("[line] scheduler error:", error);
+      logger.error("line", "scheduler error", error);
       Object.assign(info(), {
         lastError: error instanceof Error ? error.message : String(error),
         lastErrorAt: Date.now(),
@@ -324,5 +327,5 @@ export function startLinePoller(): void {
   };
 
   setTimeout(loop, 3_000).unref?.();
-  console.log(`[line] poller started build=${LINE_POLLER_BUILD}`);
+  logger.info("line", "poller started", { build: LINE_POLLER_BUILD });
 }

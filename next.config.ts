@@ -7,6 +7,8 @@ const publicHosts = ["119.59.113.57", ...(process.env.ALLOWED_ORIGINS ?? "").spl
   .filter(Boolean);
 
 const nextConfig: NextConfig = {
+  // Container builds set BUILD_STANDALONE=1 to get a minimal self-contained server (see Dockerfile).
+  ...(process.env.BUILD_STANDALONE === "1" ? { output: "standalone" as const } : {}),
   allowedDevOrigins: publicHosts.map((host) => host.replace(/:\d+$/, "")),
   experimental: {
     serverActions: { allowedOrigins: publicHosts },
@@ -14,6 +16,24 @@ const nextConfig: NextConfig = {
   // API answers carry balances and payment state: never let a proxy or browser keep a copy.
   async headers() {
     return [
+      // Pages: no framing (clickjacking on money screens), no sniffing, minimal referrer, no device APIs.
+      // The hosted checkout (/pay) is left embeddable so shops can show it inside their own pages.
+      {
+        source: "/((?!pay/|api/).*)",
+        headers: [
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=()" },
+        ],
+      },
+      {
+        source: "/pay/:path*",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+        ],
+      },
       {
         source: "/api/:path*",
         headers: [

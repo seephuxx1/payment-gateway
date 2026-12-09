@@ -68,6 +68,12 @@ src/
 | `banks`       | รายชื่อธนาคาร                                                              |
 | `admin`       | ภาพรวม โครงหลังบ้าน เมนู ค้นหา แจ้งเตือน                                       |
 
+## เอกสารสำหรับทีมพัฒนา
+
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) โครงสร้างชั้นโค้ด โฟลว์เงิน และข้อตกลงที่ห้ามพัง
+- [docs/OPERATIONS.md](docs/OPERATIONS.md) การ deploy, env, สำรองข้อมูล และแก้ปัญหาเงินไม่เข้า
+- [CONTRIBUTING.md](CONTRIBUTING.md) การตั้งค่าเครื่อง การทดสอบ (`npm run check`) และกติกาการเขียนโค้ด
+
 ## การติดตั้ง
 
 ```bash

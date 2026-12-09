@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { shopRoutes } from "@/config/constants";
 import { RegisterForm } from "@/features/auth/components/register-form";
 import { requireActiveShop } from "@/features/merchants";
-import { CustomerShell } from "@/shared/ui/customer-shell";
+import { CustomerPortalShell } from "@/features/auth/components/customer-portal-shell";
 
 type ShopParams = { params: Promise<{ slug: string }> };
 
@@ -18,7 +18,7 @@ export default function RegisterPage({ params }: ShopParams) {
 async function RegisterContent({ params }: ShopParams) {
   const shop = await requireActiveShop((await params).slug);
   return (
-    <CustomerShell shop={shop}>
+    <CustomerPortalShell shop={shop}>
       <div className="rise w-full max-w-lg">
         <div className="mb-8 text-center">
           <h1 className="text-[28px] font-semibold tracking-tight">สร้างบัญชีใหม่</h1>
@@ -37,6 +37,6 @@ async function RegisterContent({ params }: ShopParams) {
           </Link>
         </p>
       </div>
-    </CustomerShell>
+    </CustomerPortalShell>
   );
 }
