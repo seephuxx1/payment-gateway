@@ -33,12 +33,31 @@ interface MerchantRuntime {
   running: boolean;
 }
 
+export interface PollerInfo {
+  startedAt: number | null;
+  tickAt: number | null;
+  lastError: string | null;
+  lastErrorAt: number | null;
+  disabledReason: string | null;
+}
+
 interface PollerGlobals {
+  __pollerInfo?: PollerInfo;
   __linePoller?: boolean;
   __lineRuntimes?: Map<number, MerchantRuntime>;
 }
 
 const globals = globalThis as unknown as PollerGlobals;
+
+function info(): PollerInfo {
+  globals.__pollerInfo ??= { startedAt: null, tickAt: null, lastError: null, lastErrorAt: null, disabledReason: null };
+  return globals.__pollerInfo;
+}
+
+/** What this server process knows about its own poller, for the diagnostics shown to admins. */
+export function getPollerInfo(): PollerInfo {
+  return { ...info() };
+}
 
 async function fetchMessages(session: LineSession): Promise<LineMessage[]> {
   const response = await fetch(env.lineGatewayUrl ?? LINE_DEFAULT_GATEWAY_URL, {
@@ -194,6 +213,10 @@ async function runDue(): Promise<void> {
           runtime.nextAt = Date.now() + (await pollConnection(ref, runtime));
         } catch (error) {
           console.error(`[line] receiver=${ref.receiverId} poller error:`, error);
+          Object.assign(info(), {
+            lastError: error instanceof Error ? error.message : String(error),
+            lastErrorAt: Date.now(),
+          });
           runtime.nextAt = Date.now() + LINE_ERROR_INTERVAL_MS;
         } finally {
           runtime.running = false;
@@ -204,14 +227,24 @@ async function runDue(): Promise<void> {
 }
 
 export function startLinePoller(): void {
-  if (globals.__linePoller || !env.linePollerEnabled || !env.hasDatabaseUrl) return;
+  if (globals.__linePoller) return;
+  if (!env.linePollerEnabled || !env.hasDatabaseUrl) {
+    info().disabledReason = !env.linePollerEnabled ? "ปิดไว้ด้วยการตั้งค่าเซิร์ฟเวอร์ (LINE_POLLER=off)" : "ไม่มี DATABASE_URL";
+    return;
+  }
   globals.__linePoller = true;
+  info().startedAt = Date.now();
 
   const loop = async (): Promise<void> => {
     try {
+      info().tickAt = Date.now();
       await runDue();
     } catch (error) {
       console.error("[line] scheduler error:", error);
+      Object.assign(info(), {
+        lastError: error instanceof Error ? error.message : String(error),
+        lastErrorAt: Date.now(),
+      });
     }
     setTimeout(loop, LINE_SCHEDULER_TICK_MS).unref?.();
   };
