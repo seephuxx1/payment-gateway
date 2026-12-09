@@ -43,7 +43,7 @@ export function DepositPopup({
         type="button"
         aria-label="ปิด"
         onClick={onClose}
-        className="absolute inset-0 cursor-default bg-black/40 backdrop-blur-sm"
+        className="absolute inset-0 cursor-default backdrop-blur-md"
       />
       <div className="rise relative w-full max-w-sm overflow-hidden rounded-3xl bg-white shadow-lift ring-1 ring-black/[0.06]">
         <PaymentSuccess

@@ -157,7 +157,7 @@ function DialogView({ request, onDone }: { request: Request; onDone: () => void 
     <div className="fixed inset-0 z-[60] flex items-end justify-center p-4 sm:items-center" onKeyDown={onKeyDown}>
       <div
         aria-hidden
-        className="dialog-backdrop absolute inset-0 bg-black/55 backdrop-blur-[2px]"
+        className="dialog-backdrop absolute inset-0 backdrop-blur-md"
         onClick={() => close(request.kind === "confirm" ? false : null)}
       />
       <div

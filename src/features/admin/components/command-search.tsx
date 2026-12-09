@@ -66,7 +66,7 @@ export function CommandSearch() {
             type="button"
             aria-label="ปิด"
             onClick={() => setOpen(false)}
-            className="absolute inset-0 cursor-default bg-black/50 backdrop-blur-sm"
+            className="absolute inset-0 cursor-default backdrop-blur-md"
           />
           <div className="relative w-full max-w-lg overflow-hidden rounded-2xl bg-white shadow-lift ring-1 ring-black/10">
             <input

@@ -84,7 +84,7 @@ export function MobileNav({ permissions, counts, shopSlug }: NavProps & { shopSl
             type="button"
             aria-label="ปิดเมนู"
             onClick={() => setOpenAt(null)}
-            className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+            className="absolute inset-0 backdrop-blur-md"
           />
           <div className="rise absolute inset-x-0 bottom-0 max-h-[85vh] overflow-y-auto rounded-t-3xl border-t border-black/[0.08] bg-white px-5 pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-lift">
             <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-black/15" />

@@ -195,6 +195,14 @@ export async function WithdrawalsView({ searchParams }: { searchParams: SearchPa
                       {canManage && (row.status === "pending" || row.status === "approved") && (
                         <WithdrawalRowActions id={row.id} status={row.status} />
                       )}
+                      {row.status === "paid" && (
+                        <Link
+                          href={`${ROUTES.adminWithdrawals}/${row.id}#slip`}
+                          className="inline-flex h-8 items-center rounded-full bg-black/[0.06] px-3.5 text-xs font-medium text-ink transition hover:bg-black/10"
+                        >
+                          ดูสลิป
+                        </Link>
+                      )}
                     </td>
                   </tr>
                 ))}
