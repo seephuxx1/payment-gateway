@@ -488,3 +488,17 @@ html.theme-switching *::after {
     animation: none;
   }
 }
+
+/* No page zoom on phones: taps never wait for a double-tap, and form fields are 16px so iOS does not zoom on focus. */
+html {
+  touch-action: manipulation;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+@media (max-width: 1023px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Noto_Sans_Thai } from "next/font/google";
 import { DialogHost } from "@/shared/ui/dialog";
 import "./globals.css";
@@ -21,6 +21,14 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Payment Gateway — หลังบ้าน",
   description: "ระบบรับเงินอัตโนมัติ",
+};
+
+// Phones must not zoom the page (pinch, double-tap or the browser's zoom-on-focus).
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 1,
+  userScalable: false,
 };
 
 // Runs before first paint so the saved theme is applied without a flash. Dark is the default.
