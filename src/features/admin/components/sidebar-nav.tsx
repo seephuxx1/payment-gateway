@@ -29,6 +29,7 @@ const GROUPS: { title: string; items: NavItem[] }[] = [
         permission: "withdrawals.read",
         badge: "withdrawals",
       },
+      { href: ROUTES.adminReports, label: "รายงาน", icon: "chart", permission: "wallet.read" },
       { href: ROUTES.adminWallet, label: "สมุดบัญชี", icon: "wallet", permission: "wallet.read" },
     ],
   },

@@ -103,3 +103,15 @@ reachability for load balancers and the container `HEALTHCHECK`. Money-affecting
 - Rate limiting is in memory per process.
 - Single region, no read replicas, no queue: background work shares the web process.
 - Sessions are signed cookies; there is no server-side session revocation list.
+
+## Reports
+
+`/admin/reports` (permission `wallet.read`) summarises a period in Bangkok whole days: today, yesterday, 7/30 days, this or
+last month, or a custom range of up to a year. Everything comes from `features/reports/services/report.service.ts`.
+
+- **Cash** = paid deposits − net amount of paid withdrawals.
+- **Estimated profit** = withdrawal fees kept + credit the shop removed by adjustments − credit it added by adjustments −
+  the platform fee on deposits. Deposits themselves are not profit: they are credit the customer still owns. The system
+  does not see what customers spend outside it, so credit removal is read only from ledger adjustments.
+- Each headline figure is compared with the same length of time right before the range.
+- Deposits are counted on `paid_at`, withdrawals on `paid_at`, adjustments on their ledger time.

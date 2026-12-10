@@ -69,6 +69,7 @@ export const ROUTES = {
   adminAudit: "/admin/audit",
   adminWebhooks: "/admin/webhooks",
   adminBilling: "/admin/billing",
+  adminReports: "/admin/reports",
   docs: "/admin/docs",
   platform: "/platform",
   platformLogin: "/platform/login",
