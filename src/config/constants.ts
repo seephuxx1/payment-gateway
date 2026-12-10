@@ -80,3 +80,10 @@ export const shopRoutes = (slug: string) => ({
   register: `/s/${slug}/register`,
   wallet: `/s/${slug}/wallet`,
 });
+
+/**
+ * The customer pages (/s/<shop>/…) are a test bench for now: only a signed-in member of that shop can open them and
+ * the customer login, sign-up and wallet actions refuse everyone else. Real customers reach the shop through its own
+ * website and the API. Set to false to open the pages to the public.
+ */
+export const CUSTOMER_PORTAL_TEST_ONLY = true;

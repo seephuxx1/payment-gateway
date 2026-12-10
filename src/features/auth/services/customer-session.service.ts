@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { CUSTOMER_COOKIE_NAME, CUSTOMER_SESSION_TTL_MS, ROUTES, shopRoutes } from "@/config/constants";
 import { env } from "@/config/env";
 import { getMerchant, type MerchantRow } from "@/features/merchants";
+import { canUseCustomerPortal } from "./portal-access.service";
 import { getUserById, type UserRow } from "@/features/users";
 import { safeEqual, signSession } from "@/shared/security/signature";
 
@@ -42,6 +43,8 @@ export async function requireCustomer(): Promise<CustomerContext> {
   const user = id === null ? undefined : await getUserById(id);
   const merchant = user ? await getMerchant(user.merchant_id) : undefined;
   if (!user || !merchant) redirect(ROUTES.home);
-  if (merchant.status !== "active") redirect(shopRoutes(merchant.slug).login);
+  if (merchant.status !== "active" || !(await canUseCustomerPortal(merchant.slug))) {
+    redirect(shopRoutes(merchant.slug).login);
+  }
   return { user, merchant };
 }

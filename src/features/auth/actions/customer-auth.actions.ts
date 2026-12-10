@@ -8,6 +8,7 @@ import { findUserByUsername, registerUser } from "@/features/users";
 import { DUMMY_HASH, hashPassword, verifyPassword } from "@/shared/security/password";
 import type { LoginRequest, SignupRequest } from "../requests/auth.request";
 import type { AuthFailure } from "../responses/auth.response";
+import { canUseCustomerPortal } from "../services/portal-access.service";
 import { clearCustomerSession, setCustomerSession } from "../services/customer-session.service";
 import { clearFailures, isLocked, recordFailure } from "../services/login-throttle.service";
 import { validateSignup } from "../validators/signup.validator";
@@ -17,7 +18,8 @@ const SHOP_UNAVAILABLE = "ร้านนี้ไม่พร้อมให้
 
 async function activeShop(slug: string) {
   const merchant = await getMerchantBySlug(slug);
-  return merchant && merchant.status === "active" ? merchant : null;
+  if (!merchant || merchant.status !== "active") return null;
+  return (await canUseCustomerPortal(merchant.slug)) ? merchant : null;
 }
 
 export async function customerLogin(input: LoginRequest): Promise<AuthFailure> {

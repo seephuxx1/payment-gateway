@@ -45,7 +45,7 @@ export function PanelShell({ shop, user, permissions, counts, notifications, mon
             rel="noopener noreferrer"
             className="flex items-center justify-between rounded-xl px-3 py-2 text-sm text-black/55 transition hover:bg-black/[0.045] hover:text-ink"
           >
-            เปิดหน้าลูกค้า
+            ทดลองหน้าลูกค้า
             <Icon name="external" className="h-4 w-4" />
           </a>
           <div className="flex items-center gap-3 rounded-2xl bg-black/[0.035] p-2.5 ring-1 ring-black/[0.05]">

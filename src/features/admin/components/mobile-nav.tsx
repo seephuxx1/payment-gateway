@@ -128,7 +128,7 @@ export function MobileNav({ permissions, counts, shopSlug }: NavProps & { shopSl
                 rel="noreferrer"
                 className="text-black/55 hover:text-ink"
               >
-                เปิดหน้าลูกค้า ↗
+                ทดลองหน้าลูกค้า ↗
               </a>
               <form action={merchantLogout}>
                 <button type="submit" className="text-black/55 hover:text-rose-400">
