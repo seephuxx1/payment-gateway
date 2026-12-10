@@ -3,7 +3,6 @@ import { seedSystemRoles } from "@/shared/db/system-roles";
 import { isUniqueViolation, query, transaction } from "@/shared/db";
 import { hashPassword } from "@/shared/security/password";
 import { randomToken } from "@/shared/security/crypto";
-import { isMerchantApprovalRequired } from "../../platform/services/platform-settings.service";
 import type { CreateMerchantResult, MerchantRow, MerchantStatus, MerchantSummary } from "../models/merchant.model";
 
 const WEBHOOK_SECRET_PREFIX = "whs_";
@@ -17,14 +16,13 @@ export async function createMerchant(input: {
   password: string;
 }): Promise<CreateMerchantResult & { memberId?: number }> {
   const passwordHash = await hashPassword(input.password);
-  const status = (await isMerchantApprovalRequired()) ? "pending" : "active";
 
   try {
     return await transaction(async (client) => {
       const created = await client.query<MerchantRow>(
         `INSERT INTO merchants (slug, name, email, password_hash, webhook_secret, status, created_at)
          VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *`,
-        [input.slug, input.name, input.email, passwordHash, newWebhookSecret(), status, Date.now()],
+        [input.slug, input.name, input.email, passwordHash, newWebhookSecret(), "active", Date.now()],
       );
       const merchant = created.rows[0];
 

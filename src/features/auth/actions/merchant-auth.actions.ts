@@ -1,9 +1,9 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { MERCHANT_SIGNUP_OPEN, ROUTES } from "@/config/constants";
+import { ROUTES } from "@/config/constants";
 import { recordAudit } from "@/features/audit";
-import { createMerchant, getMerchant, validateRegisterMerchant } from "@/features/merchants";
+import { getMerchant } from "@/features/merchants";
 import { findMemberByEmail, touchLogin } from "@/features/team/services/member.service";
 import { DUMMY_HASH, verifyPassword } from "@/shared/security/password";
 import type { ActionState } from "../responses/auth.response";
@@ -44,34 +44,6 @@ export async function merchantLogin(_previous: ActionState, formData: FormData):
     actor: { type: "member", id: member.id, name: member.name },
     action: "auth.login",
     summary: `${member.name} เข้าสู่ระบบ`,
-  });
-  redirect(ROUTES.admin);
-}
-
-export async function merchantRegister(_previous: ActionState, formData: FormData): Promise<ActionState> {
-  if (!MERCHANT_SIGNUP_OPEN) return { error: "ขณะนี้ยังไม่เปิดให้สมัครร้านค้า" };
-  const validation = validateRegisterMerchant({
-    name: String(formData.get("name") ?? ""),
-    slug: String(formData.get("slug") ?? ""),
-    email: String(formData.get("email") ?? ""),
-    password: String(formData.get("password") ?? ""),
-    confirmPassword: String(formData.get("confirmPassword") ?? ""),
-  });
-  if (!validation.ok) return { error: validation.error };
-
-  const result = await createMerchant(validation.value);
-  if (!result.ok || result.memberId === undefined) {
-    return {
-      error: !result.ok && result.error === "duplicate_slug" ? "ลิงก์ร้านนี้ถูกใช้แล้ว" : "อีเมลนี้สมัครไว้แล้ว",
-    };
-  }
-
-  await setMerchantSession(result.memberId);
-  await recordAudit({
-    merchantId: result.merchant.id,
-    actor: { type: "member", id: result.memberId, name: validation.value.name },
-    action: "merchant.created",
-    summary: `สร้างร้าน ${validation.value.name}`,
   });
   redirect(ROUTES.admin);
 }

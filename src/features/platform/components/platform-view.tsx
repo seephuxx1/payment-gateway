@@ -6,14 +6,12 @@ import { btnGhost, btnPrimary, inputCls } from "@/shared/ui/styles";
 import { formatBaht, formatDateTime } from "@/shared/utils/money";
 import {
   createAgentAction,
-  setApprovalRequiredAction,
   setMerchantStatusAction,
   toggleAgentAction,
   updateMerchantTermsAction,
 } from "../actions/platform.actions";
 import { listAgents } from "../services/agent.service";
 import { listMerchantSummaries } from "../../merchants/services/merchant.service";
-import { isMerchantApprovalRequired } from "../services/platform-settings.service";
 
 const STATUS = {
   active: { tone: "green", label: "ใช้งาน" },
@@ -55,11 +53,7 @@ function StatusButton({ id, status, label, danger }: { id: number; status: strin
 
 export async function PlatformView() {
   await requirePlatformAdmin();
-  const [merchants, agents, approvalRequired] = await Promise.all([
-    listMerchantSummaries(),
-    listAgents(),
-    isMerchantApprovalRequired(),
-  ]);
+  const [merchants, agents] = await Promise.all([listMerchantSummaries(), listAgents()]);
   const totalPaid = merchants.reduce((sum, m) => sum + m.paid_sum, 0);
   const totalFee = merchants.reduce((sum, m) => sum + m.fee_sum, 0);
   const pending = merchants.filter((m) => m.status === "pending");
@@ -77,26 +71,6 @@ export async function PlatformView() {
         }
         subtitle={`${merchants.length} ร้าน · ยอดรับรวม ฿${formatBaht(totalPaid)} · ค่าบริการสะสม ฿${formatBaht(totalFee)}`}
       />
-
-      <Card title="การสมัครร้านค้า">
-        <form
-          action={setApprovalRequiredAction}
-          className="flex flex-wrap items-center justify-between gap-3 px-5 py-4"
-        >
-          <label className="flex items-center gap-3 text-sm">
-            <input
-              type="checkbox"
-              name="required"
-              defaultChecked={approvalRequired}
-              className="h-4 w-4 shrink-0 accent-sky-500"
-            />
-            ร้านที่สมัครใหม่ต้องรอแอดมินอนุมัติก่อนใช้งาน
-          </label>
-          <button type="submit" className={`${btnGhost} h-9`}>
-            บันทึก
-          </button>
-        </form>
-      </Card>
 
       {pending.length > 0 && (
         <Card title={`รออนุมัติ (${pending.length})`}>

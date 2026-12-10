@@ -5,7 +5,6 @@ import { ROUTES } from "@/config/constants";
 import { requirePlatformAdmin } from "@/features/auth/services/platform-session.service";
 import { assignMerchantAgent, createAgent, setAgentActive, updateMerchantTerms } from "../services/agent.service";
 import { setMerchantStatus } from "../../merchants/services/merchant.service";
-import { setMerchantApprovalRequired } from "../services/platform-settings.service";
 import type { MerchantStatus } from "../../merchants/models/merchant.model";
 
 const STATUSES: MerchantStatus[] = ["active", "suspended", "rejected", "pending"];
@@ -15,12 +14,6 @@ export async function setMerchantStatusAction(formData: FormData): Promise<void>
   const id = Number(formData.get("id"));
   const status = String(formData.get("status")) as MerchantStatus;
   if (Number.isInteger(id) && STATUSES.includes(status)) await setMerchantStatus(id, status);
-  revalidatePath(ROUTES.platform);
-}
-
-export async function setApprovalRequiredAction(formData: FormData): Promise<void> {
-  await requirePlatformAdmin();
-  await setMerchantApprovalRequired(formData.get("required") === "on");
   revalidatePath(ROUTES.platform);
 }
 

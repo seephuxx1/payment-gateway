@@ -57,7 +57,6 @@ export const ROUTES = {
   home: "/",
   admin: "/admin",
   adminLogin: "/admin/login",
-  adminRegister: "/admin/register",
   adminSettings: "/admin/settings",
   adminApiKeys: "/admin/api-keys",
   adminPayments: "/admin/payments",
@@ -80,6 +79,3 @@ export const shopRoutes = (slug: string) => ({
   register: `/s/${slug}/register`,
   wallet: `/s/${slug}/wallet`,
 });
-
-/** Public shop sign-up. Flip to true to reopen /admin/register and show the link on the login page. */
-export const MERCHANT_SIGNUP_OPEN = false;

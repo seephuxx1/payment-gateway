@@ -1,5 +1,3 @@
-import Link from "next/link";
-import { MERCHANT_SIGNUP_OPEN, ROUTES } from "@/config/constants";
 import { MerchantLoginForm } from "@/features/auth/components/merchant-login-form";
 import { ThemeToggle } from "@/shared/ui/theme-toggle";
 import { BrandMark } from "@/shared/ui/brand";
@@ -19,17 +17,6 @@ export default function LoginPage() {
           </div>
           <MerchantLoginForm />
         </div>
-        {MERCHANT_SIGNUP_OPEN && (
-          <p className="mt-6 text-center text-sm text-black/50">
-            ยังไม่มีร้านค้า?{" "}
-            <Link
-              href={ROUTES.adminRegister}
-              className="font-medium text-ink underline decoration-black/20 underline-offset-4 hover:decoration-ink"
-            >
-              สมัครร้านค้า
-            </Link>
-          </p>
-        )}
       </div>
     </main>
   );
