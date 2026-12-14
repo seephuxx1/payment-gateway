@@ -1,7 +1,7 @@
 import type { DepositRow, DepositStatus } from "@/features/deposits/models/deposit.model";
 
 export type PaymentStatusFilter = "all" | DepositStatus;
-export type PaymentMethodFilter = "all" | "amount" | "sender" | "direct";
+export type PaymentMethodFilter = "all" | "amount" | "sender" | "direct" | "slip";
 
 export interface PaymentFilters {
   q: string;

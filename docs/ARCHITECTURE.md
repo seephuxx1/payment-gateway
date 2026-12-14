@@ -58,7 +58,7 @@ service from another feature's `services/` when a public `index.ts` export exist
 
 ## Payment slips
 
-There is exactly one slip in the system: the **transfer slip of a withdrawal**. The customer asks to withdraw, staff approve it
+The slip the system _makes_ is the **transfer slip of a withdrawal** (the only one it generates). The customer asks to withdraw, staff approve it
 and press "โอนแล้ว" (or the system confirms it from the bank's outgoing message); at that moment
 `features/slips/services/slip.service.ts` stores a snapshot in `withdrawals.slip` (it never changes afterwards, and payouts from
 before slips existed get theirs the first time the page is opened). It is shown on the withdrawal page in the back office and
@@ -115,3 +115,16 @@ last month, or a custom range of up to a year. Everything comes from `features/r
   does not see what customers spend outside it, so credit removal is read only from ledger adjustments.
 - Each headline figure is compared with the same length of time right before the range.
 - Deposits are counted on `paid_at`, withdrawals on `paid_at`, adjustments on their ledger time.
+
+## Credit from a chat slip
+
+When a customer pays from another account and sends the slip to the shop by chat (LINE), staff open
+`/admin/payments/slip` (permission `payments.manage`), pick the customer, attach the slip and type the amount on it
+(`features/deposits/services/slip-credit.service.ts`).
+
+- It becomes a normal paid deposit (`match_key = slip`), with a ledger line (`เติมจากสลิป`), an audit entry, the usual
+  `deposit.paid` webhook and the platform fee rule.
+- The picture is kept in `deposit_slips` (checked by its bytes: PNG, JPEG or WebP, at most 6 MB) and served only to
+  signed-in staff at `/admin/payments/<id>/slip`. The same picture (SHA-256, per shop) can never be used twice.
+- The amount is what staff type, not something read from the picture: it is a human check, not an automatic one.
+- Customers never see slips; this only stores what they sent us.

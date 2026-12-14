@@ -142,6 +142,18 @@ ALTER TABLE ledger ADD COLUMN IF NOT EXISTS note TEXT;
 ALTER TABLE withdrawals ADD COLUMN IF NOT EXISTS slip JSONB;
 ALTER TABLE ledger ADD COLUMN IF NOT EXISTS actor TEXT;
 
+-- Slip images a customer sent the shop by chat (LINE), kept as proof for credit added by hand. Back office only.
+CREATE TABLE IF NOT EXISTS deposit_slips (
+  deposit_id   BIGINT PRIMARY KEY REFERENCES deposits(id) ON DELETE CASCADE,
+  merchant_id  BIGINT NOT NULL REFERENCES merchants(id) ON DELETE CASCADE,
+  mime         TEXT   NOT NULL,
+  image        BYTEA  NOT NULL,
+  sha256       TEXT   NOT NULL,
+  note         TEXT,
+  created_at   BIGINT NOT NULL
+);
+CREATE UNIQUE INDEX IF NOT EXISTS deposit_slips_merchant_hash ON deposit_slips(merchant_id, sha256);
+
 CREATE TABLE IF NOT EXISTS webhook_endpoints (
   id           BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   merchant_id  BIGINT NOT NULL REFERENCES merchants(id) ON DELETE CASCADE,

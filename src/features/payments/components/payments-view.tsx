@@ -15,7 +15,8 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 const selectCls = `${inputCls} h-10 pr-8`;
 
 export async function PaymentsView({ searchParams }: { searchParams: SearchParams }) {
-  const { merchant } = await requireAccess("payments.read");
+  const access = await requireAccess("payments.read");
+  const { merchant } = access;
   const filters = parsePaymentFilters(await searchParams);
   const list = await listPayments(merchant.id, filters);
   const now = list.now;
@@ -30,13 +31,23 @@ export async function PaymentsView({ searchParams }: { searchParams: SearchParam
         title="ธุรกรรม"
         subtitle="ค้นหา กรอง และติดตามรายการฝากเงินทั้งหมดของร้าน"
         actions={
-          <a
-            href={exportHref}
-            className="inline-flex h-10 items-center gap-2 rounded-xl border border-black/10 bg-white px-4 text-sm font-medium text-black/70 transition hover:border-black/20 hover:text-ink"
-          >
-            <Icon name="download" className="h-4 w-4" />
-            ส่งออก CSV
-          </a>
+          <>
+            {access.can("payments.manage") && (
+              <Link
+                href={`${ROUTES.adminPayments}/slip`}
+                className="inline-flex h-10 items-center gap-2 rounded-xl bg-ink px-4 text-sm font-medium text-white transition hover:opacity-85"
+              >
+                เติมเครดิตจากสลิป
+              </Link>
+            )}
+            <a
+              href={exportHref}
+              className="inline-flex h-10 items-center gap-2 rounded-xl border border-black/10 bg-white px-4 text-sm font-medium text-black/70 transition hover:border-black/20 hover:text-ink"
+            >
+              <Icon name="download" className="h-4 w-4" />
+              ส่งออก CSV
+            </a>
+          </>
         }
       />
 

@@ -11,7 +11,8 @@ const nextConfig: NextConfig = {
   ...(process.env.BUILD_STANDALONE === "1" ? { output: "standalone" as const } : {}),
   allowedDevOrigins: publicHosts.map((host) => host.replace(/:\d+$/, "")),
   experimental: {
-    serverActions: { allowedOrigins: publicHosts },
+    // Slip photos are uploaded through a server action (the form limits them to 6 MB).
+    serverActions: { allowedOrigins: publicHosts, bodySizeLimit: "8mb" },
   },
   // API answers carry balances and payment state: never let a proxy or browser keep a copy.
   async headers() {

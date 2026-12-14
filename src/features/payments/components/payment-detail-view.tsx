@@ -7,10 +7,16 @@ import { DeliveryList } from "./delivery-list";
 import { DepositActions } from "./deposit-actions";
 import { bankName } from "@/features/banks";
 import { DepositStatusBadge } from "@/features/deposits/components/status-badge";
-import { displayStatus, matchMethodLabel, referenceOf } from "@/features/deposits/constants/deposit-display";
+import {
+  displayStatus,
+  matchMethodLabel,
+  referenceOf,
+  SLIP_MATCH_KEY,
+} from "@/features/deposits/constants/deposit-display";
 import { Icon } from "@/shared/ui/icons";
 import { Card } from "@/shared/ui/panel";
 import { formatBaht, formatDateTime } from "@/shared/utils/money";
+import { getSlipNote } from "@/features/deposits";
 import { getPaymentDetail } from "../services/payment.service";
 
 interface TimelineStep {
@@ -37,6 +43,7 @@ export async function PaymentDetailView({ id }: { id: number }) {
   if (!detail) notFound();
 
   const { deposit, customer, event, ledgerSatang, now } = detail;
+  const slipNote = deposit.match_key === SLIP_MATCH_KEY ? await getSlipNote(merchant.id, deposit.id) : undefined;
   const status = displayStatus(deposit, now);
 
   const steps: TimelineStep[] = [
@@ -138,6 +145,23 @@ export async function PaymentDetailView({ id }: { id: number }) {
                 amountText={formatBaht(deposit.amount_satang)}
                 canConfirm={status === "pending" || status === "expired"}
               />
+            </Card>
+          )}
+
+          {slipNote !== undefined && (
+            <Card title="สลิปที่ลูกค้าส่งมา">
+              <div className="space-y-3 px-5 py-4">
+                <a href={`${ROUTES.adminPayments}/${deposit.id}/slip`} target="_blank" rel="noreferrer">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={`${ROUTES.adminPayments}/${deposit.id}/slip`}
+                    alt="สลิปที่ลูกค้าส่งมา"
+                    className="w-full rounded-xl ring-1 ring-black/10"
+                  />
+                </a>
+                {slipNote && <p className="text-xs text-black/55">หมายเหตุ: {slipNote}</p>}
+                <p className="text-[11px] text-black/35">กดที่รูปเพื่อดูขนาดเต็ม · เห็นเฉพาะทีมงาน</p>
+              </div>
             </Card>
           )}
 

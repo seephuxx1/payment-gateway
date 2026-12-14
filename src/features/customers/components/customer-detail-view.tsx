@@ -145,11 +145,28 @@ export async function CustomerDetailView({ id }: { id: number }) {
           )}
         </div>
 
-        {access.can("customers.manage") && (
-          <Card title="จัดการลูกค้า" className="self-start">
-            <CustomerActions userId={user.id} blocked={Boolean(user.blocked_at)} />
-          </Card>
-        )}
+        <div className="space-y-6 self-start">
+          {access.can("payments.manage") && (
+            <Card title="ลูกค้าโอนจากบัญชีอื่น">
+              <div className="space-y-3 px-5 py-4">
+                <p className="text-xs leading-relaxed text-black/50">
+                  ลูกค้าส่งสลิปมาทาง LINE: แนบสลิปและกรอกยอดตามสลิป ระบบเติมเครดิตให้และเก็บสลิปไว้เป็นหลักฐาน
+                </p>
+                <Link
+                  href={`${ROUTES.adminPayments}/slip?user=${user.id}`}
+                  className="inline-flex h-10 w-full items-center justify-center rounded-xl bg-ink px-4 text-sm font-medium text-white transition hover:opacity-85"
+                >
+                  เติมเครดิตจากสลิป
+                </Link>
+              </div>
+            </Card>
+          )}
+          {access.can("customers.manage") && (
+            <Card title="จัดการลูกค้า">
+              <CustomerActions userId={user.id} blocked={Boolean(user.blocked_at)} />
+            </Card>
+          )}
+        </div>
       </div>
     </>
   );

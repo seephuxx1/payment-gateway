@@ -1,5 +1,6 @@
 import { BANGKOK_OFFSET_MS, DAY_MS, DIRECT_MATCH_KEY } from "@/config/constants";
 import { query } from "@/shared/db";
+import { SLIP_MATCH_KEY } from "@/features/deposits/constants/deposit-display";
 import { PAYMENT_PAGE_SIZE } from "../constants/payment-filters";
 import type { PaymentDetail, PaymentFilters, PaymentList, PaymentListRow } from "../models/payment.model";
 
@@ -36,8 +37,9 @@ function buildWhere(merchantId: number, filters: PaymentFilters, now: number) {
 
   if (filters.method === "amount") clauses.push("d.match_key IS NULL");
   else if (filters.method === "sender")
-    clauses.push(`d.match_key IS NOT NULL AND d.match_key <> '${DIRECT_MATCH_KEY}'`);
+    clauses.push(`d.match_key IS NOT NULL AND d.match_key NOT IN ('${DIRECT_MATCH_KEY}', '${SLIP_MATCH_KEY}')`);
   else if (filters.method === "direct") clauses.push(`d.match_key = '${DIRECT_MATCH_KEY}'`);
+  else if (filters.method === "slip") clauses.push(`d.match_key = '${SLIP_MATCH_KEY}'`);
 
   if (filters.from) clauses.push(`d.created_at >= ${add(bangkokDayStart(filters.from))}`);
   if (filters.to) clauses.push(`d.created_at < ${add(bangkokDayStart(filters.to) + DAY_MS)}`);

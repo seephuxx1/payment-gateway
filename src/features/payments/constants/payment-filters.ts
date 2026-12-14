@@ -4,7 +4,7 @@ export const PAYMENT_PAGE_SIZE = 20;
 export const PAYMENT_EXPORT_LIMIT = 5000;
 
 const STATUSES: PaymentStatusFilter[] = ["all", "paid", "pending", "expired", "cancelled"];
-const METHODS: PaymentMethodFilter[] = ["all", "amount", "sender", "direct"];
+const METHODS: PaymentMethodFilter[] = ["all", "amount", "sender", "direct", "slip"];
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 export const STATUS_OPTIONS: { value: PaymentStatusFilter; label: string }[] = [
@@ -20,6 +20,7 @@ export const METHOD_OPTIONS: { value: PaymentMethodFilter; label: string }[] = [
   { value: "amount", label: "เศษสตางค์" },
   { value: "sender", label: "ตรวจผู้โอน" },
   { value: "direct", label: "โอนตรงจากบัญชีลูกค้า" },
+  { value: "slip", label: "เติมจากสลิป (LINE)" },
 ];
 
 type RawParams = Record<string, string | string[] | undefined>;

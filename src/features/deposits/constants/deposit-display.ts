@@ -22,10 +22,13 @@ export const STATUS_TONE = {
 } as const;
 
 export const MANUAL_MATCH_KEY = "manual";
+/** Credit added by staff from a slip the customer sent through chat. */
+export const SLIP_MATCH_KEY = "slip";
 
 export function matchMethodLabel(matchKey: string | null): string {
   if (matchKey === null) return "เศษสตางค์";
   if (matchKey === MANUAL_MATCH_KEY) return "ยืนยันโดยทีมงาน";
+  if (matchKey === SLIP_MATCH_KEY) return "เติมจากสลิป (LINE)";
   return matchKey === DIRECT_MATCH_KEY ? "โอนตรงจากบัญชีลูกค้า" : "ตรวจผู้โอน";
 }
 

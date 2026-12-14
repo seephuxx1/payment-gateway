@@ -165,7 +165,15 @@ async function totalsOnly(merchantId: number, from: number, to: number): Promise
 }
 
 function methodLabel(key: string): string {
-  return { amount: "ตรงยอดสตางค์", sender: "ตรวจผู้โอน", direct: "โอนตรงจากบัญชีลูกค้า", manual: "ยืนยันโดยทีมงาน" }[key] ?? key;
+  return (
+    {
+      amount: "ตรงยอดสตางค์",
+      sender: "ตรวจผู้โอน",
+      direct: "โอนตรงจากบัญชีลูกค้า",
+      manual: "ยืนยันโดยทีมงาน",
+      slip: "เติมจากสลิป (LINE)",
+    }[key] ?? key
+  );
 }
 
 export async function getReport(merchantId: number, range: ReportRange, now: number): Promise<Report> {
@@ -208,7 +216,7 @@ export async function getReport(merchantId: number, range: ReportRange, now: num
       p,
     ),
     query<{ key: string; n: string; amount: string }>(
-      `SELECT CASE WHEN match_key IS NULL THEN 'amount' WHEN match_key IN ('direct', 'manual') THEN match_key
+      `SELECT CASE WHEN match_key IS NULL THEN 'amount' WHEN match_key IN ('direct', 'manual', 'slip') THEN match_key
                    ELSE 'sender' END AS key, count(*) AS n, sum(amount_satang) AS amount
        FROM deposits WHERE merchant_id = $1 AND status = 'paid' AND paid_at >= $2 AND paid_at < $3 GROUP BY 1
        ORDER BY 3 DESC`,
