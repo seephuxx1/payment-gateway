@@ -3,7 +3,7 @@ import { seedSystemRoles } from "@/shared/db/system-roles";
 import { isUniqueViolation, query, transaction } from "@/shared/db";
 import { hashPassword } from "@/shared/security/password";
 import { randomToken } from "@/shared/security/crypto";
-import type { CreateMerchantResult, MerchantRow, MerchantStatus, MerchantSummary } from "../models/merchant.model";
+import type { CreateMerchantResult, MerchantRow } from "../models/merchant.model";
 
 const WEBHOOK_SECRET_PREFIX = "whs_";
 
@@ -63,30 +63,6 @@ export async function rotateWebhookSecret(id: number): Promise<string> {
   return secret;
 }
 
-export async function setMerchantStatus(id: number, status: MerchantStatus): Promise<void> {
-  await query("UPDATE merchants SET status = $1 WHERE id = $2", [status, id]);
-}
-
-export async function listMerchantSummaries(): Promise<MerchantSummary[]> {
-  const { rows } = await query<MerchantSummary>(
-    `SELECT m.id, m.slug, m.name, m.email, m.status, m.created_at,
-            (SELECT count(*) FROM users u WHERE u.merchant_id = m.id)                         AS customers,
-            (SELECT count(*) FROM deposits d WHERE d.merchant_id = m.id AND d.status = 'paid') AS paid_count,
-            (SELECT COALESCE(sum(d.amount_satang), 0)::bigint FROM deposits d
-               WHERE d.merchant_id = m.id AND d.status = 'paid')                              AS paid_sum,
-            (SELECT count(*) FROM receiver_accounts r WHERE r.merchant_id = m.id)             AS receiver_count,
-            (SELECT count(*) FROM receiver_connections c WHERE c.merchant_id = m.id AND c.state = 'ok') AS line_ok_count,
-            (SELECT count(*) FROM receiver_connections c
-               WHERE c.merchant_id = m.id AND c.state <> 'ok')                                AS line_bad_count,
-            (SELECT COALESCE(sum(d.platform_fee_satang), 0)::bigint FROM deposits d
-               WHERE d.merchant_id = m.id AND d.status = 'paid')                              AS fee_sum,
-            m.agent_id, m.fee_bps, m.fee_fixed_satang, m.min_deposit_satang, m.max_deposit_satang
-     FROM merchants m
-     ORDER BY m.id`,
-  );
-  return rows;
-}
-
 export async function updateMerchantWithdrawSettings(
   id: number,
   s: { enabled: boolean; feeBps: number; feeFixedSatang: number; min: number; max: number },
@@ -96,4 +72,12 @@ export async function updateMerchantWithdrawSettings(
             min_withdraw_satang = $4, max_withdraw_satang = $5 WHERE id = $6`,
     [s.enabled, s.feeBps, s.feeFixedSatang, s.min, s.max, id],
   );
+}
+
+export async function updateMerchantDepositLimits(id: number, minSatang: number, maxSatang: number): Promise<void> {
+  await query("UPDATE merchants SET min_deposit_satang = $1, max_deposit_satang = $2 WHERE id = $3", [
+    minSatang,
+    maxSatang,
+    id,
+  ]);
 }

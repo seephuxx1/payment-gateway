@@ -3,7 +3,12 @@
 import { useActionState } from "react";
 import type { ActionState } from "@/features/auth/responses/auth.response";
 import { btnPrimary, errorCls, inputCls, labelCls } from "@/shared/ui/styles";
-import { changePassword, updateShopName, updateWithdrawSettings } from "../actions/account.actions";
+import {
+  changePassword,
+  updateDepositLimits,
+  updateShopName,
+  updateWithdrawSettings,
+} from "../actions/account.actions";
 
 const okCls = "rounded-xl bg-emerald-50 px-3.5 py-2.5 text-sm text-emerald-700 ring-1 ring-inset ring-emerald-100";
 
@@ -156,6 +161,32 @@ export function WithdrawSettingsForm(props: {
       <Feedback state={state} />
       <button type="submit" disabled={pending} className={`${btnPrimary} sm:w-auto`}>
         {pending ? "กำลังบันทึก…" : "บันทึกการตั้งค่าถอน"}
+      </button>
+    </form>
+  );
+}
+
+export function DepositLimitsForm(props: { min: number; max: number }) {
+  const [state, action, pending] = useActionState(updateDepositLimits, null);
+  return (
+    <form action={action} className="space-y-4 px-5 py-5">
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div>
+          <label htmlFor="dMin" className={labelCls}>
+            ฝากขั้นต่ำต่อรายการ (บาท)
+          </label>
+          <input id="dMin" name="min" defaultValue={props.min / 100} inputMode="decimal" className={inputCls} />
+        </div>
+        <div>
+          <label htmlFor="dMax" className={labelCls}>
+            ฝากสูงสุดต่อรายการ (บาท)
+          </label>
+          <input id="dMax" name="max" defaultValue={props.max / 100} inputMode="decimal" className={inputCls} />
+        </div>
+      </div>
+      <Feedback state={state} />
+      <button type="submit" disabled={pending} className={`${btnPrimary} sm:w-auto`}>
+        {pending ? "กำลังบันทึก…" : "บันทึกวงเงินฝาก"}
       </button>
     </form>
   );

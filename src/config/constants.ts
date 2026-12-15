@@ -15,8 +15,6 @@ export const DAY_MS = 86400 * 1000;
 
 export const HISTORY_ROW_LIMIT = 5;
 
-export const ADMIN_COOKIE_NAME = "admin_session";
-export const ADMIN_SESSION_TTL_MS = 7 * 24 * 3600 * 1000;
 export const MERCHANT_COOKIE_NAME = "member_session";
 export const MERCHANT_SESSION_TTL_MS = 7 * 24 * 3600 * 1000;
 export const CUSTOMER_COOKIE_NAME = "customer_session";
@@ -71,8 +69,6 @@ export const ROUTES = {
   adminBilling: "/admin/billing",
   adminReports: "/admin/reports",
   docs: "/admin/docs",
-  platform: "/platform",
-  platformLogin: "/platform/login",
 } as const;
 
 export const shopRoutes = (slug: string) => ({

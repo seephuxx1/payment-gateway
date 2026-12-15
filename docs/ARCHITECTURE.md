@@ -29,7 +29,7 @@ Inside `src/features/<name>/`:
 | `components/` | UI for the feature                                                       |
 | `index.ts`    | public surface, only if other features need it                           |
 
-Features: `auth`, `merchants`, `api-keys`, `platform`, `team`, `audit`, `receivers`, `settings`, `users`, `customers`,
+Features: `auth`, `merchants`, `api-keys`, `team`, `audit`, `receivers`, `settings`, `users`, `customers`,
 `deposits`, `withdrawals`, `bank-events`, `review`, `line` (bank-chat reader), `webhooks`, `accounting`, `payments`,
 `checkout`, `wallet`, `slips`, `api-docs`, `banks`, `admin` (shell and dashboard).
 

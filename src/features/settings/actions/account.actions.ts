@@ -5,7 +5,11 @@ import { ROUTES } from "@/config/constants";
 import { recordAudit } from "@/features/audit";
 import type { ActionState } from "@/features/auth/responses/auth.response";
 import { requireAccess } from "@/features/auth/services/merchant-session.service";
-import { updateMerchantName, updateMerchantWithdrawSettings } from "@/features/merchants/services/merchant.service";
+import {
+  updateMerchantDepositLimits,
+  updateMerchantName,
+  updateMerchantWithdrawSettings,
+} from "@/features/merchants/services/merchant.service";
 import { validateChangePassword, validateShopName } from "@/features/merchants/validators/merchant.validator";
 import { changeOwnPassword } from "@/features/team/services/member.service";
 
@@ -70,6 +74,24 @@ export async function updateWithdrawSettings(_previous: ActionState, formData: F
     actor: access.actor,
     action: "settings.withdraw",
     summary: `${enabled ? "เปิด" : "ปิด"}การถอนเครดิต (ขั้นต่ำ ฿${min / 100}, สูงสุด ฿${max / 100})`,
+  });
+  revalidatePath(ROUTES.adminSettings);
+  return { ok: true };
+}
+
+export async function updateDepositLimits(_previous: ActionState, formData: FormData): Promise<ActionState> {
+  const access = await requireAccess("settings.manage");
+  const min = bahtToSatang(formData.get("min"));
+  const max = bahtToSatang(formData.get("max"));
+  if (min < 100 || max < min) return { error: "ยอดฝากขั้นต่ำต้องไม่น้อยกว่า 1 บาท และสูงสุดต้องไม่ต่ำกว่าขั้นต่ำ" };
+  if (max > 100_000_000_00) return { error: "ยอดฝากสูงสุดต้องไม่เกิน 100,000,000 บาท" };
+
+  await updateMerchantDepositLimits(access.merchant.id, min, max);
+  await recordAudit({
+    merchantId: access.merchant.id,
+    actor: access.actor,
+    action: "settings.deposit_limits",
+    summary: `ตั้งวงเงินฝากต่อรายการ ฿${min / 100} – ฿${max / 100}`,
   });
   revalidatePath(ROUTES.adminSettings);
   return { ok: true };

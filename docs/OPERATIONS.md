@@ -17,7 +17,6 @@ Without Docker: `npm ci && npm run build && npm start` (Node 22). Run the produc
 | `DATABASE_URL`          | yes      | PostgreSQL. The schema is created/upgraded automatically at start.                       |
 | `SESSION_SECRET`        | yes      | 32+ random characters. Changing it signs everyone out.                                   |
 | `DATA_ENCRYPTION_KEY`   | yes\*    | 32+ random characters. Encrypts saved bank sessions. Changing it forces re-pasting cURL. |
-| `ADMIN_PASSWORD`        | yes      | Platform admin sign-in.                                                                  |
 | `ALLOWED_ORIGINS`       | proxy    | Public host(s) when a reverse proxy does not forward the host header.                    |
 | `LINE_POLLER`           | no       | `off` disables the bank-chat reader on this instance.                                    |
 | `WEBHOOK_ALLOW_PRIVATE` | no       | Test only. Allows webhooks to call internal addresses.                                   |
@@ -52,5 +51,5 @@ The dashboard card and the amber banner explain themselves; the "รายละ
 
 - Serve over HTTPS (terminate TLS at the proxy) and forward `Host`/`X-Forwarded-*`.
 - Keep `WEBHOOK_ALLOW_PRIVATE` unset in production.
-- Rotate `ADMIN_PASSWORD` and API keys when staff leave; revoke unused keys.
+- Rotate API keys and reset the passwords of back-office accounts when staff leave; revoke unused keys.
 - Review `/admin/audit` regularly; consider an alert on `GET /api/health` returning 503.

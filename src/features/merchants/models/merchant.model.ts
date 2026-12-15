@@ -38,24 +38,3 @@ export type CreateMerchantError = "duplicate_email" | "duplicate_slug";
 export type CreateMerchantResult = { ok: true; merchant: MerchantRow } | { ok: false; error: CreateMerchantError };
 
 export type ChangePasswordError = "wrong_password";
-
-export interface MerchantSummary {
-  id: number;
-  slug: string;
-  name: string;
-  email: string;
-  status: MerchantStatus;
-  created_at: number;
-  customers: number;
-  paid_count: number;
-  paid_sum: number;
-  receiver_count: number;
-  line_ok_count: number;
-  line_bad_count: number;
-  fee_sum: number;
-  agent_id: number | null;
-  fee_bps: number;
-  fee_fixed_satang: number;
-  min_deposit_satang: number;
-  max_deposit_satang: number;
-}
