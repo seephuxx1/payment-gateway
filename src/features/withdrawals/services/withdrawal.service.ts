@@ -63,7 +63,6 @@ export function requestWithdrawal(
   return transaction(async (client): Promise<WithdrawalResult> => {
     await client.query(LOCK_SQL, [MONEY_LOCK_ID, merchant.id]);
 
-    // Same reference again: hand back the original request (the lock above makes this safe under concurrency).
     if (options.externalRef) {
       const { rows: existing } = await client.query<WithdrawalRow>(
         "SELECT * FROM withdrawals WHERE merchant_id = $1 AND external_ref = $2",
@@ -219,7 +218,6 @@ export function markWithdrawalPaid(
     audit(merchantId, actor, "withdrawal.paid", rows[0], "ยืนยันการโอนถอนเอง");
     return { ok: true, withdrawal: rows[0] };
   }).then(async (result) => {
-    // Once the payout is committed, keep its slip.
     if (result.ok) await storeWithdrawalSlipSafely(merchantId, id);
     return result;
   });

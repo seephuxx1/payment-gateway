@@ -9,7 +9,6 @@ export async function register() {
   for (const warning of report.warnings) logger.warn("env", warning);
   if (report.errors.length > 0) {
     for (const problem of report.errors) logger.error("env", problem);
-    // A production server without its basics would only fail later in confusing ways.
     if (process.env.NODE_ENV === "production") throw new Error(`Invalid environment: ${report.errors.join("; ")}`);
   }
 

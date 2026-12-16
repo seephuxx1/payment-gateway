@@ -4,7 +4,6 @@ import { query } from "@/shared/db";
 const DB_TIMEOUT_MS = 3_000;
 const startedAt = Date.now();
 
-/** Liveness + database check for load balancers and container health checks. Public and secret-free. */
 export async function GET() {
   let db: "up" | "down" = "down";
   try {

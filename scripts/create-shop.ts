@@ -1,10 +1,3 @@
-/**
- * Creates a shop and its owner login. There is no public sign-up: shops are made here, by whoever runs the server.
- *
- *   node --env-file=.env.local --import tsx scripts/create-shop.ts "<shop name>" <slug> <owner email> <password>
- *
- * Staff logins are then added by the owner under "ทีมและบทบาท" in the back office.
- */
 import { createMerchant, validateRegisterMerchant } from "@/features/merchants";
 
 async function main(): Promise<void> {

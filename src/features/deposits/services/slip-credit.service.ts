@@ -8,17 +8,11 @@ import { formatSatang } from "@/shared/utils/money";
 import { referenceOf, SLIP_MATCH_KEY } from "../constants/deposit-display";
 import type { DepositRow } from "../models/deposit.model";
 
-/**
- * A customer paid from some other account and sent the slip to the shop by chat (LINE). Staff keep the slip image,
- * pick the customer and enter the amount from it; the credit is added at once and shows up as a normal paid deposit.
- */
-
 export const MAX_SLIP_BYTES = 6 * 1024 * 1024;
 export const MAX_SLIP_CREDIT_SATANG = 1_000_000_000;
 
 export type SlipMime = "image/png" | "image/jpeg" | "image/webp";
 
-/** Looks at the file's own bytes, never at its name or the type the browser claims. */
 export function detectImageType(bytes: Uint8Array): SlipMime | null {
   const startsWith = (...signature: number[]) => signature.every((byte, index) => bytes[index] === byte);
   if (startsWith(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)) return "image/png";
@@ -63,7 +57,6 @@ export function creditFromSlip(input: {
   return transaction(async (client): Promise<SlipCreditResult> => {
     await client.query("SELECT pg_advisory_xact_lock($1::int, $2::int)", [MONEY_LOCK_ID, merchantId]);
 
-    // The same picture must never add credit twice.
     const same = await client.query<{ deposit_id: number }>(
       "SELECT deposit_id FROM deposit_slips WHERE merchant_id = $1 AND sha256 = $2",
       [merchantId, hash],

@@ -7,7 +7,6 @@ let db: Awaited<ReturnType<typeof useTestDatabase>>;
 let shop: TestShop;
 let customers: { a: number; b: number };
 
-// Application modules are imported after the database exists, because they connect lazily on first use.
 let app: {
   query: typeof import("@/shared/db").query;
   processBankEvent: typeof import("@/features/bank-events").processBankEvent;
@@ -94,7 +93,6 @@ test("a message older than a deposit never pays that deposit; it can be re-evalu
   assert.equal((await event("m-old", payText(deposit.amount_satang), old)).result, "unmatched");
   assert.equal(await balance(customers.a), startingBalance);
 
-  // The same event is judged again once a deposit that was open at that time exists.
   await app.query("UPDATE deposits SET created_at = $2, expires_at = $3 WHERE id = $1", [
     deposit.id,
     Date.now() - 30 * 60_000,

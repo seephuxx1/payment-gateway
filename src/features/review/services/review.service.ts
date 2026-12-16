@@ -103,7 +103,6 @@ export function creditEventToCustomer(
       ],
     );
     const depositId = created.rows[0].id;
-    // The admin confirmed who this transfer belongs to, so remember how the bank spells that customer's name.
     const learned = aliasToLearn(
       {
         firstName: user.first_name,

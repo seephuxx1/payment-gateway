@@ -11,7 +11,6 @@ const OPTIONS = [
   { hours: 72, label: "3 วัน" },
 ];
 
-/** Re-reads the last hours of the bank chat and credits anything the system missed. Never credits twice. */
 export function RescanControl({ receiverId }: { receiverId: number }) {
   const [hours, setHours] = useState(6);
   const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null);

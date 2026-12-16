@@ -1,4 +1,3 @@
-/** A bar that refills every poll interval, showing the checker is actively looking for new money. */
 export function ScanBar({ seconds }: { seconds: number }) {
   return (
     <div className="px-5 pt-3" aria-hidden>

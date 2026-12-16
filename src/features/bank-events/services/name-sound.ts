@@ -1,9 +1,3 @@
-/**
- * Compares a Thai name with the same name written in Latin letters (as banks print it) without a full
- * romanizer: both sides are reduced to a rough consonant "skeleton" and the skeletons are compared.
- * It is soft evidence only; the account tail and bank still decide.
- */
-
 const THAI = /[฀-๿]/;
 
 const THAI_CLASS: Record<string, string> = {
@@ -50,7 +44,6 @@ const THAI_CLASS: Record<string, string> = {
   ฮ: "H",
 };
 
-/** Letters that make the leading ห silent (ห นำ). */
 const SONORANTS = new Set(["ง", "ญ", "น", "ม", "ย", "ร", "ล", "ว"]);
 const LATIN_DIGRAPHS: [RegExp, string][] = [
   [/ch/g, "C"],
@@ -87,7 +80,6 @@ export function hasThai(value: string): boolean {
 }
 
 export function thaiSkeleton(value: string): string {
-  // A consonant followed by ์ is silent (ทัณฑฆาต): drop both.
   const text = value.replace(/.์/g, "").replace(/[^฀-๿]/g, "");
   let out = "";
   for (let i = 0; i < text.length; i++) {
@@ -127,7 +119,6 @@ function similarity(a: string, b: string): number {
 const PART_THRESHOLD = 0.6;
 const MIN_SKELETON = 2;
 
-/** True when a Thai first/last name and a Latin full name probably describe the same person. */
 export function soundsLike(thaiFirst: string, thaiLast: string, latinFull: string): boolean {
   const parts = latinFull
     .trim()

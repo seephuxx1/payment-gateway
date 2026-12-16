@@ -22,7 +22,6 @@ export const STATUS_TONE = {
 } as const;
 
 export const MANUAL_MATCH_KEY = "manual";
-/** Credit added by staff from a slip the customer sent through chat. */
 export const SLIP_MATCH_KEY = "slip";
 
 export function matchMethodLabel(matchKey: string | null): string {

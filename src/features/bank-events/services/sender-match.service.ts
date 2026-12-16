@@ -10,7 +10,6 @@ export interface SenderIdentity {
   lastName: string;
   bank: string;
   accountNo: string;
-  /** Latin spelling of the name as the bank prints it, learned from an earlier confirmed transfer. */
   senderAlias?: string | null;
 }
 
@@ -99,12 +98,10 @@ export function senderMatches(identity: SenderIdentity, sender: BankSender): boo
   const hasBank = Boolean(sender.bank) && identity.bank !== "OTHER";
   if (hasBank && resolveBankCode(identity.bank) !== resolveBankCode(sender.bank!)) return false;
 
-  // Different scripts and no learned alias: lean on the account tail, with the sound of the name as a tie-breaker.
   if (verdict === "unknown") return tail.length >= 4 && hasBank;
   return hasTail || hasBank;
 }
 
-/** The Latin spelling worth remembering after a confirmed transfer, or null when there is nothing new to learn. */
 export function aliasToLearn(identity: SenderIdentity, senderName: string): string | null {
   if (identity.senderAlias) return null;
   const name = stripTitle(senderName);

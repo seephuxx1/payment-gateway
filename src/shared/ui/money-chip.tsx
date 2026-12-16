@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import { formatBaht } from "@/shared/utils/money";
 
-/** Floats a "+฿x" chip up and away whenever the watched total increases after the first render. */
 export function MoneyChip({ total }: { total: number }) {
   const previous = useRef(total);
   const [chip, setChip] = useState<{ key: number; amount: number } | null>(null);

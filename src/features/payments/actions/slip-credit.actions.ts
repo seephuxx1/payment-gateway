@@ -42,7 +42,6 @@ export async function searchSlipCustomersAction(text: string): Promise<CustomerH
   }));
 }
 
-/** Amount in baht as typed ("1,500" or "1500.75") to satang, or null when it is not a plain amount. */
 function parseAmount(text: string): number | null {
   const match = /^(\d{1,9})(?:\.(\d{1,2}))?$/.exec(text.replace(/[,\s]/g, ""));
   if (!match) return null;

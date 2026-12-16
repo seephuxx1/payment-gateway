@@ -28,7 +28,6 @@ function readSender(value: unknown): BankSender | null | "invalid" {
 const MAX_EVENT_AGE_MS = 7 * 86_400_000;
 const MAX_CLOCK_AHEAD_MS = 2 * 60_000;
 
-/** Optional time the bank message was written: epoch milliseconds or an ISO 8601 string, within the last 7 days. */
 function readOccurredAt(value: unknown): number | null | "invalid" {
   if (value === undefined || value === null) return null;
   const ms = typeof value === "number" ? value : typeof value === "string" ? Date.parse(value) : NaN;

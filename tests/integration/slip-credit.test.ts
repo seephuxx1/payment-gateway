@@ -3,8 +3,6 @@ import test, { after, before } from "node:test";
 import { useTestDatabase } from "../helpers/db";
 import { createShop, type TestShop } from "../helpers/shop";
 
-// Credit added by staff from a slip the customer sent through chat.
-
 let db: Awaited<ReturnType<typeof useTestDatabase>>;
 let shop: TestShop;
 let other: TestShop;
@@ -14,7 +12,6 @@ let userId = 0;
 let strangerId = 0;
 const actor = { type: "member", id: 1, name: "แอดมิน" } as never;
 
-/** A tiny but valid-looking PNG; `salt` makes each picture different. */
 function png(salt: number, size = 64): Uint8Array {
   const bytes = new Uint8Array(size);
   bytes.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);

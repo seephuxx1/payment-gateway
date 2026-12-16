@@ -123,7 +123,6 @@ export function parseLedgerFilters(
 }
 
 function csvCell(value: string): string {
-  // Spreadsheet formulas start with = + - @; plain numbers (including negative ones) are safe and must stay numbers.
   const safe = /^[=+\-@\t\r]/.test(value) && !/^-\d+(\.\d+)?$/.test(value) ? `'${value}` : value;
   return /[",\n\r]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
 }

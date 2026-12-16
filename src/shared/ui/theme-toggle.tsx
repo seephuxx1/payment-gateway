@@ -13,7 +13,6 @@ function subscribe(onChange: () => void): () => void {
 
 const current = (): Theme => (document.documentElement.dataset.theme === "light" ? "light" : "dark");
 
-/** Flips between dark (default) and light, and remembers the choice on this device. */
 export function ThemeToggle({ className = "" }: { className?: string }) {
   const theme = useSyncExternalStore(subscribe, current, () => "dark" as Theme);
   const next: Theme = theme === "dark" ? "light" : "dark";
@@ -24,9 +23,7 @@ export function ThemeToggle({ className = "" }: { className?: string }) {
     root.dataset.theme = next;
     try {
       localStorage.setItem("theme", next);
-    } catch {
-      /* private mode: the choice just will not persist */
-    }
+    } catch {}
     setTimeout(() => root.classList.remove("theme-switching"), 350);
   }
 

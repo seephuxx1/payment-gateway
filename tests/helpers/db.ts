@@ -1,10 +1,5 @@
 import { Client } from "pg";
 
-/**
- * Gives a test file its own empty PostgreSQL database and points the application at it.
- * Needs a reachable server: set TEST_DATABASE_URL (default postgres://localhost/postgres). Must run before the
- * application code touches the database, so import this first and call it in `before`.
- */
 export async function useTestDatabase(): Promise<{ close: () => Promise<void> }> {
   const adminUrl = process.env.TEST_DATABASE_URL ?? "postgres://localhost/postgres";
   const admin = new Client({ connectionString: adminUrl });

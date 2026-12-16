@@ -64,7 +64,6 @@ function info(): PollerInfo {
   return globals.__pollerInfo;
 }
 
-/** What this server process knows about its own poller, for the diagnostics shown to admins. */
 export function getPollerInfo(): PollerInfo {
   return { ...info() };
 }
@@ -152,17 +151,12 @@ async function fetchChatMessages(session: LineSession): Promise<LineMessage[]> {
 
 export interface IngestSummary {
   scanned: number;
-  /** Messages that moved money or settled a withdrawal just now. */
   handled: number;
   credited: number;
   alreadyRecorded: number;
   needsReview: number;
 }
 
-/**
- * Feeds bank messages through the same matching as live events. Safe to run any number of times over the same
- * messages: each one has a stable event id, so nothing is credited twice.
- */
 async function ingestMessages(
   ref: ConnectionRef,
   messages: LineMessage[],
@@ -212,7 +206,6 @@ async function ingestMessages(
   return summary;
 }
 
-/** Re-reads the last few hours of the bank chat. Used by the "check again" button after an outage. */
 export async function rescanReceiver(
   ref: ConnectionRef,
   hours: number,
@@ -246,8 +239,6 @@ async function pollConnection(ref: ConnectionRef, runtime: MerchantRuntime): Pro
 
   try {
     const messages = await fetchChatMessages(session);
-    // After a restart the first pass resumes from the newest message handled before (not a fixed window), so a
-    // server outage is caught up exactly, and messages from before this connection began are never touched.
     const now = Date.now();
     const sinceMs = runtime.caughtUp
       ? now - LINE_LOOKBACK_MS

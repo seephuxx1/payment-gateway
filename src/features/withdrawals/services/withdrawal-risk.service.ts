@@ -53,7 +53,6 @@ function level(score: number): RiskLevel {
 
 const baht = (satang: number) => `฿${formatBaht(satang)}`;
 
-/** Looks at the customer's whole history to flag requests a human should read twice. */
 export async function assessWithdrawal(
   merchantId: number,
   withdrawal: WithdrawalRow,

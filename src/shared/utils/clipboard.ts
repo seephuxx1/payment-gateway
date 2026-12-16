@@ -1,6 +1,5 @@
 import { promptDialog } from "@/shared/ui/dialog";
 
-/** Returns true only when text was copied, including on HTTP demo origins. */
 export async function copyText(value: string): Promise<boolean> {
   if (typeof window === "undefined" || typeof document === "undefined") return false;
 
@@ -8,9 +7,7 @@ export async function copyText(value: string): Promise<boolean> {
     try {
       await navigator.clipboard.writeText(value);
       return true;
-    } catch {
-      // Browser permissions can block the modern API even on HTTPS.
-    }
+    } catch {}
   }
 
   const previousFocus = document.activeElement;
@@ -28,7 +25,6 @@ export async function copyText(value: string): Promise<boolean> {
   try {
     textarea.select();
     textarea.setSelectionRange(0, value.length);
-    // Compatibility fallback for HTTP; the Clipboard API remains preferred.
     copied = document.execCommand("copy");
   } catch {
     copied = false;

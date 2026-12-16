@@ -27,7 +27,6 @@ export const LINE_POLL_INTERVAL_MS = 5_000;
 export const LINE_ERROR_INTERVAL_MS = 15_000;
 export const LINE_AUTH_ERROR_INTERVAL_MS = 30_000;
 export const LINE_LOOKBACK_MS = 30 * 60_000;
-/** After a restart, resume from the last handled message, but never look back further than this. */
 export const LINE_CATCH_UP_MAX_MS = 3 * 86_400_000;
 export const LINE_STATUS_WRITE_MS = 30_000;
 export const LINE_SCHEDULER_TICK_MS = 2_000;
@@ -77,9 +76,4 @@ export const shopRoutes = (slug: string) => ({
   wallet: `/s/${slug}/wallet`,
 });
 
-/**
- * The customer pages (/s/<shop>/…) are a test bench for now: only a signed-in member of that shop can open them and
- * the customer login, sign-up and wallet actions refuse everyone else. Real customers reach the shop through its own
- * website and the API. Set to false to open the pages to the public.
- */
 export const CUSTOMER_PORTAL_TEST_ONLY = true;

@@ -31,7 +31,6 @@ function parseDay(value: string): number | null {
   return Number.isNaN(ms) ? null : ms;
 }
 
-/** Reads ?range=… (and from/to for a custom range). Defaults to the last 7 days. */
 export function parseRange(raw: Record<string, string | string[] | undefined>, now: number): ReportRange {
   const one = (key: string) => (Array.isArray(raw[key]) ? raw[key]![0] : raw[key]) ?? "";
   const today = startOfDay(now);
@@ -65,7 +64,6 @@ export function parseRange(raw: Record<string, string | string[] | undefined>, n
 
 const n = (value: unknown) => Number(value ?? 0);
 
-/** The same length of time directly before this range, for "vs previous period". */
 function previousRange(range: ReportRange): { from: number; to: number } {
   const length = range.to - range.from;
   return { from: range.from - length, to: range.from };
@@ -151,13 +149,8 @@ export function sumDays(days: DayRow[]): PeriodTotals {
   return total;
 }
 
-/** Cash that really moved: deposits received minus the money paid out to customers. */
 export const netCash = (t: PeriodTotals) => t.deposits - t.withdrawalsNet;
 
-/**
- * What the shop earned: fees kept on withdrawals, plus credit it removed from customers (adjustments down), minus credit
- * it gave away (adjustments up) and the platform's fee on deposits.
- */
 export const estimatedProfit = (t: PeriodTotals) => t.withdrawalFees + t.creditRemoved - t.creditGiven - t.platformFees;
 
 async function totalsOnly(merchantId: number, from: number, to: number): Promise<PeriodTotals> {

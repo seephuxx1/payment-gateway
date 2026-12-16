@@ -71,7 +71,6 @@ export async function saveLineSession(merchantId: number, receiverId: number, se
   );
 }
 
-/** Where catch-up should resume: the newest bank message already handled (or when the connection began). */
 export async function getProcessedUntil(receiverId: number): Promise<number> {
   const { rows } = await query<{ processed_until: number | null; last_poll_at: number; updated_at: number }>(
     "SELECT processed_until, last_poll_at, updated_at FROM receiver_connections WHERE receiver_id = $1",

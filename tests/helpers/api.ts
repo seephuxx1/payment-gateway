@@ -16,7 +16,6 @@ export interface CallOptions {
   id?: string;
 }
 
-/** Calls a route handler directly, exactly as Next.js would, without starting a server. */
 export async function call(
   handler: Handler,
   method: string,
@@ -34,14 +33,11 @@ export async function call(
   let json: unknown = null;
   try {
     json = JSON.parse(text);
-  } catch {
-    /* non-JSON body */
-  }
+  } catch {}
   return { status: response.status, json, headers: response.headers };
 }
 
 export const sign = (raw: string, secret: string) => createHmac("sha256", secret).update(raw).digest("hex");
 
-/** KBANK-style notification text for an incoming transfer to the account ending in the given digits. */
 export const bankText = (accountNo: string, amount: string) =>
   `บัญชีหลัก(xxx-x-x${accountNo.slice(-4)}-x) ฝาก/รับเงิน ${amount} บาท (รับโอนเงิน)`;

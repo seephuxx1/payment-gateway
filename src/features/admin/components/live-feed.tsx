@@ -46,12 +46,10 @@ export function LiveFeed({ initial, serverNow }: { initial: FeedItem[]; serverNo
         setNow(Date.now());
         if (added.length > 0) {
           setFresh(new Set(added));
-          router.refresh(); // totals, chart and badges catch up with the new money
+          router.refresh();
           setTimeout(() => !stopped && setFresh(new Set()), 4_000);
         }
-      } catch {
-        /* keep the last good list; the next poll retries */
-      }
+      } catch {}
     };
     const pollTimer = setInterval(poll, POLL_MS);
     const tickTimer = setInterval(() => setNow(Date.now()), TICK_MS);

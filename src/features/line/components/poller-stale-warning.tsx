@@ -34,7 +34,6 @@ function Diagnostics({ message, now }: { message?: string; now: number }) {
 }
 
 export async function PollerStaleWarning({ merchantId }: { merchantId: number }) {
-  // Starts the poller if this server process has not done so yet (it does nothing when already running).
   startLinePoller();
 
   const connections = await listMerchantConnections(merchantId);

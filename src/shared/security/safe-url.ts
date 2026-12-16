@@ -1,11 +1,6 @@
 import { lookup as dnsLookup, type LookupAddress } from "node:dns";
 import { isIP } from "node:net";
 
-/**
- * Guards outgoing webhook calls. A merchant chooses the URL, so without this a key holder could make the server
- * call internal services (databases, cloud metadata) and read the answer back from the delivery log.
- * Private targets are refused in production; set WEBHOOK_ALLOW_PRIVATE=true to allow them (local testing only).
- */
 export function privateTargetsAllowed(): boolean {
   return process.env.WEBHOOK_ALLOW_PRIVATE === "true" || process.env.NODE_ENV !== "production";
 }
@@ -58,7 +53,6 @@ export function isPrivateAddress(address: string): boolean {
 
 const BLOCKED_SUFFIXES = [".localhost", ".local", ".internal", ".lan", ".home", ".corp"];
 
-/** Cheap check when a URL is saved: scheme, no embedded credentials, and no obviously internal host name. */
 export function checkWebhookUrl(value: string): { ok: true; url: string } | { ok: false } {
   if (value.length > 500) return { ok: false };
   let url: URL;
@@ -77,10 +71,6 @@ export function checkWebhookUrl(value: string): { ok: true; url: string } | { ok
   return { ok: true, url: url.toString() };
 }
 
-/**
- * DNS lookup for http(s).request that refuses private addresses. Checking at connect time (not only when the URL
- * was saved) also stops a host name that later starts pointing at an internal address.
- */
 export function safeLookup(
   hostname: string,
   options: { family?: number; all?: boolean },

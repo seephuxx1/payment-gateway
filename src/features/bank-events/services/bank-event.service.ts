@@ -31,9 +31,7 @@ interface WithdrawalRow {
   dest_account_name: string;
 }
 
-/** Bank and server clocks may disagree a little. */
 const CLOCK_SLACK_MS = 2 * 60_000;
-/** A bank message can show up slightly after the deposit it pays has expired. */
 const LATE_NOTICE_MS = 30_000;
 const DUPLICATE: BankEventResult = { result: "duplicate" };
 
@@ -116,7 +114,6 @@ async function findDirectCreditUser(
   return match?.id ?? null;
 }
 
-/** Remembers how the bank spells a customer's name so later transfers can be checked by name too. */
 async function learnAlias(
   client: PoolClient,
   user: {
@@ -159,7 +156,6 @@ function recordBankEvent(merchantId: number, receiverId: number, input: BankEven
   return transaction(async (client: PoolClient): Promise<BankEventResult> => {
     await client.query("SELECT pg_advisory_xact_lock($1::int, $2::int)", [MONEY_LOCK_ID, merchantId]);
     const now = Date.now();
-    // A message read late is judged by when it was written, never by when it was read.
     const at =
       input.occurredAt && input.occurredAt > 0 && input.occurredAt <= now + CLOCK_SLACK_MS ? input.occurredAt : now;
 

@@ -10,7 +10,6 @@ function fileNameFor(data: SlipData): string {
   return `slip-${safe}.png`;
 }
 
-/** Saves the slip as a PNG image, the way a bank slip is saved: share sheet on phones, a download elsewhere. */
 export function SaveSlipButton({
   data,
   accent = "green",
@@ -35,7 +34,6 @@ export function SaveSlipButton({
       const isPhone = /android|iphone|ipad|ipod/i.test(navigator.userAgent);
       if (isPhone && navigator.canShare?.({ files: [file] })) {
         await navigator.share({ files: [file], title: "สลิปการชำระเงิน" }).catch((error: unknown) => {
-          // Closing the share sheet is not an error.
           if (!(error instanceof DOMException && error.name === "AbortError")) throw error;
         });
       } else {

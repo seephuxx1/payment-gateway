@@ -19,7 +19,6 @@ function readBlock(block: string): string {
 function readNumber(value: string): string {
   const trimmed = value.replace(/^0+(?=\d)/, "");
   if (trimmed === "0") return DIGITS[0];
-  // Groups of six digits are joined with "ล้าน".
   const groups: string[] = [];
   for (let end = trimmed.length; end > 0; end -= 6) groups.unshift(trimmed.slice(Math.max(0, end - 6), end));
   return groups
@@ -31,7 +30,6 @@ function readNumber(value: string): string {
     .join("");
 }
 
-/** Amount in words the way Thai receipts print it, e.g. 1,234.50 → "หนึ่งพันสองร้อยสามสิบสี่บาทห้าสิบสตางค์". */
 export function bahtText(satang: number): string {
   if (!Number.isFinite(satang) || satang < 0) return "";
   const whole = Math.floor(satang / 100);

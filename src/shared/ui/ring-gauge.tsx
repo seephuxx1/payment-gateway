@@ -1,6 +1,5 @@
-const R = 15.9155; // circumference of 100
+const R = 15.9155;
 
-/** Circular percentage that sweeps to its value when it appears. */
 export function RingGauge({ percent, size = 56 }: { percent: number; size?: number }) {
   const value = Math.max(0, Math.min(100, percent));
   return (

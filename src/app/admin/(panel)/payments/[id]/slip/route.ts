@@ -2,7 +2,6 @@ import { connection } from "next/server";
 import { getAccess } from "@/features/auth/services/merchant-session.service";
 import { getSlipImage } from "@/features/deposits";
 
-/** The slip picture kept for a deposit that staff credited from a chat slip. Back office only. */
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   await connection();
   const access = await getAccess();

@@ -5,8 +5,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { useTestDatabase } from "../helpers/db";
 import { createShop, type TestShop } from "../helpers/shop";
 
-// The only slip in the system: the transfer slip of a withdrawal, made when it is marked paid, back office only.
-
 let db: Awaited<ReturnType<typeof useTestDatabase>>;
 let shop: TestShop;
 let other: TestShop;
@@ -22,7 +20,6 @@ async function merchantRow(id: number) {
   return (await query("SELECT * FROM merchants WHERE id = $1", [id])).rows[0] as never;
 }
 
-/** A customer with credit asks to withdraw `baht`. */
 async function request(baht: number, fee = 0): Promise<number> {
   await query(
     "UPDATE merchants SET withdraw_enabled = TRUE, min_withdraw_satang = 100, withdraw_fee_fixed_satang = $2 WHERE id = $1",

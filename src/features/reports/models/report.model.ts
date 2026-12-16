@@ -2,14 +2,11 @@ export type RangeKey = "today" | "yesterday" | "7d" | "30d" | "month" | "lastmon
 
 export interface ReportRange {
   key: RangeKey;
-  /** Start of the first day, inclusive (ms). */
   from: number;
-  /** Start of the day after the last one, exclusive (ms). */
   to: number;
   label: string;
 }
 
-/** Money facts of one period. Everything is in satang. */
 export interface PeriodTotals {
   depositCount: number;
   deposits: number;

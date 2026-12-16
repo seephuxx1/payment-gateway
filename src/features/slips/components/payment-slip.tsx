@@ -15,7 +15,6 @@ function maskedAccount(accountNo: string): string {
 
 function initials(name: string): string {
   const trimmed = name.replace(/^(นางสาว|นาย|นาง|น\.ส\.|mr\.?|mrs\.?|miss|ms\.?)\s*/i, "").trim();
-  // Thai leading vowels (เ แ โ ใ ไ) are written before the consonant they belong to, so skip them.
   const first = [...trimmed].find((char) => !/[เแโใไ]/.test(char));
   return (first ?? "?").toUpperCase();
 }
@@ -65,10 +64,6 @@ function Row({ label, value, mono }: { label: string; value: string; mono?: bool
   );
 }
 
-/**
- * Our own payment slip. It is deliberately not styled like any bank's slip: it states that it is issued by the shop
- * through this system.
- */
 export function PaymentSlip({ data, accent = "green", id }: { data: SlipData; accent?: SlipAccent; id?: string }) {
   const color = SLIP_ACCENTS.find((item) => item.key === accent)?.color ?? SLIP_ACCENTS[0].color;
   const words = bahtText(data.amountSatang);
@@ -88,7 +83,6 @@ export function PaymentSlip({ data, accent = "green", id }: { data: SlipData; ac
 
       <header className="flex items-center justify-between gap-3 px-6 pt-5">
         <div className="flex min-w-0 items-center gap-2.5">
-          {/* Fixed colours: the slip is always printed on white, whichever theme the page uses. */}
           <svg aria-hidden width={28} height={28} viewBox="0 0 32 32" className="shrink-0">
             <rect width="32" height="32" rx="9" fill={INK} />
             <g fill="none" stroke={PAPER} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">

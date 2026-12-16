@@ -30,7 +30,6 @@ export function SlipCreditForm({ initialCustomer }: { initialCustomer: CustomerH
   useEffect(() => {
     if (!file) return;
     const url = URL.createObjectURL(file);
-    // The preview lives only as long as the chosen file.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setPreview(url);
     return () => URL.revokeObjectURL(url);

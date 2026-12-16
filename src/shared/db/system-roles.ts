@@ -1,7 +1,6 @@
 import type { PoolClient } from "pg";
 import { SYSTEM_ROLES } from "@/config/permissions";
 
-/** Creates (or refreshes) the built-in roles of one merchant and returns their ids by name. */
 export async function seedSystemRoles(
   client: Pick<PoolClient, "query">,
   merchantId: number,

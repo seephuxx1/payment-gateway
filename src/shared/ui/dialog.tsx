@@ -20,7 +20,6 @@ export interface PromptOptions extends BaseOptions {
   minLength?: number;
   maxLength?: number;
   multiline?: boolean;
-  /** Show the value read-only and selected so it can be copied by hand. */
   readOnly?: boolean;
 }
 
@@ -31,7 +30,6 @@ type Request = { id: number } & (
 
 let nextId = 1;
 
-// A tiny external store: requests queue up here and DialogHost shows them one at a time.
 const queue: Request[] = [];
 const subscribers = new Set<() => void>();
 let snapshot: Request | null = null;
@@ -56,19 +54,16 @@ function finishCurrent(): void {
   emit();
 }
 
-/** In-app replacement for window.confirm. Resolves true when the user confirms. */
 export function confirmDialog(options: BaseOptions): Promise<boolean> {
   return new Promise((resolve) => enqueue({ id: nextId++, kind: "confirm", options, resolve }));
 }
 
-/** In-app replacement for window.prompt. Resolves the entered text, or null when cancelled. */
 export function promptDialog(options: PromptOptions): Promise<string | null> {
   return new Promise((resolve) => enqueue({ id: nextId++, kind: "prompt", options, resolve }));
 }
 
 const FOCUSABLE = "button:not([disabled]), input:not([disabled]), textarea:not([disabled]), [href], select";
 
-/** Mount once near the root of the app. Renders whichever dialog was asked for, one at a time. */
 export function DialogHost() {
   const current = useSyncExternalStore(
     subscribe,
@@ -119,7 +114,6 @@ function DialogView({ request, onDone }: { request: Request; onDone: () => void 
     const target = field.current ?? panel.current?.querySelector<HTMLElement>("[data-confirm]");
     target?.focus({ preventScroll: true });
     if (request.kind === "prompt" && request.options.readOnly) field.current?.select();
-    // Run once when the dialog opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

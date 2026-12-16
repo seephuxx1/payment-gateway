@@ -6,7 +6,6 @@ import { fetchWithdrawalPulse } from "../actions/withdrawal.actions";
 
 const POLL_MS = 8_000;
 
-/** Watches for new requests while the page is open: pops a notice and refreshes the list when one arrives. */
 export function WithdrawalWatcher({ newestId }: { newestId: number }) {
   const router = useRouter();
   const known = useRef(newestId);
@@ -25,9 +24,7 @@ export function WithdrawalWatcher({ newestId }: { newestId: number }) {
         router.refresh();
         clearTimeout(hideTimer);
         hideTimer = setTimeout(() => setNotice(null), 6_000);
-      } catch {
-        /* the next poll retries */
-      }
+      } catch {}
     };
     const timer = setInterval(poll, POLL_MS);
     return () => {

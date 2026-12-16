@@ -22,7 +22,6 @@ export async function POST(request: Request) {
 
   const result = await registerUser(auth.merchant.id, validation.value);
   if (!result.ok) {
-    // Hand back the id of the existing customer so an integration that lost it can carry on.
     const existing = await findUserByAccount(auth.merchant.id, validation.value.bank, validation.value.accountNo);
     return Response.json({ error: "account_already_registered", id: existing?.id ?? null }, { status: 409 });
   }
@@ -30,7 +29,6 @@ export async function POST(request: Request) {
   return Response.json(toCreatedUserResponse(result.user), { status: 201 });
 }
 
-/** Look a customer up by the bank account they registered: GET /api/users?bank=KBANK&accountNo=1234567890 */
 export async function GET(request: Request) {
   const auth = await authenticateRequest(request, "users:read");
   if (!auth.ok) return auth.response;

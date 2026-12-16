@@ -1,15 +1,11 @@
 export interface SlipParty {
   name: string;
-  /** Bank code or free text, shown as the bank's Thai name when it is a known code. */
   bank: string;
-  /** Digits as entered; only the last four are ever printed. */
   accountNo: string;
 }
 
 export interface SlipData {
-  /** Heading under the shop name, e.g. "ใบสลิปการโอนเงิน". */
   title: string;
-  /** Text of the status pill, e.g. "โอนสำเร็จ". */
   statusLabel: string;
   shopName: string;
   amountSatang: number;

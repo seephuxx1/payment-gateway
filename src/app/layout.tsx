@@ -23,7 +23,6 @@ export const metadata: Metadata = {
   description: "ระบบรับเงินอัตโนมัติ",
 };
 
-// Phones must not zoom the page (pinch, double-tap or the browser's zoom-on-focus).
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
@@ -31,7 +30,6 @@ export const viewport: Viewport = {
   userScalable: false,
 };
 
-// Runs before first paint so the saved theme is applied without a flash. Dark is the default.
 const THEME_SCRIPT = `try{document.documentElement.dataset.theme=localStorage.getItem("theme")==="light"?"light":"dark"}catch(e){document.documentElement.dataset.theme="dark"}`;
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

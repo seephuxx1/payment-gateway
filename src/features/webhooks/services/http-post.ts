@@ -8,10 +8,6 @@ export interface PostResult {
   body: string;
 }
 
-/**
- * POST without following redirects, with a hard timeout, a capped response and a DNS lookup that refuses
- * private addresses (see safe-url.ts).
- */
 export function postJson(
   url: string,
   headers: Record<string, string>,
@@ -20,7 +16,6 @@ export function postJson(
 ): Promise<PostResult> {
   return new Promise((resolve, reject) => {
     const target = new URL(url);
-    // An IP literal never goes through DNS, so the lookup guard cannot see it: check it here.
     const literal = target.hostname.replace(/^\[|\]$/g, "");
     if (!privateTargetsAllowed() && isIP(literal) && isPrivateAddress(literal)) {
       return reject(Object.assign(new Error("blocked_private_address"), { code: "EBLOCKED" }));

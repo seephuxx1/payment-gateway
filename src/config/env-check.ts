@@ -5,7 +5,6 @@ export interface EnvReport {
 
 const MIN_SECRET_LENGTH = 32;
 
-/** Looks at the process environment once at start-up. Errors stop a production boot; warnings are logged. */
 export function checkEnvironment(source: NodeJS.ProcessEnv = process.env): EnvReport {
   const errors: string[] = [];
   const warnings: string[] = [];

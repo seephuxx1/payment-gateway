@@ -4,11 +4,6 @@ import { logger } from "@/shared/logging/logger";
 import { signSession } from "@/shared/security/signature";
 import type { SlipData } from "../models/slip.model";
 
-/**
- * The transfer slip of a withdrawal. It is made the moment a withdrawal is marked paid (by staff, or confirmed from the
- * bank's outgoing message), stored as a snapshot, and shown in the back office only. Customers never get a slip.
- */
-
 export function verifyCodeFor(parts: {
   merchantId: number;
   withdrawalId: number;
@@ -60,7 +55,6 @@ function buildSlip(row: WithdrawalSlipRow): SlipData {
     paidAt,
     reference: withdrawalRef(row.id),
     memo: row.note ?? "",
-    // When the payout was confirmed from a bank message we know which account it left from; otherwise only the shop.
     from: { name: row.shop_name, bank: row.from_bank ?? "OTHER", accountNo: row.from_account_no ?? "" },
     to: { name: row.dest_account_name, bank: row.dest_bank, accountNo: row.dest_account_no },
     verifyCode: verifyCodeFor({ merchantId: row.merchant_id, withdrawalId: row.id, netSatang, paidAt }),
@@ -72,7 +66,6 @@ async function load(merchantId: number, withdrawalId: number): Promise<Withdrawa
   return rows[0] ?? null;
 }
 
-/** Saves the slip of a paid withdrawal once. Safe to call again; an existing slip is never overwritten. */
 export async function storeWithdrawalSlip(merchantId: number, withdrawalId: number): Promise<SlipData | null> {
   const row = await load(merchantId, withdrawalId);
   if (!row || row.status !== "paid" || row.paid_at === null) return null;
@@ -86,7 +79,6 @@ export async function storeWithdrawalSlip(merchantId: number, withdrawalId: numb
   return (await load(merchantId, withdrawalId))?.slip ?? slip;
 }
 
-/** Same as {@link storeWithdrawalSlip} but never throws: a slip problem must not undo a payout that already happened. */
 export async function storeWithdrawalSlipSafely(merchantId: number, withdrawalId: number): Promise<void> {
   try {
     await storeWithdrawalSlip(merchantId, withdrawalId);
@@ -95,7 +87,6 @@ export async function storeWithdrawalSlipSafely(merchantId: number, withdrawalId
   }
 }
 
-/** The stored slip of a paid withdrawal (created now for payouts that were marked paid before slips existed). */
 export async function getWithdrawalSlip(merchantId: number, withdrawalId: number): Promise<SlipData | null> {
   return storeWithdrawalSlip(merchantId, withdrawalId);
 }

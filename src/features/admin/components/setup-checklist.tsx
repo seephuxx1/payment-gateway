@@ -7,7 +7,6 @@ export interface SetupStep {
   hint: string;
   href: string;
   done: boolean;
-  /** Shown for reference but not needed for money to be detected (e.g. only the API integration uses it). */
   optional?: boolean;
 }
 

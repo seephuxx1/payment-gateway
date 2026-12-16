@@ -16,7 +16,6 @@ export interface FeedItem {
 
 const FEED_LIMIT = 8;
 
-/** Latest money movements of a shop, newest first, limited to what the member may see. */
 export async function getLiveFeed(merchantId: number, can: (p: Permission) => boolean): Promise<FeedItem[]> {
   const parts: Promise<FeedItem[]>[] = [];
 

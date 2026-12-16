@@ -23,7 +23,6 @@ const RANGES: { key: RangeKey; label: string }[] = [
 const POSITIVE = "text-emerald-700";
 const NEGATIVE = "text-rose-700";
 
-/** ฿1,234.00, with the minus sign in front of the baht sign. */
 function baht(satang: number): string {
   return `${satang < 0 ? "-" : ""}฿${formatBaht(Math.abs(satang))}`;
 }

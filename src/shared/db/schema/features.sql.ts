@@ -138,11 +138,9 @@ CREATE INDEX IF NOT EXISTS withdrawals_user ON withdrawals(user_id);
 
 ALTER TABLE ledger ADD COLUMN IF NOT EXISTS withdrawal_id BIGINT REFERENCES withdrawals(id);
 ALTER TABLE ledger ADD COLUMN IF NOT EXISTS note TEXT;
--- Snapshot of the transfer slip, written when a withdrawal is marked paid (back office only).
 ALTER TABLE withdrawals ADD COLUMN IF NOT EXISTS slip JSONB;
 ALTER TABLE ledger ADD COLUMN IF NOT EXISTS actor TEXT;
 
--- Slip images a customer sent the shop by chat (LINE), kept as proof for credit added by hand. Back office only.
 CREATE TABLE IF NOT EXISTS deposit_slips (
   deposit_id   BIGINT PRIMARY KEY REFERENCES deposits(id) ON DELETE CASCADE,
   merchant_id  BIGINT NOT NULL REFERENCES merchants(id) ON DELETE CASCADE,
@@ -195,8 +193,6 @@ ALTER TABLE merchant_api_keys ADD COLUMN IF NOT EXISTS scopes TEXT[] NOT NULL DE
 ];
 
 ALTER TABLE users ADD COLUMN IF NOT EXISTS sender_alias TEXT;
--- Newest bank message already handled for this connection. Catch-up after downtime resumes from here, so wiping
--- deposit history can never make old messages be credited again.
 ALTER TABLE receiver_connections ADD COLUMN IF NOT EXISTS processed_until BIGINT;
 ALTER TABLE bank_events ADD COLUMN IF NOT EXISTS sender_name TEXT;
 `;

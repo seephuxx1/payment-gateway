@@ -13,7 +13,6 @@
   --sh-lift: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 24px 48px -20px rgba(0, 0, 0, 0.75);
 }
 
-/* Light theme: same tokens, light values. Shades 300/400/600+ are the readable "text" shades, so they go darker. */
 html[data-theme="light"] {
   color-scheme: light;
   --paper: #f4f5f9;
@@ -245,7 +244,6 @@ html[data-theme="light"] input[type="date"]::-webkit-calendar-picker-indicator {
   filter: none;
 }
 
-/* ---------- dashboard motion ---------- */
 .radar {
   position: relative;
   display: inline-flex;
@@ -446,7 +444,6 @@ html[data-theme="light"] input[type="date"]::-webkit-calendar-picker-indicator {
   }
 }
 
-/* Colour changes ease in only when the user flips the theme, never on first paint. */
 html.theme-switching *,
 html.theme-switching *::before,
 html.theme-switching *::after {
@@ -489,7 +486,6 @@ html.theme-switching *::after {
   }
 }
 
-/* No page zoom on phones: taps never wait for a double-tap, and form fields are 16px so iOS does not zoom on focus. */
 html {
   touch-action: manipulation;
   -webkit-text-size-adjust: 100%;

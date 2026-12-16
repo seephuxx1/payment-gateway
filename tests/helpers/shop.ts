@@ -13,7 +13,6 @@ export interface TestShop {
   webhookSecret: string;
 }
 
-/** An active shop with one KBANK receiver, a full-access API key and a read-only key. */
 export async function createShop(slug: string, accountNo: string): Promise<TestShop> {
   const created = await createMerchant({ name: slug, slug, email: `${slug}@test.local`, password: "pass12345" });
   if (!created.ok) throw new Error(`cannot create shop ${slug}: ${created.error}`);

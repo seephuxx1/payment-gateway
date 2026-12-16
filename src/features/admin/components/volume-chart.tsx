@@ -31,7 +31,6 @@ function niceCeil(value: number): number {
   return 10 * exponent;
 }
 
-/** Monotone cubic path through the points, so the line never dips below a lower neighbour. */
 function smoothPath(pts: { x: number; y: number }[]): string {
   if (pts.length === 0) return "";
   if (pts.length === 1) return `M${pts[0].x} ${pts[0].y}`;

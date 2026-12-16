@@ -64,15 +64,12 @@ before(async () => {
   userId = a.user.id;
   userB = b.user.id;
 
-  // 9 Dec: deposits 1,000 (fee 20) + 500 (direct), withdrawal 600 gross with fee 10, credit removed 100, given 30
   await deposit(userId, 100_000, at("2026-12-09", "10:00:00"), null, 2_000);
   await deposit(userB, 50_000, at("2026-12-09", "23:30:00"), "direct", 1_000);
   await withdrawal(userId, 60_000, 1_000, at("2026-12-09", "18:00:00"), "auto");
   await adjust(userId, -10_000, at("2026-12-09", "20:00:00"));
   await adjust(userB, 3_000, at("2026-12-09", "21:00:00"));
-  // 10 Dec (today): deposit 300
   await deposit(userB, 30_000, at("2026-12-10", "09:00:00"), "u2");
-  // Another shop's money must never leak in.
   await deposit(c.user.id, 9_999_900, at("2026-12-09", "11:00:00"), null, 0, other.id);
 });
 
@@ -106,7 +103,6 @@ test("totals, cash and profit add up for a day", async () => {
   assert.equal(t.creditRemoved, 10_000);
   assert.equal(t.creditGiven, 3_000);
   assert.equal(reports.netCash(t), 150_000 - 59_000);
-  // fees 1,000 + credit removed 10,000 - credit given 3,000 - platform fees 3,000
   assert.equal(reports.estimatedProfit(t), 5_000);
   assert.equal(report.days.length, 1);
   assert.equal(report.days[0].day, "2026-12-09");
@@ -147,7 +143,6 @@ test("deposit and withdrawal details", async () => {
 
 test("a customer who took out more than they put in is listed", async () => {
   const report = await reports.getReport(shop.id, reports.parseRange({ range: "7d" }, NOW), NOW);
-  // สมหญิง put in 800 (500 + 300); taking out 900 is an outflow of 100.
   await withdrawal(userB, 90_000, 0, at("2026-12-10", "10:00:00"));
   const again = await reports.getReport(shop.id, reports.parseRange({ range: "7d" }, NOW), NOW);
   assert.deepEqual(report.customers.netOutflow, []);

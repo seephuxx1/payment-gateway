@@ -18,7 +18,6 @@ export function RiskBadge({ level }: { level: RiskLevel }) {
   );
 }
 
-/** A 0–100 gauge so a glance tells how worried to be. */
 export function RiskMeter({ level, score }: { level: RiskLevel; score: number }) {
   const width = Math.min(100, Math.max(6, score));
   return (

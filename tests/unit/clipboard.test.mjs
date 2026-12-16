@@ -26,7 +26,6 @@ function browser({ secure = false, modern, fallback = true, throws = false } = {
   };
   const context = vm.createContext({
     exports: {},
-    // The manual-copy fallback opens an in-app dialog; record what it was asked to show.
     require: () => ({ promptDialog: (options) => void calls.prompts.push(options.initialValue) }),
     HTMLElement: Element,
     navigator: modern

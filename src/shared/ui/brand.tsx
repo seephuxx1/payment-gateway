@@ -1,4 +1,3 @@
-/** Flat mark: a check inside a ring. Solid colours only, no gradient or glow; follows the theme. */
 export function BrandMark({ size = 36 }: { size?: number }) {
   return (
     <svg aria-hidden width={size} height={size} viewBox="0 0 32 32" className="shrink-0">

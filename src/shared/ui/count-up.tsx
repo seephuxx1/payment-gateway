@@ -13,7 +13,6 @@ function render(kind: Format, value: number): string {
   return Math.round(value).toLocaleString("en-US");
 }
 
-/** Number that eases up to its value when it appears or changes. Server markup already holds the final value. */
 export function CountUp({
   value,
   kind = "int",

@@ -8,7 +8,6 @@ test("skeletons agree for the same name in both scripts", () => {
 });
 
 test("silent letters are ignored", () => {
-  // ห before ญ is silent, ญ is dropped, ง is kept as N; ร with ทัณฑฆาต (์) is silent.
   assert.equal(thaiSkeleton("สมหญิง"), "SMN");
   assert.equal(thaiSkeleton("จันทร์"), "CNT");
 });

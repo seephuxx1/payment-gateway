@@ -5,7 +5,6 @@ import { confirmDialog } from "./dialog";
 
 type DialogOptions = Parameters<typeof confirmDialog>[0];
 
-/** A form whose server action only runs after the user confirms in an in-app dialog. */
 export function ConfirmForm({
   dialog,
   children,

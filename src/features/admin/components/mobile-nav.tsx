@@ -21,7 +21,6 @@ function Badge({ n }: { n: number }) {
 
 export function MobileNav({ permissions, counts, shopSlug }: NavProps & { shopSlug: string }) {
   const pathname = usePathname();
-  // The sheet closes by itself on navigation because it is bound to the path it was opened on.
   const [openAt, setOpenAt] = useState<string | null>(null);
   const open = openAt === pathname;
 

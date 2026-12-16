@@ -3,12 +3,6 @@ import { bahtText } from "@/shared/utils/baht-text";
 import { formatBaht, formatDateTime } from "@/shared/utils/money";
 import { SLIP_ACCENTS, type SlipAccent, type SlipData } from "../models/slip.model";
 
-/**
- * Draws the slip onto a canvas, the same design as <PaymentSlip>, so it can be saved as a PNG the way a bank slip is.
- * Drawing it directly (instead of screenshotting the page) keeps Thai fonts exact and needs no extra library.
- * Browser only: it uses the page's loaded fonts.
- */
-
 const PAPER = "#ffffff";
 const INK = "#0f1117";
 const MUTED = "#6b7280";
@@ -36,7 +30,6 @@ function roundRect(c: CanvasRenderingContext2D, x: number, y: number, w: number,
   c.roundRect(x, y, w, h, r);
 }
 
-/** Single line that fits `maxWidth`, shortened with an ellipsis when needed. */
 function fit(ctx: Ctx, text: string, maxWidth: number): string {
   if (ctx.c.measureText(text).width <= maxWidth) return text;
   let out = text;
@@ -44,7 +37,6 @@ function fit(ctx: Ctx, text: string, maxWidth: number): string {
   return `${out}…`;
 }
 
-/** Breaks text into words; Thai has no spaces, so use the browser's Thai word dictionary when it is available. */
 function words(text: string): string[] {
   if (typeof Intl !== "undefined" && "Segmenter" in Intl) {
     const segmenter = new Intl.Segmenter("th", { granularity: "word" });
@@ -53,7 +45,6 @@ function words(text: string): string[] {
   return [...text];
 }
 
-/** Wraps text into at most `maxLines` lines no wider than `maxWidth`, breaking between words where it can. */
 function wrap(ctx: Ctx, text: string, maxWidth: number, maxLines: number): string[] {
   const lines: string[] = [];
   let current = "";
@@ -180,7 +171,6 @@ function draw(ctx: Ctx, data: SlipData, color: string, originY: number): number 
   const center = left + CARD_WIDTH / 2;
   let y = originY;
 
-  // Accent bar and header
   c.fillStyle = color;
   c.fillRect(left, y, CARD_WIDTH, 8);
   y += 8 + 22;
@@ -203,7 +193,6 @@ function draw(ctx: Ctx, data: SlipData, color: string, originY: number): number 
   c.fillText(data.statusLabel, left + CARD_WIDTH - PADDING - pillWidth / 2, y + 18);
   y += 28 + 24;
 
-  // Status and amount
   c.beginPath();
   c.arc(center, y + 24, 24, 0, Math.PI * 2);
   c.fillStyle = color;
@@ -243,7 +232,6 @@ function draw(ctx: Ctx, data: SlipData, color: string, originY: number): number 
   y += 24;
   dashedLine(c, x0, x0 + inner, y);
 
-  // Parties
   y += 20;
   y = party(ctx, x0, y, "จาก", data.from, color, inner);
   c.strokeStyle = LINE;
@@ -260,7 +248,6 @@ function draw(ctx: Ctx, data: SlipData, color: string, originY: number): number 
   y += 20;
   dashedLine(c, x0, x0 + inner, y);
 
-  // Details
   y += 12;
   const row = (label: string, value: string, mono = false): void => {
     c.textAlign = "left";
@@ -278,7 +265,6 @@ function draw(ctx: Ctx, data: SlipData, color: string, originY: number): number 
   if (data.feeSatang > 0) row("ค่าธรรมเนียม", `฿${formatBaht(data.feeSatang)}`);
   if (data.memo) row("บันทึกช่วยจำ", data.memo);
 
-  // Verification and footer
   y += 8;
   roundRect(c, x0, y, inner, 56, 16);
   c.fillStyle = BOX;
@@ -304,13 +290,11 @@ function draw(ctx: Ctx, data: SlipData, color: string, originY: number): number 
   return y;
 }
 
-/** Renders the slip to a PNG blob (3× for sharpness, on a soft backdrop so the rounded corners show). */
 export async function renderSlipImage(data: SlipData, accent: SlipAccent = "green"): Promise<Blob> {
   await document.fonts.ready;
   const color = SLIP_ACCENTS.find((item) => item.key === accent)?.color ?? SLIP_ACCENTS[0].color;
   const family = getComputedStyle(document.body).fontFamily || "system-ui, sans-serif";
 
-  // Pass 1 measures the height; pass 2 draws on a canvas of exactly that size.
   const probe = document.createElement("canvas");
   probe.width = 10;
   probe.height = 10;
@@ -328,7 +312,6 @@ export async function renderSlipImage(data: SlipData, accent: SlipAccent = "gree
   c.fillStyle = BACKDROP;
   c.fillRect(0, 0, canvas.width, canvas.height);
 
-  // The card: soft shadow, then clip everything to its rounded shape.
   c.save();
   c.shadowColor = "rgba(15,17,23,0.18)";
   c.shadowBlur = 24;

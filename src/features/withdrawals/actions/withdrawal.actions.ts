@@ -31,7 +31,6 @@ export async function markWithdrawalPaidAction(id: number, note: string): Promis
   return toResult(await markWithdrawalPaid(access.merchant.id, id, access.actor, note.trim().slice(0, 120) || null));
 }
 
-/** Cheap check used by the live list: how many requests are newer than the one the page last saw. */
 export async function fetchWithdrawalPulse(afterId: number): Promise<{ newCount: number; newestId: number }> {
   const access = await requireAccess("withdrawals.read");
   const { rows } = await query<{ n: number; newest: number | null }>(

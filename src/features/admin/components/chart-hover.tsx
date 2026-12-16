@@ -3,7 +3,6 @@
 import { useState, type ReactNode } from "react";
 
 export interface ChartTip {
-  /** Position inside the plot, 0–100. */
   x: number;
   y: number;
   label: string;
@@ -11,7 +10,6 @@ export interface ChartTip {
   count: number;
 }
 
-/** Adds a guide line, a highlighted point and a tooltip that follow the pointer over a server-rendered chart. */
 export function ChartHover({ tips, children }: { tips: ChartTip[]; children: ReactNode }) {
   const [active, setActive] = useState<number | null>(null);
   const tip = active === null ? null : tips[active];

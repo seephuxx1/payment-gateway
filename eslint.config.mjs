@@ -2,7 +2,6 @@ import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 
-/** Layering: app → features → shared → config. Lower layers never reach up (see ARCHITECTURE.md). */
 const noUp = (message, ...patterns) => ({
   "no-restricted-imports": ["error", { patterns: patterns.map((group) => ({ group: [group], message })) }],
 });
@@ -29,7 +28,6 @@ const eslintConfig = defineConfig([
     rules: noUp("features must not import from route files (src/app).", "@/app/*"),
   },
   {
-    // Test code may reach into anything.
     files: ["tests/**/*.{ts,mts}"],
     rules: { "@typescript-eslint/no-explicit-any": "off" },
   },

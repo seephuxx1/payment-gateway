@@ -64,7 +64,6 @@ export interface RescanResult {
 
 const RESCAN_HOURS = [1, 6, 24, 72];
 
-/** Re-reads recent bank messages and credits anything that was missed. Already-credited messages are skipped. */
 export async function rescanReceiverAction(receiverId: number, hours: number): Promise<RescanResult> {
   const access = await requireAccess("settings.manage");
   const receiver = await getReceiverById(access.merchant.id, receiverId);
