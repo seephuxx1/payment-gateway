@@ -2,10 +2,41 @@
 
 import { useActionState } from "react";
 import { btnPrimary, errorCls, inputCls, labelCls } from "@/shared/ui/styles";
-import { merchantLogin } from "../actions/merchant-auth.actions";
+import { merchantLogin, merchantVerifyCode } from "../actions/merchant-auth.actions";
 
 export function MerchantLoginForm() {
   const [state, action, pending] = useActionState(merchantLogin, null);
+  const [codeState, codeAction, codePending] = useActionState(merchantVerifyCode, null);
+  const needsCode = state?.step === "code";
+
+  if (needsCode) {
+    const error = codeState?.error;
+    return (
+      <form action={codeAction} className="space-y-4">
+        <p className="text-sm leading-relaxed text-black/60">
+          ใส่รหัส 6 หลักจากแอป Authenticator ของคุณ (หรือรหัสกู้คืนหากโทรศัพท์หาย)
+        </p>
+        <div>
+          <label htmlFor="code" className={labelCls}>
+            รหัสยืนยัน
+          </label>
+          <input
+            id="code"
+            name="code"
+            required
+            autoFocus
+            autoComplete="one-time-code"
+            autoCapitalize="characters"
+            className={`${inputCls} text-center font-mono text-lg tracking-[0.2em]`}
+          />
+        </div>
+        {error && <p className={errorCls}>{error}</p>}
+        <button type="submit" disabled={codePending} className={btnPrimary}>
+          {codePending ? "กำลังตรวจสอบ…" : "ยืนยันและเข้าสู่ระบบ"}
+        </button>
+      </form>
+    );
+  }
 
   return (
     <form action={action} className="space-y-4">

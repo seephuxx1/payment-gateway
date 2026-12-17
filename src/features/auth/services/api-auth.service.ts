@@ -1,5 +1,6 @@
-import { authenticateApiKey, type ApiScope } from "@/features/api-keys";
+import { authenticateApiKey, recordBlockedCall, recordKeyAddress, type ApiScope } from "@/features/api-keys";
 import type { MerchantRow } from "@/features/merchants";
+import { clientIp, ipAllowed } from "@/shared/security/client-ip";
 import { safeEqual, signBody } from "@/shared/security/signature";
 import { checkRateLimit } from "./rate-limit.service";
 
@@ -17,6 +18,14 @@ export async function authenticateRequest(request: Request, scope?: ApiScope): P
   const auth = token ? await authenticateApiKey(token) : null;
 
   if (!auth) return { ok: false, response: Response.json({ error: "unauthorized" }, { status: 401 }) };
+
+  // A key tied to server addresses only works from them; every refused call is remembered on the key.
+  const ip = clientIp(request.headers);
+  if (auth.allowedIps.length > 0 && !ipAllowed(ip, auth.allowedIps)) {
+    await recordBlockedCall(auth.keyId, ip);
+    return { ok: false, response: Response.json({ error: "ip_not_allowed", ip }, { status: 403 }) };
+  }
+  void recordKeyAddress(auth.keyId, ip);
   if (auth.merchant.status === "pending") {
     return { ok: false, response: Response.json({ error: "merchant_pending" }, { status: 403 }) };
   }

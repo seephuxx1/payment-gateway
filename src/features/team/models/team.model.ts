@@ -20,6 +20,10 @@ export interface MemberRow {
   status: "active" | "disabled";
   created_at: number;
   last_login_at: number | null;
+  totp_secret: string | null;
+  totp_enabled_at: number | null;
+  totp_last_step: number;
+  recovery_hashes: string[];
 }
 
 export interface MemberWithRole extends MemberRow {

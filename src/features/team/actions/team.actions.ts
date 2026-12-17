@@ -5,6 +5,7 @@ import { ROUTES } from "@/config/constants";
 import { isPermission } from "@/config/permissions";
 import { recordAudit } from "@/features/audit";
 import { requireAccess } from "@/features/auth/services/merchant-session.service";
+import { clearTwoFactor } from "@/features/auth/services/two-factor.service";
 import { randomToken } from "@/shared/security/crypto";
 import { validateMemberInput, validateRoleName } from "../validators/team.validator";
 import { createMember, deleteMember, resetMemberPassword, updateMember } from "../services/member.service";
@@ -84,6 +85,21 @@ export async function resetMemberPasswordAction(id: number): Promise<TeamActionR
     targetId: id,
   });
   return { ok: true, secret: password };
+}
+
+export async function resetMemberTwoFactorAction(id: number): Promise<TeamActionResult> {
+  const access = await requireAccess("team.manage");
+  if (!(await clearTwoFactor(id, access.merchant.id))) return { ok: false, error: "ไม่พบสมาชิก" };
+  await recordAudit({
+    merchantId: access.merchant.id,
+    actor: access.actor,
+    action: "team.2fa_reset",
+    summary: `รีเซ็ต 2FA สมาชิกทีม #${id}`,
+    targetType: "member",
+    targetId: id,
+  });
+  revalidatePath(ROUTES.adminTeam);
+  return { ok: true };
 }
 
 export async function removeMemberAction(id: number): Promise<TeamActionResult> {

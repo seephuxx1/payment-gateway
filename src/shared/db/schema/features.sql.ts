@@ -198,4 +198,15 @@ ALTER TABLE merchant_api_keys ADD COLUMN IF NOT EXISTS scopes TEXT[] NOT NULL DE
 ALTER TABLE users ADD COLUMN IF NOT EXISTS sender_alias TEXT;
 ALTER TABLE receiver_connections ADD COLUMN IF NOT EXISTS processed_until BIGINT;
 ALTER TABLE bank_events ADD COLUMN IF NOT EXISTS sender_name TEXT;
+
+ALTER TABLE merchant_api_keys ADD COLUMN IF NOT EXISTS allowed_ips TEXT[] NOT NULL DEFAULT '{}';
+ALTER TABLE merchant_api_keys ADD COLUMN IF NOT EXISTS last_ip TEXT;
+ALTER TABLE merchant_api_keys ADD COLUMN IF NOT EXISTS blocked_ip TEXT;
+ALTER TABLE merchant_api_keys ADD COLUMN IF NOT EXISTS blocked_count INT NOT NULL DEFAULT 0;
+ALTER TABLE merchant_api_keys ADD COLUMN IF NOT EXISTS blocked_at BIGINT;
+ALTER TABLE merchants ADD COLUMN IF NOT EXISTS admin_allowed_ips TEXT[] NOT NULL DEFAULT '{}';
+ALTER TABLE merchant_members ADD COLUMN IF NOT EXISTS totp_secret TEXT;
+ALTER TABLE merchant_members ADD COLUMN IF NOT EXISTS totp_enabled_at BIGINT;
+ALTER TABLE merchant_members ADD COLUMN IF NOT EXISTS totp_last_step BIGINT NOT NULL DEFAULT 0;
+ALTER TABLE merchant_members ADD COLUMN IF NOT EXISTS recovery_hashes TEXT[] NOT NULL DEFAULT '{}';
 `;

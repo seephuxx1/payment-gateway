@@ -11,6 +11,7 @@ import {
   addMemberAction,
   deleteRoleAction,
   removeMemberAction,
+  resetMemberTwoFactorAction,
   resetMemberPasswordAction,
   saveRoleAction,
   updateMemberAction,
@@ -28,6 +29,7 @@ export interface MemberItem {
   status: "active" | "disabled";
   lastLoginAt: number | null;
   isSelf: boolean;
+  twoFactor: boolean;
 }
 
 export interface RoleItem {
@@ -154,6 +156,9 @@ export function TeamManager({
                     <span className="font-medium">{member.name}</span>
                     {member.isSelf && <span className="text-[11px] text-black/35">(คุณ)</span>}
                     {member.status === "disabled" && <Badge tone="slate">ปิดใช้งาน</Badge>}
+                    <Badge tone={member.twoFactor ? "green" : "slate"}>
+                      {member.twoFactor ? "2FA เปิด" : "ไม่มี 2FA"}
+                    </Badge>
                   </div>
                   <div className="truncate text-xs text-black/40">
                     {member.email} · เข้าล่าสุด {member.lastLoginAt ? formatDateTime(member.lastLoginAt) : "ยังไม่เคย"}
@@ -217,6 +222,24 @@ export function TeamManager({
                       >
                         รีเซ็ตรหัสผ่าน
                       </button>
+                      {member.twoFactor && (
+                        <button
+                          type="button"
+                          disabled={pending}
+                          onClick={async () => {
+                            const sure = await confirmDialog({
+                              title: `รีเซ็ต 2FA ของ ${member.name}?`,
+                              message: "ปิดการยืนยัน 2 ขั้นของสมาชิกคนนี้ ต้องตั้งค่าใหม่เองหลังเข้าระบบ",
+                              confirmLabel: "รีเซ็ต 2FA",
+                              tone: "danger",
+                            });
+                            if (sure) run(() => resetMemberTwoFactorAction(member.id));
+                          }}
+                          className="text-xs text-black/50 underline underline-offset-4 hover:text-ink"
+                        >
+                          รีเซ็ต 2FA
+                        </button>
+                      )}
                       {!member.isSelf && (
                         <button
                           type="button"

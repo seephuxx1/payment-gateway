@@ -1,2 +1,2 @@
 export type { ApiScope } from "./constants/api-scopes";
-export { authenticateApiKey } from "./services/api-key.service";
+export { authenticateApiKey, recordBlockedCall, recordKeyAddress } from "./services/api-key.service";

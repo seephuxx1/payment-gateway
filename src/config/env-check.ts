@@ -26,6 +26,11 @@ export function checkEnvironment(source: NodeJS.ProcessEnv = process.env): EnvRe
   if (production && source.WEBHOOK_ALLOW_PRIVATE === "true") {
     warnings.push("WEBHOOK_ALLOW_PRIVATE=true lets webhooks call internal addresses; use it for testing only");
   }
+  if (production && !source.TRUSTED_PROXY_HOPS) {
+    warnings.push(
+      "TRUSTED_PROXY_HOPS is not set (default 1): IP allowlists read the client address from X-Forwarded-For, so run behind one reverse proxy that appends it",
+    );
+  }
   if (source.LINE_POLLER === "off")
     warnings.push("LINE_POLLER=off: incoming bank messages are not being read on this server");
 

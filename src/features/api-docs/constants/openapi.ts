@@ -150,7 +150,9 @@ export function buildOpenApi(serverUrl: string) {
             "400": errorResponse(
               "invalid_first_name, invalid_last_name, invalid_bank, invalid_account_no, invalid_json",
             ),
-            "403": errorResponse("insufficient_scope (ต้องมี users:write), merchant_pending, merchant_suspended"),
+            "403": errorResponse(
+              "insufficient_scope (ต้องมี users:write), ip_not_allowed, merchant_pending, merchant_suspended",
+            ),
             "409": {
               description: "account_already_registered: บัญชีนี้ถูกสมัครแล้ว คืน id ของผู้ใช้เดิมใน body",
               content: {
@@ -222,7 +224,7 @@ export function buildOpenApi(serverUrl: string) {
             "200": ok("พบรายการเดิมจาก externalRef", "DepositCreated"),
             "400": errorResponse("invalid_amount, amount_out_of_range, invalid_external_ref, invalid_callback_url"),
             "404": errorResponse("user_not_found"),
-            "403": errorResponse("customer_blocked, insufficient_scope, merchant_pending"),
+            "403": errorResponse("customer_blocked, insufficient_scope, ip_not_allowed, merchant_pending"),
             "409": errorResponse("receiver_not_configured, external_ref_conflict"),
             "429": errorResponse("rate_limited"),
             "503": errorResponse("busy_try_again_later"),

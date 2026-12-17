@@ -44,6 +44,8 @@ export const LINE_POLLER_BUILD = "multi-merchant-1";
 export const LINE_POLLER_GRACE_MS = 60_000;
 export const LINE_POLLER_SILENT_MS = 120_000;
 
+export const ADMIN_2FA_COOKIE_NAME = "admin_2fa";
+export const ADMIN_2FA_TTL_MS = 5 * 60_000;
 export const API_KEY_PREFIX = "pgk_";
 export const API_KEY_TEST_PREFIX = "pgk_test_";
 export const API_KEY_LAST_USED_WRITE_MS = 60_000;

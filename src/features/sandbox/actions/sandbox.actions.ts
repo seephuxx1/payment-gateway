@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { ROUTES } from "@/config/constants";
 import { recordAudit } from "@/features/audit";
-import { createApiKey, revokeApiKey } from "@/features/api-keys/services/api-key.service";
+import { createApiKey, revokeApiKey, updateApiKeyIps } from "@/features/api-keys/services/api-key.service";
 import { rotateWebhookSecret } from "@/features/merchants/services/merchant.service";
 import { requireAccess } from "@/features/auth/services/merchant-session.service";
 import { createDeposit } from "@/features/deposits";
@@ -17,6 +17,7 @@ import {
   markWithdrawalPaid,
   rejectWithdrawal,
 } from "@/features/withdrawals/services/withdrawal.service";
+import { parseIpRules } from "@/shared/security/client-ip";
 import { randomToken } from "@/shared/security/crypto";
 import { API_KEY_SCOPES } from "@/features/api-keys/constants/api-scopes";
 import type { KeyActionState } from "@/features/api-keys/responses/api-key.response";
@@ -79,7 +80,9 @@ export async function createTestKeyAction(_previous: KeyActionState, formData: F
     .map(String)
     .filter((scope) => allowed.includes(scope));
   if (scopes.length === 0) return { error: "เลือกสิทธิ์ของ key อย่างน้อย 1 รายการ" };
-  const result = await createApiKey(sandbox.id, label, scopes, true);
+  const parsed = parseIpRules(String(formData.get("ips") ?? ""));
+  if (!parsed.ok) return { error: parsed.error };
+  const result = await createApiKey(sandbox.id, label, scopes, true, parsed.rules);
   if (!result.ok) return { error: "สร้าง test key ได้สูงสุด 10 อัน ยกเลิกอันที่ไม่ใช้ก่อน" };
   await recordAudit({
     merchantId: access.merchant.id,
@@ -96,6 +99,15 @@ export async function revokeTestKeyAction(formData: FormData): Promise<void> {
   const id = Number(formData.get("id"));
   if (Number.isInteger(id)) await revokeApiKey(sandbox.id, id);
   done();
+}
+
+export async function updateTestKeyIpsAction(keyId: number, text: string): Promise<{ ok: boolean; error?: string }> {
+  const { sandbox } = await need();
+  const parsed = parseIpRules(text);
+  if (!parsed.ok) return { ok: false, error: parsed.error };
+  if (!(await updateApiKeyIps(sandbox.id, keyId, parsed.rules))) return { ok: false, error: "ไม่พบ key นี้" };
+  done();
+  return { ok: true };
 }
 
 export async function saveSandboxEndpointAction(

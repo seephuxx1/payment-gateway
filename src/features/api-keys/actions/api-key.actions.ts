@@ -7,7 +7,8 @@ import { requireAccess } from "@/features/auth/services/merchant-session.service
 import { rotateWebhookSecret } from "@/features/merchants/services/merchant.service";
 import { API_KEY_SCOPES } from "../constants/api-scopes";
 import type { KeyActionState } from "../responses/api-key.response";
-import { createApiKey, revokeApiKey } from "../services/api-key.service";
+import { parseIpRules } from "@/shared/security/client-ip";
+import { createApiKey, revokeApiKey, updateApiKeyIps } from "../services/api-key.service";
 
 const MAX_LABEL_LENGTH = 40;
 
@@ -23,14 +24,20 @@ export async function createApiKeyAction(_previous: KeyActionState, formData: Fo
     .filter((scope) => allowed.includes(scope));
   if (scopes.length === 0) return { error: "เลือกสิทธิ์ของ key อย่างน้อย 1 รายการ" };
 
-  const result = await createApiKey(access.merchant.id, label, scopes);
+  const parsed = parseIpRules(String(formData.get("ips") ?? ""));
+  if (!parsed.ok) return { error: parsed.error };
+  if (parsed.rules.length === 0) {
+    return { error: "ต้องระบุไอพีของเซิร์ฟเวอร์ที่จะเรียก API อย่างน้อย 1 รายการ เพื่อให้ระบบตรวจสอบให้อัตโนมัติ" };
+  }
+
+  const result = await createApiKey(access.merchant.id, label, scopes, false, parsed.rules);
   if (!result.ok) return { error: "สร้าง key ได้สูงสุด 10 อัน ยกเลิกอันที่ไม่ใช้ก่อน" };
 
   await recordAudit({
     merchantId: access.merchant.id,
     actor: access.actor,
     action: "api_key.created",
-    summary: `สร้าง API key "${label}" (${scopes.length} สิทธิ์)`,
+    summary: `สร้าง API key "${label}" (${scopes.length} สิทธิ์, จำกัดไอพี ${parsed.rules.join(", ")})`,
     targetType: "api_key",
     targetId: result.row.id,
   });
@@ -64,4 +71,22 @@ export async function rotateWebhookSecretAction(): Promise<void> {
     summary: "สร้าง Webhook secret ใหม่",
   });
   revalidatePath(ROUTES.adminApiKeys);
+}
+
+export async function updateApiKeyIpsAction(keyId: number, text: string): Promise<{ ok: boolean; error?: string }> {
+  const access = await requireAccess("developers.manage");
+  const parsed = parseIpRules(text);
+  if (!parsed.ok) return { ok: false, error: parsed.error };
+  if (parsed.rules.length === 0) return { ok: false, error: "ต้องระบุไอพีอย่างน้อย 1 รายการ" };
+  if (!(await updateApiKeyIps(access.merchant.id, keyId, parsed.rules))) return { ok: false, error: "ไม่พบ key นี้" };
+  await recordAudit({
+    merchantId: access.merchant.id,
+    actor: access.actor,
+    action: "api_key.ips_changed",
+    summary: `ตั้งไอพีที่อนุญาตของ API key #${keyId}: ${parsed.rules.join(", ")}`,
+    targetType: "api_key",
+    targetId: keyId,
+  });
+  revalidatePath(ROUTES.adminApiKeys);
+  return { ok: true };
 }

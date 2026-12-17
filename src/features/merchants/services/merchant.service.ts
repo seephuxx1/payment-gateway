@@ -74,6 +74,10 @@ export async function updateMerchantWithdrawSettings(
   );
 }
 
+export async function updateAdminIps(id: number, ips: string[]): Promise<void> {
+  await query("UPDATE merchants SET admin_allowed_ips = $1 WHERE id = $2", [ips, id]);
+}
+
 export async function updateMerchantDepositLimits(id: number, minSatang: number, maxSatang: number): Promise<void> {
   await query("UPDATE merchants SET min_deposit_satang = $1, max_deposit_satang = $2 WHERE id = $3", [
     minSatang,

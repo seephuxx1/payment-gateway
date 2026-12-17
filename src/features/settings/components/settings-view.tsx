@@ -1,4 +1,7 @@
+import { headers } from "next/headers";
 import { requireAccess } from "@/features/auth/services/merchant-session.service";
+import { clientIp } from "@/shared/security/client-ip";
+import { AdminIpForm, TwoFactorCard } from "@/features/settings/components/security-forms";
 import {
   DepositLimitsForm,
   PasswordForm,
@@ -50,6 +53,20 @@ export async function SettingsView() {
           </dl>
           <PasswordForm />
         </Card>
+
+        <Card title="ยืนยันตัวตน 2 ขั้น (2FA)">
+          <TwoFactorCard
+            enabled={Boolean(access.member.totp_enabled_at)}
+            enabledAt={access.member.totp_enabled_at}
+            recoveryLeft={access.member.recovery_hashes?.length ?? 0}
+          />
+        </Card>
+
+        {access.can("settings.manage") && (
+          <Card title="จำกัดไอพีเข้าหลังบ้าน">
+            <AdminIpForm rules={merchant.admin_allowed_ips ?? []} currentIp={clientIp(await headers())} />
+          </Card>
+        )}
 
         {access.can("settings.manage") && (
           <Card title="วงเงินฝากต่อรายการ">

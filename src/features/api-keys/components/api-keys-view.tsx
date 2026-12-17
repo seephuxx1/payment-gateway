@@ -22,6 +22,11 @@ export async function ApiKeysView() {
               lastUsedAt: key.last_used_at,
               revokedAt: key.revoked_at,
               scopes: key.scopes ?? [],
+              allowedIps: key.allowed_ips ?? [],
+              lastIp: key.last_ip,
+              blockedIp: key.blocked_ip,
+              blockedCount: key.blocked_count,
+              blockedAt: key.blocked_at,
             }))}
           />
         </Card>

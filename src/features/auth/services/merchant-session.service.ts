@@ -1,4 +1,4 @@
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { MERCHANT_COOKIE_NAME, MERCHANT_SESSION_TTL_MS, ROUTES } from "@/config/constants";
@@ -8,6 +8,7 @@ import type { AuditActor } from "@/features/audit";
 import { getMerchant, type MerchantRow } from "@/features/merchants";
 import type { MemberRow } from "@/features/team/models/team.model";
 import { getMemberWithRole } from "@/features/team/services/member.service";
+import { clientIp, ipAllowed } from "@/shared/security/client-ip";
 import { safeEqual, signSession } from "@/shared/security/signature";
 
 export async function setMerchantSession(memberId: number): Promise<void> {
@@ -54,6 +55,9 @@ export async function getAccess(options: { allowPending?: boolean } = {}): Promi
   if (!merchant) return null;
   const allowed = merchant.status === "active" || (options.allowPending === true && merchant.status === "pending");
   if (!allowed) return null;
+  // When the shop limits the back office to some addresses, a session from anywhere else is not a session.
+  if (merchant.admin_allowed_ips?.length && !ipAllowed(clientIp(await headers()), merchant.admin_allowed_ips))
+    return null;
 
   const permissions = new Set<Permission>(
     member.is_owner && member.role_name === OWNER_ROLE_NAME
@@ -72,6 +76,10 @@ export async function getAccess(options: { allowPending?: boolean } = {}): Promi
     status: member.status,
     created_at: member.created_at,
     last_login_at: member.last_login_at,
+    totp_secret: null,
+    totp_enabled_at: member.totp_enabled_at,
+    totp_last_step: 0,
+    recovery_hashes: member.recovery_hashes,
   };
   return {
     merchant,

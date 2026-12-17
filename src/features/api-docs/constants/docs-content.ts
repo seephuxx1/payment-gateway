@@ -511,6 +511,11 @@ export const ERRORS: [string, string, string][] = [
   ["400", "invalid_query", "พารามิเตอร์ค้นหาไม่ถูกต้อง"],
   ["413", "payload_too_large", "body ใหญ่เกินกำหนด (16 KB, ส่งข้อความธนาคาร 64 KB)"],
   ["403", "insufficient_scope", "key นี้ไม่มีสิทธิ์ที่ endpoint ต้องการ (มี scope ใน response) สร้าง key ใหม่ที่หน้า API Key"],
+  [
+    "403",
+    "ip_not_allowed",
+    "key นี้ถูกจำกัดไอพี และคำขอมาจากไอพีที่ไม่อยู่ในรายการ (ไอพีที่ระบบเห็นอยู่ใน response ฟิลด์ ip) เพิ่มไอพีเซิร์ฟเวอร์ที่หน้า API Key",
+  ],
   ["403", "merchant_pending", "ร้านยังรอแอดมินอนุมัติ"],
   ["429", "rate_limited", "เรียกเกิน 240 ครั้งต่อนาทีต่อ key ดู header retry-after"],
   ["400", "invalid_amount / amount_out_of_range", "ยอดไม่ใช่จำนวนเต็มบาท หรืออยู่นอกช่วง 10 ถึง 50,000"],

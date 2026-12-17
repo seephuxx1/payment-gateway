@@ -1,6 +1,11 @@
 import { headers } from "next/headers";
 import { API_KEY_TEST_PREFIX } from "@/config/constants";
-import { createTestKeyAction, revokeTestKeyAction, rotateSandboxSecretAction } from "../actions/sandbox.actions";
+import {
+  createTestKeyAction,
+  revokeTestKeyAction,
+  rotateSandboxSecretAction,
+  updateTestKeyIpsAction,
+} from "../actions/sandbox.actions";
 import { ApiKeyManager, WebhookSecret } from "@/features/api-keys/components/api-key-manager";
 import { listApiKeys } from "@/features/api-keys/services/api-key.service";
 import { requireAccess } from "@/features/auth/services/merchant-session.service";
@@ -133,9 +138,16 @@ curl -X POST ${base}/api/sandbox/withdrawals/5/pay \\
               lastUsedAt: key.last_used_at,
               revokedAt: key.revoked_at,
               scopes: key.scopes ?? [],
+              allowedIps: key.allowed_ips ?? [],
+              lastIp: key.last_ip,
+              blockedIp: key.blocked_ip,
+              blockedCount: key.blocked_count,
+              blockedAt: key.blocked_at,
             }))}
             createAction={createTestKeyAction}
             revokeAction={revokeTestKeyAction}
+            updateIpsAction={updateTestKeyIpsAction}
+            ipOptional
             createLabel="สร้าง test key ใหม่"
           />
         </Card>

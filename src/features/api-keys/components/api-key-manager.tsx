@@ -1,12 +1,13 @@
 "use client";
 
 import { copyText } from "@/shared/utils/clipboard";
-import { useActionState, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useActionState, useState, useTransition } from "react";
 import { ConfirmForm } from "@/shared/ui/confirm-form";
 import { btnGhost, btnPrimary, errorCls, inputCls, noticeCls } from "@/shared/ui/styles";
 import { formatDateTime } from "@/shared/utils/money";
 import { API_KEY_SCOPES } from "../constants/api-scopes";
-import { createApiKeyAction, revokeApiKeyAction } from "../actions/api-key.actions";
+import { createApiKeyAction, revokeApiKeyAction, updateApiKeyIpsAction } from "../actions/api-key.actions";
 import type { KeyActionState } from "../responses/api-key.response";
 
 export interface ApiKeyItem {
@@ -17,6 +18,11 @@ export interface ApiKeyItem {
   lastUsedAt: number | null;
   revokedAt: number | null;
   scopes: string[];
+  allowedIps: string[];
+  lastIp: string | null;
+  blockedIp: string | null;
+  blockedCount: number;
+  blockedAt: number | null;
 }
 
 function CopyButton({ value, label = "คัดลอก" }: { value: string; label?: string }) {
@@ -40,14 +46,34 @@ export function ApiKeyManager({
   keys,
   createAction = createApiKeyAction,
   revokeAction = revokeApiKeyAction,
+  updateIpsAction = updateApiKeyIpsAction,
   createLabel = "สร้าง API key ใหม่",
+  ipOptional = false,
 }: {
   keys: ApiKeyItem[];
   createAction?: (previous: KeyActionState, formData: FormData) => Promise<KeyActionState>;
   revokeAction?: (formData: FormData) => Promise<void>;
+  updateIpsAction?: (keyId: number, text: string) => Promise<{ ok: boolean; error?: string }>;
   createLabel?: string;
+  /** Test keys may be made without addresses; live keys may not. */
+  ipOptional?: boolean;
 }) {
   const [state, action, pending] = useActionState(createAction, null);
+  const router = useRouter();
+  const [editing, setEditing] = useState<number | null>(null);
+  const [ipText, setIpText] = useState("");
+  const [ipError, setIpError] = useState<string | null>(null);
+  const [saving, startSaving] = useTransition();
+
+  function saveIps(keyId: number) {
+    setIpError(null);
+    startSaving(async () => {
+      const result = await updateIpsAction(keyId, ipText);
+      if (!result.ok) return setIpError(result.error ?? "บันทึกไม่สำเร็จ");
+      setEditing(null);
+      router.refresh();
+    });
+  }
 
   return (
     <div className="space-y-5 px-5 py-5">
@@ -63,6 +89,24 @@ export function ApiKeyManager({
           <button type="submit" disabled={pending} className={`${btnPrimary} sm:w-auto`}>
             {pending ? "กำลังสร้าง…" : createLabel}
           </button>
+        </div>
+        <div>
+          <label htmlFor="key-ips" className="mb-1.5 block text-xs font-medium text-black/60">
+            ไอพีของเซิร์ฟเวอร์ที่จะเรียก API{" "}
+            {ipOptional ? "(ไม่บังคับสำหรับ key ทดสอบ)" : <span className="text-rose-600">*</span>}
+          </label>
+          <textarea
+            id="key-ips"
+            name="ips"
+            rows={2}
+            required={!ipOptional}
+            placeholder={"203.0.113.10\n198.51.100.0/24"}
+            className={`${inputCls} h-auto py-2.5 font-mono text-xs`}
+          />
+          <p className="mt-1.5 text-xs leading-relaxed text-black/45">
+            ให้ผู้ที่จะเชื่อมต่อส่งไอพีของเซิร์ฟเวอร์เขามาให้ (ใส่ได้หลายไอพี คั่นด้วยขึ้นบรรทัดใหม่หรือจุลภาค หรือเป็นช่วง เช่น 198.51.100.0/24) key
+            นี้จะใช้ได้เฉพาะจากไอพีเหล่านี้ ระบบตรวจให้เองทุกคำขอ
+          </p>
         </div>
         <fieldset>
           <legend className="mb-2 text-xs font-medium text-black/55">สิทธิ์ของ key</legend>
@@ -128,7 +172,76 @@ export function ApiKeyManager({
                 <div className="mt-1 text-xs text-black/40">
                   สร้างเมื่อ {formatDateTime(key.createdAt)} ·{" "}
                   {key.lastUsedAt ? `ใช้ล่าสุด ${formatDateTime(key.lastUsedAt)}` : "ยังไม่เคยใช้"}
+                  {key.lastIp && ` จาก ${key.lastIp}`}
                 </div>
+                {!key.revokedAt && (
+                  <div className="mt-2 space-y-1.5">
+                    {key.allowedIps.length > 0 ? (
+                      <div className="flex flex-wrap items-center gap-1">
+                        <span className="text-[11px] text-black/45">ไอพีที่อนุญาต:</span>
+                        {key.allowedIps.map((ip) => (
+                          <code
+                            key={ip}
+                            className="rounded bg-emerald-50 px-1.5 py-0.5 font-mono text-[10px] text-emerald-700 ring-1 ring-emerald-600/15 ring-inset"
+                          >
+                            {ip}
+                          </code>
+                        ))}
+                      </div>
+                    ) : (
+                      <p className="text-[11px] font-medium text-amber-700">
+                        ยังไม่จำกัดไอพี (ใช้ได้จากทุกที่) แนะนำให้ระบุไอพีเซิร์ฟเวอร์
+                      </p>
+                    )}
+                    {key.blockedCount > 0 && key.blockedIp && (
+                      <p className="text-[11px] text-rose-600">
+                        ถูกปฏิเสธ {key.blockedCount} ครั้ง ล่าสุดจากไอพี <code className="font-mono">{key.blockedIp}</code>
+                        {key.blockedAt ? ` (${formatDateTime(key.blockedAt)})` : ""} ถ้าเป็นเซิร์ฟเวอร์ของผู้เชื่อมต่อ ให้เพิ่มไอพีนี้
+                      </p>
+                    )}
+                    {editing === key.id ? (
+                      <div className="space-y-2">
+                        <textarea
+                          value={ipText}
+                          onChange={(e) => setIpText(e.target.value)}
+                          rows={2}
+                          aria-label="ไอพีที่อนุญาต"
+                          className={`${inputCls} h-auto py-2 font-mono text-xs`}
+                        />
+                        {ipError && <p className={errorCls}>{ipError}</p>}
+                        <div className="flex gap-2">
+                          <button
+                            type="button"
+                            disabled={saving}
+                            onClick={() => saveIps(key.id)}
+                            className={`${btnPrimary} h-9 w-auto px-4 text-xs`}
+                          >
+                            {saving ? "กำลังบันทึก…" : "บันทึกไอพี"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setEditing(null)}
+                            className={`${btnGhost} h-9 px-3 text-xs`}
+                          >
+                            ยกเลิก
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditing(key.id);
+                          setIpText(key.allowedIps.join("\n"));
+                          setIpError(null);
+                        }}
+                        className="text-[11px] text-black/50 underline underline-offset-4 hover:text-ink"
+                      >
+                        {key.allowedIps.length > 0 ? "แก้ไอพี" : "ระบุไอพี"}
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
               {!key.revokedAt && (
                 <ConfirmForm

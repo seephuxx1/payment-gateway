@@ -53,3 +53,10 @@ The dashboard card and the amber banner explain themselves; the "รายละ
 - Keep `WEBHOOK_ALLOW_PRIVATE` unset in production.
 - Rotate API keys and reset the passwords of back-office accounts when staff leave; revoke unused keys.
 - Review `/admin/audit` regularly; consider an alert on `GET /api/health` returning 503.
+
+## IP allowlists and 2FA
+
+- **API keys**: a live key cannot be created without at least one server IP (single address or CIDR). Requests from any other address get `403 ip_not_allowed`; the blocked address and count show on the API Key page. Keys created before this feature stay unrestricted until an IP list is set.
+- **Back office**: Settings → "จำกัดไอพีเข้าหลังบ้าน" limits sign-in per shop. Locked out? Run `npx tsx scripts/reset-admin-ips.ts <slug>`.
+- **2FA**: each member can enable TOTP in Settings; owners/`team.manage` can reset a member's 2FA from the Team page.
+- **Proxy requirement**: the client IP is taken from `X-Forwarded-For`, counting `TRUSTED_PROXY_HOPS` entries (default 1) from the right. Deploy behind exactly that many reverse proxies that append the header. Exposing the app directly makes IP rules forgeable and is unsupported.

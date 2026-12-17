@@ -25,6 +25,7 @@ export async function TeamView() {
             status: member.status,
             lastLoginAt: member.last_login_at,
             isSelf: member.id === access.member.id,
+            twoFactor: Boolean(member.totp_enabled_at),
           }))}
           roles={roles.map((role) => ({
             id: role.id,
