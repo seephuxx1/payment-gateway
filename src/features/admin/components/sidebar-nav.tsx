@@ -45,6 +45,7 @@ const GROUPS: { title: string; items: NavItem[] }[] = [
     items: [
       { href: ROUTES.adminApiKeys, label: "API Key", icon: "key", permission: "developers.manage" },
       { href: ROUTES.adminWebhooks, label: "Webhook", icon: "webhook", permission: "webhooks.manage" },
+      { href: ROUTES.adminSandbox, label: "Sandbox", icon: "flask", permission: "developers.manage" },
       { href: ROUTES.docs, label: "API Docs", icon: "docs" },
     ],
   },

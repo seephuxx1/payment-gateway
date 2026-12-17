@@ -98,6 +98,7 @@ const depositPaidEvent = {
         "webhook.test",
       ],
     },
+    livemode: { type: "boolean", description: "false = เหตุการณ์จากโหมดทดสอบ (Sandbox)" },
     createdAt: { type: "string", format: "date-time" },
     data: { type: "object" },
     depositId: { type: "integer", example: 12 },
@@ -301,6 +302,75 @@ export function buildOpenApi(serverUrl: string) {
             "200": ok("ยกเลิกแล้ว", "Withdrawal"),
             "401": unauthorized,
             "404": errorResponse("ไม่พบคำขอ"),
+            "409": errorResponse("invalid_state"),
+          },
+        },
+      },
+      "/api/sandbox/deposits/{id}/pay": {
+        post: {
+          summary: "จำลองว่าลูกค้าโอนเงินแล้ว (test key เท่านั้น, scope deposits:write)",
+          parameters: [idParam],
+          responses: {
+            "200": ok("รายการเป็น paid และส่ง webhook แล้ว", "DepositStatus"),
+            "401": unauthorized,
+            "403": errorResponse("sandbox_only: เรียกด้วย key จริง"),
+            "404": errorResponse("ไม่พบรายการ"),
+            "409": errorResponse("not_pending"),
+          },
+        },
+      },
+      "/api/sandbox/users/{id}/credit": {
+        post: {
+          summary: "เติมเครดิตทดสอบให้ผู้ใช้ (test key เท่านั้น, scope users:write)",
+          parameters: [idParam],
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  required: ["amountBaht"],
+                  properties: { amountBaht: { type: "number", example: 1000 } },
+                },
+              },
+            },
+          },
+          responses: {
+            "200": {
+              description: "เครดิตคงเหลือหลังเติม",
+              content: {
+                "application/json": {
+                  schema: {
+                    type: "object",
+                    properties: { userId: { type: "integer" }, balance: { type: "string", example: "1000.00" } },
+                  },
+                },
+              },
+            },
+            "400": errorResponse("invalid_amount"),
+            "401": unauthorized,
+            "403": errorResponse("sandbox_only"),
+            "404": errorResponse("ไม่พบผู้ใช้"),
+          },
+        },
+      },
+      "/api/sandbox/withdrawals/{id}/{action}": {
+        post: {
+          summary: "จำลองทีมงานจัดการคำขอถอน (test key เท่านั้น, scope withdrawals:write)",
+          parameters: [
+            idParam,
+            {
+              name: "action",
+              in: "path",
+              required: true,
+              schema: { type: "string", enum: ["approve", "pay", "reject"] },
+            },
+          ],
+          responses: {
+            "200": ok("คำขอถอนหลังทำรายการ", "Withdrawal"),
+            "401": unauthorized,
+            "403": errorResponse("sandbox_only"),
+            "404": errorResponse("ไม่พบคำขอหรือ action ไม่ถูกต้อง"),
             "409": errorResponse("invalid_state"),
           },
         },

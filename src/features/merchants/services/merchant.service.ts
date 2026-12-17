@@ -7,7 +7,7 @@ import type { CreateMerchantResult, MerchantRow } from "../models/merchant.model
 
 const WEBHOOK_SECRET_PREFIX = "whs_";
 
-const newWebhookSecret = () => `${WEBHOOK_SECRET_PREFIX}${randomToken(24)}`;
+export const newWebhookSecret = () => `${WEBHOOK_SECRET_PREFIX}${randomToken(24)}`;
 
 export async function createMerchant(input: {
   name: string;

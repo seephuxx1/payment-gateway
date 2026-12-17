@@ -128,3 +128,22 @@ When a customer pays from another account and sends the slip to the shop by chat
   signed-in staff at `/admin/payments/<id>/slip`. The same picture (SHA-256, per shop) can never be used twice.
 - The amount is what staff type, not something read from the picture: it is a human check, not an automatic one.
 - Customers never see slips; this only stores what they sent us.
+
+## Sandbox (test mode)
+
+Each shop can switch on a **sandbox**: a second merchant row (`merchants.sandbox_of` points at the shop) with its own users,
+deposits, withdrawals, API keys, one fake receiver account and its own webhook endpoints. Because every table is already
+scoped by `merchant_id`, a **test key** (`pgk_test_…`, created under the sandbox merchant) can never see or change live
+data, and nothing in the sandbox reaches reports or balances of the real shop.
+
+- Pretend-money endpoints live under `/api/sandbox/*` (simulate a deposit being paid, credit a test user, approve / pay /
+  reject a test withdrawal). They go through `authenticateSandboxRequest`, so a live key gets `403 sandbox_only`.
+  Paying a deposit sends a normal bank message through `processBankEvent`, so matching, credit and webhooks behave as
+  they do for real money.
+- Every webhook envelope carries `livemode` (`false` for the sandbox).
+- `/admin/sandbox` (permission `developers.manage`): test keys, test webhook endpoints with sample events and resend,
+  test data with one-click simulation, and a reset that deletes all test rows but keeps keys, the fake account and
+  endpoints.
+- Small clients for Node, PHP and Python are in `sdk/`.
+
+Code: `features/sandbox`; tests: `tests/integration/sandbox.test.ts`.

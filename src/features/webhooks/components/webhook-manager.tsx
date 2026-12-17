@@ -37,6 +37,24 @@ export interface DeliveryItem {
   createdAt: number;
 }
 
+export interface WebhookActionSet {
+  save: (id: number | null, url: string, description: string, events: string[]) => Promise<WebhookActionResult>;
+  toggle: (id: number, active: boolean) => Promise<WebhookActionResult>;
+  rotate: (id: number) => Promise<WebhookActionResult>;
+  remove: (id: number) => Promise<WebhookActionResult>;
+  test: (id: number) => Promise<WebhookActionResult>;
+  retry: (id: number) => Promise<WebhookActionResult>;
+}
+
+const LIVE_ACTIONS: WebhookActionSet = {
+  save: saveEndpointAction,
+  toggle: toggleEndpointAction,
+  rotate: rotateEndpointSecretAction,
+  remove: deleteEndpointAction,
+  test: testEndpointAction,
+  retry: retryDeliveryPanelAction,
+};
+
 export interface EventOption {
   key: string;
   label: string;
@@ -139,10 +157,12 @@ export function WebhookManager({
   endpoints,
   deliveries,
   options,
+  actions = LIVE_ACTIONS,
 }: {
   endpoints: EndpointItem[];
   deliveries: DeliveryItem[];
   options: EventOption[];
+  actions?: WebhookActionSet;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -189,7 +209,7 @@ export function WebhookManager({
           onCancel={() => setEditing(null)}
           onSave={(url, description, events) =>
             run(
-              () => saveEndpointAction(null, url, description, events),
+              () => actions.save(null, url, description, events),
               () => setEditing(null),
             )
           }
@@ -207,7 +227,7 @@ export function WebhookManager({
                 onCancel={() => setEditing(null)}
                 onSave={(url, description, events) =>
                   run(
-                    () => saveEndpointAction(endpoint.id, url, description, events),
+                    () => actions.save(endpoint.id, url, description, events),
                     () => setEditing(null),
                   )
                 }
@@ -265,7 +285,7 @@ export function WebhookManager({
                 <button
                   type="button"
                   disabled={pending}
-                  onClick={() => run(() => testEndpointAction(endpoint.id))}
+                  onClick={() => run(() => actions.test(endpoint.id))}
                   className={`${btnGhost} h-9 px-3 text-xs`}
                 >
                   ทดสอบส่ง
@@ -280,7 +300,7 @@ export function WebhookManager({
                 <button
                   type="button"
                   disabled={pending}
-                  onClick={() => run(() => toggleEndpointAction(endpoint.id, !endpoint.active))}
+                  onClick={() => run(() => actions.toggle(endpoint.id, !endpoint.active))}
                   className={`${btnGhost} h-9 px-3 text-xs`}
                 >
                   {endpoint.active ? "ปิด" : "เปิด"}
@@ -295,7 +315,7 @@ export function WebhookManager({
                       confirmLabel: "สร้างใหม่",
                       tone: "danger",
                     });
-                    if (sure) run(() => rotateEndpointSecretAction(endpoint.id));
+                    if (sure) run(() => actions.rotate(endpoint.id));
                   }}
                   className="h-9 rounded-xl px-3 text-xs text-black/45 hover:text-ink"
                 >
@@ -311,7 +331,7 @@ export function WebhookManager({
                       confirmLabel: "ลบ endpoint",
                       tone: "danger",
                     });
-                    if (sure) run(() => deleteEndpointAction(endpoint.id));
+                    if (sure) run(() => actions.remove(endpoint.id));
                   }}
                   className="h-9 rounded-xl px-3 text-xs text-black/40 hover:text-rose-400"
                 >
@@ -361,7 +381,7 @@ export function WebhookManager({
                         <button
                           type="button"
                           disabled={pending}
-                          onClick={() => run(() => retryDeliveryPanelAction(delivery.id))}
+                          onClick={() => run(() => actions.retry(delivery.id))}
                           className="text-xs text-black/55 underline underline-offset-4 hover:text-ink"
                         >
                           ส่งซ้ำ

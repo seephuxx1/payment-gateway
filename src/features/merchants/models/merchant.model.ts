@@ -19,6 +19,7 @@ export interface MerchantRow {
   withdraw_fee_fixed_satang: number;
   min_withdraw_satang: number;
   max_withdraw_satang: number;
+  sandbox_of: number | null;
 }
 
 export interface ApiKeyRow {

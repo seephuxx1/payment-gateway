@@ -35,10 +35,15 @@ export async function emitEvent(
 
   const now = Date.now();
   const ids: number[] = [];
+  const mode = await query<{ test: boolean }>("SELECT sandbox_of IS NOT NULL AS test FROM merchants WHERE id = $1", [
+    merchantId,
+  ]);
+  const livemode = !mode.rows[0]?.test;
   for (const target of targets) {
     const payload = JSON.stringify({
       id: `evt_${randomToken(12)}`,
       event,
+      livemode,
       createdAt: new Date(now).toISOString(),
       ...(options.legacy ?? {}),
       data,

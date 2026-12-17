@@ -45,6 +45,7 @@ export const LINE_POLLER_GRACE_MS = 60_000;
 export const LINE_POLLER_SILENT_MS = 120_000;
 
 export const API_KEY_PREFIX = "pgk_";
+export const API_KEY_TEST_PREFIX = "pgk_test_";
 export const API_KEY_LAST_USED_WRITE_MS = 60_000;
 export const MAX_API_KEYS_PER_MERCHANT = 10;
 export const API_RATE_LIMIT_PER_MINUTE = 240;
@@ -67,6 +68,7 @@ export const ROUTES = {
   adminWebhooks: "/admin/webhooks",
   adminBilling: "/admin/billing",
   adminReports: "/admin/reports",
+  adminSandbox: "/admin/sandbox",
   docs: "/admin/docs",
 } as const;
 

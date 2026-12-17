@@ -27,6 +27,7 @@ export const TOC: [string, string][] = [
   ["concepts", "แนวคิดสำคัญ"],
   ["endpoints", "Endpoints"],
   ["webhook", "Webhook"],
+  ["sandbox", "โหมดทดสอบ (Sandbox)"],
   ["example", "ตัวอย่างครบวงจร"],
   ["banks", "รหัสธนาคาร"],
   ["errors", "รหัสข้อผิดพลาด"],
@@ -324,9 +325,79 @@ export const ENDPOINTS: EndpointDoc[] = [
   },
 ];
 
+export const SANDBOX_ENDPOINTS: EndpointDoc[] = [
+  {
+    id: "sandbox-pay-deposit",
+    method: "POST",
+    path: "/api/sandbox/deposits/{id}/pay",
+    title: "จำลองว่าลูกค้าโอนเงินแล้ว (test key เท่านั้น)",
+    text: "ทำเหมือนเงินเข้าจริงตามยอดของรายการฝากทดสอบที่ยังรอชำระ: รายการเป็น paid เติมเครดิตให้ผู้ใช้ทดสอบ และส่ง webhook deposit.paid (livemode เป็น false) ไปยัง callbackUrl และ endpoint ทดสอบ ต้องใช้ scope deposits:write",
+    request: `curl -X POST ${BASE}/api/sandbox/deposits/12/pay \\
+  -H "Authorization: Bearer $GATEWAY_TEST_KEY"`,
+    response: `{
+  "id": 12,
+  "userId": 3,
+  "externalRef": "ORDER-1001",
+  "status": "paid",
+  "payAmount": "100.37",
+  "paidAt": "2026-12-04T16:32:10.000Z"
+}`,
+    status: "200 OK",
+    errors: [
+      ["403", "sandbox_only", "เรียกด้วย key จริง ใช้ได้เฉพาะ test key"],
+      ["404", "not_found", "ไม่พบรายการฝากในโหมดทดสอบ"],
+      ["409", "not_pending", "รายการนี้ชำระแล้ว หมดอายุ หรือถูกยกเลิก"],
+    ],
+  },
+  {
+    id: "sandbox-credit-user",
+    method: "POST",
+    path: "/api/sandbox/users/{id}/credit",
+    title: "เติมเครดิตทดสอบให้ผู้ใช้ (test key เท่านั้น)",
+    text: "เพิ่มเครดิตให้ผู้ใช้ทดสอบโดยไม่ต้องสร้างรายการฝาก ใช้ก่อนลองสร้างคำขอถอน ต้องใช้ scope users:write",
+    params: [{ name: "amountBaht", type: "number", required: true, text: "จำนวนบาทที่เติม (มากกว่า 0)" }],
+    request: `curl -X POST ${BASE}/api/sandbox/users/3/credit \\
+  -H "Authorization: Bearer $GATEWAY_TEST_KEY" \\
+  -H "Content-Type: application/json" \\
+  -d '{"amountBaht":1000}'`,
+    response: `{ "userId": 3, "balance": "1000.00" }`,
+    status: "200 OK",
+    errors: [
+      ["400", "invalid_amount", "จำนวนเงินไม่ถูกต้อง"],
+      ["403", "sandbox_only", "เรียกด้วย key จริง"],
+      ["404", "not_found", "ไม่พบผู้ใช้ทดสอบ"],
+    ],
+  },
+  {
+    id: "sandbox-withdrawal-action",
+    method: "POST",
+    path: "/api/sandbox/withdrawals/{id}/{action}",
+    title: "จำลองทีมงานจัดการคำขอถอน (test key เท่านั้น)",
+    text: "action เป็น approve (อนุมัติ) pay (โอนแล้ว) หรือ reject (ปฏิเสธ คืนเครดิต ส่ง reason ใน body ได้) ทำให้ลองครบวงจรการถอนและรับ webhook withdrawal.paid / withdrawal.rejected ได้โดยไม่มีคนกดในหลังบ้าน ต้องใช้ scope withdrawals:write",
+    request: `curl -X POST ${BASE}/api/sandbox/withdrawals/5/pay \\
+  -H "Authorization: Bearer $GATEWAY_TEST_KEY"`,
+    response: `{
+  "id": 5,
+  "userId": 3,
+  "status": "paid",
+  "amount": "500.00",
+  "fee": "0.00",
+  "net": "500.00",
+  "paidAt": "2026-12-04T16:40:00.000Z"
+}`,
+    status: "200 OK",
+    errors: [
+      ["403", "sandbox_only", "เรียกด้วย key จริง"],
+      ["404", "not_found", "ไม่พบคำขอถอน หรือ action ไม่ถูกต้อง"],
+      ["409", "invalid_state", "สถานะปัจจุบันทำรายการนี้ไม่ได้ เช่น จ่ายไปแล้ว"],
+    ],
+  },
+];
+
 export const HOOK_BODY = `{
   "id": "evt_8f3a…",
   "event": "deposit.paid",
+  "livemode": true,
   "createdAt": "2026-12-04T16:32:11.000Z",
   "depositId": 12,
   "userId": 3,
@@ -342,6 +413,11 @@ export const HOOK_FIELDS: Field[] = [
     name: "event",
     type: "string",
     text: "deposit.paid, deposit.cancelled, withdrawal.requested, withdrawal.paid, withdrawal.rejected, customer.created, balance.adjusted (ส่งเฉพาะ event ที่เลือกไว้ในหน้า Webhook) และ webhook.test เมื่อกดทดสอบ",
+  },
+  {
+    name: "livemode",
+    type: "boolean",
+    text: "true = เหตุการณ์จริง, false = มาจากโหมดทดสอบ (Sandbox) ควรไม่ทำอะไรกับออเดอร์จริงเมื่อเป็น false",
   },
   { name: "createdAt", type: "string", text: "เวลาสร้างเหตุการณ์ ISO 8601" },
   { name: "data", type: "object", text: "ข้อมูลของเหตุการณ์ (ฟิลด์ระดับบนเดิมของ deposit.paid ยังส่งซ้ำไว้ให้ระบบเก่า)" },
@@ -488,6 +564,6 @@ export const FAQ: [string, string][] = [
   ],
   [
     "ทดสอบโดยไม่โอนเงินจริงได้ไหม",
-    'ได้ ส่งข้อความธนาคารจำลองเข้า POST /api/webhooks/bank ด้วยสคริปต์ scripts/send-bank-message.mjs ของ project นี้ (ตั้งตัวแปร GATEWAY_API_KEY และ GATEWAY_WEBHOOK_SECRET ของร้านคุณก่อน) ระบบจะจับคู่เหมือนเงินเข้าจริง ตัวอย่างโหมด amount: node scripts/send-bank-message.mjs 100.37 ตัวอย่างโหมด sender: node scripts/send-bank-message.mjs 100 --name "นาย สมชาย ใจดี" --bank KTB --tail 1234',
+    'ได้ วิธีที่ง่ายที่สุดคือโหมดทดสอบ (Sandbox) ดูหัวข้อ "โหมดทดสอบ" ด้านบน ได้ test key แยกจากของจริง จำลองเงินเข้าได้ในคำสั่งเดียว ส่วนวิธีเดิมคือส่งข้อความธนาคารจำลองเข้า POST /api/webhooks/bank ด้วยสคริปต์ scripts/send-bank-message.mjs ของ project นี้ (ตั้งตัวแปร GATEWAY_API_KEY และ GATEWAY_WEBHOOK_SECRET ของร้านคุณก่อน) ระบบจะจับคู่เหมือนเงินเข้าจริง ตัวอย่างโหมด amount: node scripts/send-bank-message.mjs 100.37 ตัวอย่างโหมด sender: node scripts/send-bank-message.mjs 100 --name "นาย สมชาย ใจดี" --bank KTB --tail 1234',
   ],
 ];

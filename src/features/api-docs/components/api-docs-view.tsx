@@ -7,6 +7,7 @@ import {
   BASE,
   CHECKLIST,
   ENDPOINTS,
+  SANDBOX_ENDPOINTS,
   ERRORS,
   EXAMPLE_CHECKOUT,
   EXAMPLE_POLL,
@@ -299,6 +300,29 @@ export async function ApiDocsView() {
               <Code label="Node.js (Next.js route handler)">{VERIFY_NODE}</Code>
               <Code label="PHP">{VERIFY_PHP}</Code>
               <Code label="Python (Flask)">{VERIFY_PY}</Code>
+            </div>
+          </Section>
+
+          <Section id="sandbox" title="โหมดทดสอบ (Sandbox)">
+            <P>
+              ทดสอบการเชื่อมต่อได้โดยไม่ใช้เงินจริง: เปิดที่เมนู <I>Sandbox</I> ในหลังบ้านเพื่อรับ <I>test API key</I> (ขึ้นต้นด้วย{" "}
+              <I>pgk_test_</I>) ใช้ได้กับ endpoint ทุกตัวข้างต้นเหมือนของจริงทุกอย่าง แต่ข้อมูลแยกขาดจากร้านจริง ไม่นับในรายงาน
+              และไม่มีทางไปแตะข้อมูลจริง ส่วนการ “โอนเงิน” ให้เรียก endpoint จำลองด้านล่าง
+            </P>
+            <ul className="list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-black/70">
+              <li>ตั้ง webhook สำหรับทดสอบแยกในหน้า Sandbox ส่งเหตุการณ์ตัวอย่างและกดส่งซ้ำได้</li>
+              <li>
+                ทุก webhook มีฟิลด์ <I>livemode</I> เป็น false เมื่อมาจากโหมดทดสอบ (ของจริงเป็น true)
+              </li>
+              <li>ล้างข้อมูลทดสอบทั้งหมดได้ทุกเมื่อ test key ยังใช้ต่อได้</li>
+              <li>
+                มีตัวอย่าง SDK (Node.js, PHP, Python) ในโฟลเดอร์ <I>sdk/</I> ของ project
+              </li>
+            </ul>
+            <div className="space-y-6">
+              {SANDBOX_ENDPOINTS.map((e) => (
+                <Endpoint key={e.id} doc={e} base={base} />
+              ))}
             </div>
           </Section>
 

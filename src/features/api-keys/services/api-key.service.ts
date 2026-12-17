@@ -1,11 +1,16 @@
-import { API_KEY_LAST_USED_WRITE_MS, API_KEY_PREFIX, MAX_API_KEYS_PER_MERCHANT } from "@/config/constants";
+import {
+  API_KEY_LAST_USED_WRITE_MS,
+  API_KEY_PREFIX,
+  API_KEY_TEST_PREFIX,
+  MAX_API_KEYS_PER_MERCHANT,
+} from "@/config/constants";
 import { query } from "@/shared/db";
 import { randomToken, sha256Hex } from "@/shared/security/crypto";
 import { ALL_API_SCOPES } from "../constants/api-scopes";
 import type { ApiKeyRow, MerchantRow } from "../../merchants/models/merchant.model";
 
 const KEY_BODY_BYTES = 24;
-const PREFIX_DISPLAY_LENGTH = API_KEY_PREFIX.length + 4;
+const PREFIX_DISPLAY_EXTRA = 4;
 
 export type CreateApiKeyResult = { ok: true; key: string; row: ApiKeyRow } | { ok: false; error: "too_many_keys" };
 
@@ -13,6 +18,7 @@ export async function createApiKey(
   merchantId: number,
   label: string,
   scopes: string[] = ALL_API_SCOPES,
+  test = false,
 ): Promise<CreateApiKeyResult> {
   const active = await query<{ count: number }>(
     "SELECT count(*) FROM merchant_api_keys WHERE merchant_id = $1 AND revoked_at IS NULL",
@@ -20,11 +26,12 @@ export async function createApiKey(
   );
   if (Number(active.rows[0].count) >= MAX_API_KEYS_PER_MERCHANT) return { ok: false, error: "too_many_keys" };
 
-  const key = `${API_KEY_PREFIX}${randomToken(KEY_BODY_BYTES)}`;
+  const prefix = test ? API_KEY_TEST_PREFIX : API_KEY_PREFIX;
+  const key = `${prefix}${randomToken(KEY_BODY_BYTES)}`;
   const { rows } = await query<ApiKeyRow>(
     `INSERT INTO merchant_api_keys (merchant_id, label, prefix, key_hash, created_at, scopes)
      VALUES ($1, $2, $3, $4, $5, $6) RETURNING *`,
-    [merchantId, label, key.slice(0, PREFIX_DISPLAY_LENGTH), sha256Hex(key), Date.now(), scopes],
+    [merchantId, label, key.slice(0, prefix.length + PREFIX_DISPLAY_EXTRA), sha256Hex(key), Date.now(), scopes],
   );
   return { ok: true, key, row: rows[0] };
 }

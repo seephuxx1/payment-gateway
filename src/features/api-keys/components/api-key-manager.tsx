@@ -7,6 +7,7 @@ import { btnGhost, btnPrimary, errorCls, inputCls, noticeCls } from "@/shared/ui
 import { formatDateTime } from "@/shared/utils/money";
 import { API_KEY_SCOPES } from "../constants/api-scopes";
 import { createApiKeyAction, revokeApiKeyAction } from "../actions/api-key.actions";
+import type { KeyActionState } from "../responses/api-key.response";
 
 export interface ApiKeyItem {
   id: number;
@@ -35,8 +36,18 @@ function CopyButton({ value, label = "คัดลอก" }: { value: string; la
   );
 }
 
-export function ApiKeyManager({ keys }: { keys: ApiKeyItem[] }) {
-  const [state, action, pending] = useActionState(createApiKeyAction, null);
+export function ApiKeyManager({
+  keys,
+  createAction = createApiKeyAction,
+  revokeAction = revokeApiKeyAction,
+  createLabel = "สร้าง API key ใหม่",
+}: {
+  keys: ApiKeyItem[];
+  createAction?: (previous: KeyActionState, formData: FormData) => Promise<KeyActionState>;
+  revokeAction?: (formData: FormData) => Promise<void>;
+  createLabel?: string;
+}) {
+  const [state, action, pending] = useActionState(createAction, null);
 
   return (
     <div className="space-y-5 px-5 py-5">
@@ -50,7 +61,7 @@ export function ApiKeyManager({ keys }: { keys: ApiKeyItem[] }) {
             aria-label="ชื่อ key"
           />
           <button type="submit" disabled={pending} className={`${btnPrimary} sm:w-auto`}>
-            {pending ? "กำลังสร้าง…" : "สร้าง API key ใหม่"}
+            {pending ? "กำลังสร้าง…" : createLabel}
           </button>
         </div>
         <fieldset>
@@ -121,7 +132,7 @@ export function ApiKeyManager({ keys }: { keys: ApiKeyItem[] }) {
               </div>
               {!key.revokedAt && (
                 <ConfirmForm
-                  action={revokeApiKeyAction}
+                  action={revokeAction}
                   dialog={{
                     title: `ยกเลิก key “${key.label}”?`,
                     message: "เว็บที่ใช้ key นี้จะเรียก API ไม่ได้ทันที และกู้คืนไม่ได้",
