@@ -5,6 +5,9 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { searchAction } from "../actions/shell.actions";
 import type { SearchHit } from "../services/shell.service";
 
+/** Dispatch this on window to open the search from anywhere (the sidebar button does). */
+export const OPEN_SEARCH_EVENT = "command-search:open";
+
 export function CommandSearch() {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -21,8 +24,13 @@ export function CommandSearch() {
         setOpen((v) => !v);
       } else if (event.key === "Escape") setOpen(false);
     };
+    const onOpen = () => setOpen(true);
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener(OPEN_SEARCH_EVENT, onOpen);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener(OPEN_SEARCH_EVENT, onOpen);
+    };
   }, []);
 
   useEffect(() => {
@@ -48,13 +56,12 @@ export function CommandSearch() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="hidden h-9 items-center gap-2 rounded-full px-3.5 text-sm text-black/45 ring-1 ring-black/10 transition hover:text-ink sm:inline-flex"
+        aria-label="ค้นหา"
+        className="flex h-9 w-9 items-center justify-center rounded-full text-black/55 ring-1 ring-black/10 transition hover:text-ink lg:hidden"
       >
-        <svg viewBox="0 0 24 24" className="h-4 w-4 fill-none stroke-current stroke-[1.7]" aria-hidden>
+        <svg viewBox="0 0 24 24" className="h-[18px] w-[18px] fill-none stroke-current stroke-[1.7]" aria-hidden>
           <path d="m21 21-4.3-4.3M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15Z" strokeLinecap="round" />
         </svg>
-        ค้นหา
-        <kbd className="rounded bg-black/[0.07] px-1.5 py-0.5 font-sans text-[10px]">⌘K</kbd>
       </button>
       {open && (
         <div

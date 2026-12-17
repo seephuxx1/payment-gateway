@@ -75,31 +75,60 @@ export interface NavProps {
   counts: { review: number; withdrawals: number };
 }
 
+/** The nav entry (and its group) the current page belongs to, for the page heading in the top bar. */
+export function findNav(pathname: string): { group: string; item: NavItem } | null {
+  for (const group of GROUPS) {
+    const item = [...group.items]
+      .sort((a, b) => b.href.length - a.href.length)
+      .find((candidate) => isActive(pathname, candidate.href));
+    if (item) return { group: group.title, item };
+  }
+  return null;
+}
+
 export function SidebarNav({ permissions, counts }: NavProps) {
   const pathname = usePathname();
 
   return (
-    <nav className="space-y-5">
+    <nav className="space-y-5" aria-label="เมนูหลัก">
       {visibleGroups(permissions).map((group) => (
         <div key={group.title}>
-          <div className="mb-1.5 px-3 text-[11px] font-medium tracking-wide text-black/35">{group.title}</div>
+          <div className="mb-1.5 px-3 text-[11px] font-semibold tracking-wide text-black/35 collapsed:hidden">
+            {group.title}
+          </div>
+          <div className="mx-3 mb-2 hidden h-px bg-black/[0.08] collapsed:block" aria-hidden />
           <div className="space-y-0.5">
             {group.items.map((item) => {
               const active = isActive(pathname, item.href);
+              const count = item.badge ? counts[item.badge] : 0;
               return (
                 <Link
                   key={item.href}
                   href={item.href}
+                  title={item.label}
                   aria-current={active ? "page" : undefined}
-                  className={`flex items-center gap-3 rounded-xl px-3 py-1.5 text-sm transition ${
-                    active ? "bg-ink font-medium text-white" : "text-black/60 hover:bg-black/[0.045] hover:text-ink"
+                  className={`relative flex h-9 items-center gap-3 rounded-xl px-3 text-sm transition collapsed:justify-center collapsed:px-0 ${
+                    active
+                      ? "bg-black/[0.07] font-medium text-ink"
+                      : "text-black/55 hover:bg-black/[0.04] hover:text-ink"
                   }`}
                 >
-                  <Icon name={item.icon} className="h-[18px] w-[18px]" />
-                  <span className="flex-1">{item.label}</span>
-                  {item.badge && counts[item.badge] > 0 && (
-                    <span className="rounded-full bg-amber-500 px-1.5 py-0.5 text-[10px] font-semibold text-[#1a1203]">
-                      {counts[item.badge]}
+                  {active && (
+                    <span
+                      aria-hidden
+                      className="absolute inset-y-2 left-0 w-[3px] rounded-full bg-ink collapsed:hidden"
+                    />
+                  )}
+                  <span className="relative shrink-0">
+                    <Icon name={item.icon} className="h-[18px] w-[18px]" />
+                    {count > 0 && (
+                      <span className="absolute -top-1 -right-1 hidden h-2 w-2 rounded-full bg-amber-500 ring-2 ring-white collapsed:block" />
+                    )}
+                  </span>
+                  <span className="min-w-0 flex-1 truncate collapsed:hidden">{item.label}</span>
+                  {count > 0 && (
+                    <span className="num rounded-full bg-amber-500 px-1.5 py-0.5 text-[10px] leading-none font-semibold text-[#1a1203] collapsed:hidden">
+                      {count}
                     </span>
                   )}
                 </Link>

@@ -21,6 +21,8 @@ interface StatsRow {
   yesterday_sum: number;
   month_sum: number;
   month_count: number;
+  withdrawn_sum: number;
+  withdrawn_count: number;
   pending: number;
   unmatched: number;
   matched_events: number;
@@ -86,7 +88,7 @@ export async function getOverview(merchantId: number, range: VolumeRange): Promi
   const month = startOfMonthBangkok(now);
   const matchSince = now - MATCH_WINDOW_DAYS * DAY_MS;
 
-  const [stats, events, volume] = await Promise.all([
+  const [stats, events, volume, hourly] = await Promise.all([
     query<StatsRow>(
       `SELECT
          (SELECT count(*) FROM users WHERE merchant_id = $1)::int AS customers,
@@ -103,6 +105,10 @@ export async function getOverview(merchantId: number, range: VolumeRange): Promi
             WHERE merchant_id = $1 AND status = 'paid' AND paid_at >= $4)::int AS month_count,
          (SELECT count(*) FROM deposits
             WHERE merchant_id = $1 AND status = 'pending' AND expires_at >= $5)::int AS pending,
+         (SELECT COALESCE(sum(net_satang), 0) FROM withdrawals
+            WHERE merchant_id = $1 AND status = 'paid' AND paid_at >= $2)::bigint AS withdrawn_sum,
+         (SELECT count(*) FROM withdrawals
+            WHERE merchant_id = $1 AND status = 'paid' AND paid_at >= $2)::int AS withdrawn_count,
          (SELECT count(*) FROM bank_events WHERE merchant_id = $1 AND status = 'unmatched')::int AS unmatched,
          (SELECT count(*) FROM bank_events
             WHERE merchant_id = $1 AND kind = 'deposit' AND status = 'matched' AND received_at >= $6)::int AS matched_events,
@@ -117,6 +123,7 @@ export async function getOverview(merchantId: number, range: VolumeRange): Promi
       [merchantId, ATTENTION_ROWS],
     ),
     getVolumeSeries(merchantId, range, now),
+    range === "24h" ? null : getVolumeSeries(merchantId, "24h", now),
   ]);
 
   const row = stats.rows[0];
@@ -128,10 +135,12 @@ export async function getOverview(merchantId: number, range: VolumeRange): Promi
     today: { satang: row.today_sum, count: row.today_count },
     yesterdaySatang: row.yesterday_sum,
     month: { satang: row.month_sum, count: row.month_count },
+    withdrawnToday: { satang: Number(row.withdrawn_sum), count: row.withdrawn_count },
     pending: row.pending,
     unmatched: row.unmatched,
     autoMatchRate: eventTotal === 0 ? null : Math.round((row.matched_events / eventTotal) * 100),
     attentionEvents: events.rows,
     volume,
+    hourly: (hourly ?? volume).points,
   };
 }

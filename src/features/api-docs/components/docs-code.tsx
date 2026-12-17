@@ -13,7 +13,7 @@ function CopyButton({ value }: { value: string }) {
         setCopied(true);
         setTimeout(() => setCopied(false), 1500);
       }}
-      className="rounded-md px-2 py-1 text-[11px] font-medium text-black/50 transition hover:bg-black/[0.07] hover:text-ink"
+      className="shrink-0 rounded-md px-2 py-1 text-[11px] font-medium whitespace-nowrap text-black/50 transition hover:bg-black/[0.07] hover:text-ink"
     >
       {copied ? "คัดลอกแล้ว ✓" : "คัดลอก"}
     </button>
@@ -24,7 +24,7 @@ export function CodeBlock({ code, label }: { code: string; label?: string }) {
   return (
     <div className="overflow-hidden rounded-2xl bg-(--code-bg) ring-1 ring-black/10">
       <div className="flex items-center justify-between gap-3 border-b border-black/[0.07] py-1.5 pr-2 pl-4">
-        <span className="text-[11px] font-medium tracking-wide text-black/45">{label ?? "ตัวอย่าง"}</span>
+        <span className="min-w-0 text-[11px] font-medium tracking-wide text-black/45">{label ?? "ตัวอย่าง"}</span>
         <CopyButton value={code} />
       </div>
       <pre className="overflow-x-auto p-4 font-mono text-[13px] leading-6 text-black/85">

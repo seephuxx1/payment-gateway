@@ -16,9 +16,11 @@ export interface Overview {
   today: { satang: number; count: number };
   yesterdaySatang: number;
   month: { satang: number; count: number };
+  withdrawnToday: { satang: number; count: number };
   pending: number;
   unmatched: number;
   autoMatchRate: number | null;
   attentionEvents: BankEventRow[];
   volume: { range: VolumeRange; points: VolumePoint[]; totalSatang: number; count: number };
+  hourly: VolumePoint[];
 }
